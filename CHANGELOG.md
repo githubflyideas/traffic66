@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.16.1
+
+- The official builds of 2.16.0 were missing what its notes describe for the registered releases: LDAP / AD sign-in, white labelling, and embedded charts needing an Enterprise or MSP licence. They were built from an older copy of the registered code. 2.16.1 is built with it; nothing else changes. If you installed 2.16.0, upgrade.
+
 ## 2.16.0
 
 - Three editions. **Standard** takes the evaluation mark off and makes production use lawful; nothing else changes. **Enterprise** adds the Findings, Traffic statistics, Interface check and Inventory pages, read-only accounts, embedded charts, a logo of your own, syslog output and LDAP / AD sign-in. **MSP** adds white labelling. Until now any registration opened those pages; they now need a licence that includes them (the `pages` feature), and the pages' refusals say so. Uploading a logo of your own, open to every installation before, now comes with Enterprise and MSP; a logo uploaded earlier is kept and shown again when such a licence is installed.
