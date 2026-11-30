@@ -366,7 +366,7 @@ async function resolveNames() {
 }
 
 // ------------------------------------------------------------ state & API
-const VIEWS = ['help', 'account', 'license', 'integrations', 'overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'cleanup', 'sandbox', 'ifaces', 'names', 'sources', 'geodb', 'detail', 'billing'];
+const VIEWS = ['help', 'account', 'auth', 'license', 'integrations', 'overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'cleanup', 'sandbox', 'ifaces', 'names', 'sources', 'geodb', 'detail', 'billing'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '7d', '30d'];
 // The selector's short labels, the same in every language (M minutes,
 // H hours, D days, W weeks); the full name is the button's tooltip.
@@ -448,17 +448,12 @@ let paidFlag = false;
 const paid = () => paidFlag;
 // the pages that are a registered feature, and the settings tab that is
 const PAID_VIEWS = {billing: 'billing', ifaces: 'recon', findings: 'findings', names: 'inventory'};
-// markPaidNav puts a small Pro tag on the registered pages in the
-// sidebar while they are closed; they stay in the menu, so what can be
-// bought is in sight
+// markPaidNav shows the licensed pages in a lighter tone while they are
+// closed; they stay in the menu and open to a description of the page
 function markPaidNav() {
   for (const v of Object.keys(PAID_VIEWS)) {
     const b = document.querySelector(`#nav [data-v="${v}"], nav [data-v="${v}"]`);
-    if (!b) continue;
-    let tag = b.querySelector('.protag');
-    if (paid()) { tag?.remove(); continue; }
-    if (!tag) { tag = document.createElement('span'); tag.className = 'protag'; b.appendChild(tag); }
-    tag.textContent = t('pay.tag');
+    if (b) b.classList.toggle('navlocked', !paid());
   }
 }
 // paidPage is what a registered page shows while it is closed: what the
@@ -466,7 +461,7 @@ function markPaidNav() {
 function paidPage(el, view) {
   const f = PAID_VIEWS[view];
   el.innerHTML = `<div class="grid"><div class="panel c12"><div class="paywall">
-    <h2>${esc(t('nav.' + (view === 'names' ? 'names' : view)))} <span class="protag">${esc(t('pay.tag'))}</span></h2>
+    <h2>${esc(t('nav.' + (view === 'names' ? 'names' : view)))}</h2>
     <p>${esc(t('pay.lead_' + f))}</p>
     <p class="muted">${esc(t('pay.note'))}</p>
     <a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div></div></div>`;
@@ -2025,7 +2020,6 @@ views.billing = async (el) => {
         <input type="datetime-local" id="blFrom" aria-label="${esc(t('sh.from'))}" ${billRange === 'custom' ? '' : 'hidden'}>
         <input type="datetime-local" id="blTo" aria-label="${esc(t('sh.to'))}" ${billRange === 'custom' ? '' : 'hidden'}>
         <button class="primary" id="blGo">${esc(t('sh.apply'))}</button>
-        <button class="btn" id="blCsv">${esc(t('exp.csv'))}</button>
       </div>
       <div id="blMsg" style="font-size:var(--fs-5);min-height:1.2em;margin:4px 0 6px"></div>
       <div id="blBody"></div>
@@ -2122,7 +2116,6 @@ views.billing = async (el) => {
   });
   if (!ro) $('#blObj').onchange = () => { $('#blVip').hidden = $('#blObj').value !== 'vip'; $('#blSubnet').hidden = $('#blObj').value !== 'subnet'; };
   $('#blGo').onclick = load;
-  $('#blCsv').onclick = () => { location.href = '/api/billing/export?' + params(); };
   await load();
 };
 
@@ -2268,8 +2261,8 @@ views.sandbox = async (el) => {
 // in offline mode the first visit goes on to the overview once the files are in
 let sbWaited = true;
 
-// Account: one's own password; for the administrator also the users, and
-// LDAP / AD sign-in.
+// Account: one's own password; for the administrator also the users and
+// the API tokens. Directory sign-in has its own tab (views.auth).
 views.account = async (el) => {
   await loadMe();
   const m = me || {};
@@ -2300,12 +2293,10 @@ views.account = async (el) => {
     ${users ? panel('c6', t('acct.users'), t('acct.users_sub'), `<table class="accttable">${userRows}</table>
       <form class="acctinline" id="addUser" autocomplete="off"><input name="user" placeholder="${esc(t('acct.user'))}" required> <input type="password" name="pw" placeholder="${esc(t('acct.new'))}" autocomplete="new-password" required> <button class="primary" type="submit">${t('acct.add')}</button></form>
       <p id="userMsg" style="font-size:var(--fs-5);margin:8px 0 0"></p>`) : ''}
-    ${users ? '<div class="panel c12" id="ldapPanel"></div>' : ''}
     ${toks ? panel('c12', t('acct.tok_title'), t('acct.tok_sub'), `<div id="tokList"></div>
       <form class="acctinline" id="tokForm" autocomplete="off" style="margin-top:10px"><input id="tokName" placeholder="${esc(t('acct.tok_name'))}" aria-label="${esc(t('acct.tok_name'))}" maxlength="64" required> <select id="tokUser" aria-label="${esc(t('acct.user'))}">${users.users.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select> <select id="tokScope" aria-label="${esc(t('acct.tok_scope'))}"><option value="read">${t('acct.tok_read')}</option><option value="write">${t('acct.tok_write')}</option></select> <button class="primary" type="submit">${t('acct.tok_make')}</button></form>
       <p id="tokMsg" style="font-size:var(--fs-5);margin:8px 0 0"></p><div id="tokOnce"></div>`) : ''}
   </div>`;
-  if ($('#ldapPanel')) ldapPanel($('#ldapPanel'));
   const errText = c => t('acct.err_' + c) !== 'acct.err_' + c ? t('acct.err_' + c) : c;
   const say = (id, ok, text) => { const n = $(id); if (n) { n.style.color = ok ? 'var(--good)' : 'var(--crit)'; n.textContent = text; } };
   const pf = $('#pwForm');
@@ -2367,6 +2358,15 @@ views.account = async (el) => {
       if (r2.ok) paintToks((await r2.json()).tokens || []);
     };
   }
+};
+
+// Third-party authentication: signing people in from a directory (LDAP /
+// Active Directory). A tab of the settings for administrators, present
+// only in the builds that carry it (authAvail, from /api/ldap).
+views.auth = async (el) => {
+  if (!authAvail) { go('account'); return; }
+  el.innerHTML = `${setTabs('auth')}<div class="grid"><div class="panel c12" id="ldapPanel"></div></div>`;
+  await ldapPanel($('#ldapPanel'));
 };
 
 views.threats = async (el) => {
@@ -2763,10 +2763,10 @@ views.geodb = async (el) => {
 // Settings has three tabs: the settings themselves, the inventory (the
 // names of addresses) and one's account. Capture files and offline mode
 // have only the account.
-const SET_TABS = [['sources', 'nav.sources'], ['names', 'src.names'], ['account', 'nav.account'], ['geodb', 'nav.geodb'], ['license', 'nav.license']];
-const SET_VIEWS = new Set(['sources', 'names', 'account', 'geodb', 'license']);
+const SET_TABS = [['sources', 'nav.sources'], ['names', 'src.names'], ['account', 'nav.account'], ['auth', 'nav.auth'], ['geodb', 'nav.geodb'], ['license', 'nav.license']];
+const SET_VIEWS = new Set(['sources', 'names', 'account', 'auth', 'geodb', 'license']);
 const setTabs = cur => {
-  const tabs = SET_TABS.filter(([v]) => (v === 'account' || v === 'license' || !(inSB() || offlineMode)) && !(v === 'license' && whiteHidden()));
+  const tabs = SET_TABS.filter(([v]) => (v === 'account' || v === 'license' || !(inSB() || offlineMode)) && !(v === 'license' && whiteHidden()) && (v !== 'auth' || authAvail));
   return `<div class="seg settabs" role="tablist">${tabs.map(([v, k]) =>
     `<button role="tab" data-settab="${v}" aria-selected="${cur === v}">${esc(t(k))}</button>`).join('')}</div>`;
 };
@@ -3036,14 +3036,13 @@ views.detail = async (el) => {
 // ------------------------------------------------------------ shell
 // Settings, data cleanup, offline analysis and live flow records have no use
 // for the time range, refresh and copy link.
-const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'sandbox', 'account', 'names', 'geodb', 'license', 'integrations', 'billing']);
+const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'sandbox', 'account', 'auth', 'names', 'geodb', 'license', 'integrations', 'billing']);
 function renderBar() {
   const off = NOBAR_VIEWS.has(state.v) || (state.v === 'records' && state.rl);
   if (off) $('#range').hidden = true;
   $('#refresh').hidden = off || $('#range').hidden || !REFRESH_MS[state.r];
   refreshLabel();
   $('#share').hidden = off;
-  $('#expCsv').hidden = off || inSB();
 }
 // The label says the beat this range actually redraws on, rather than one
 // number for every range; a range that ends in the past has no beat and
@@ -3213,16 +3212,21 @@ function showLogin() {
 }
 // me: the signed-in user (see /api/me)
 let me = null;
+let authAvail = false; // the third-party authentication tab is there (see loadMe)
 async function loadMe() {
   try { const r = await fetch('/api/me'); if (r.ok) me = await r.json(); } catch (e) {}
+  // the third-party authentication tab: administrators, in builds that have it
+  authAvail = false;
+  if (me && me.admin) {
+    try { const r = await fetch('/api/ldap'); if (r.ok) authAvail = !!(await r.json()).available; } catch (e) {}
+  }
   document.body.classList.toggle('wadmin', !!(me && me.admin));
   setBrand(BRAND);
   if (me && me.readonly) {
     // the shell narrows to the one page this account may open
     document.querySelectorAll('#nav [data-v]').forEach(b => { if (b.dataset.v !== 'billing') b.hidden = true; });
-    const sh = $('#share'), ex = $('#expCsv');
+    const sh = $('#share');
     if (sh) sh.hidden = true;
-    if (ex) ex.hidden = true;
     if (state.v !== 'billing') state.v = 'billing';
   }
 }
@@ -3309,14 +3313,6 @@ async function init() {
     go(b.dataset.v);
   };
   $('#share').onclick = () => { navigator.clipboard?.writeText(location.href).then(() => toast(t('top.copied')), () => toast(location.href)); };
-  // the hourly counters of the window on show, as a spreadsheet file
-  $('#expCsv').onclick = () => {
-    const p = new URLSearchParams(state.r === 'custom' ? {from: state.cf, to: state.ct} : {range: state.r});
-    p.set('tz', String(-new Date().getTimezoneOffset()));
-    const a = document.createElement('a');
-    a.href = '/api/export/rollups?' + p;
-    document.body.appendChild(a); a.click(); a.remove();
-  };
   document.addEventListener('click', e => { if (!e.target.closest('.cols')) { const m = $('#colMenu'); if (m) m.hidden = true; } });
   readHash();
   window.addEventListener('hashchange', () => { const before = location.hash; readHash(); if (before) render(); });
