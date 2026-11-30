@@ -3150,7 +3150,7 @@ async function loadStatus() {
       if (L.registered) head = t(L.days < 0 ? 'lic.perp' : 'lic.ok', {c: L.customer, n: L.days});
       else if (L.kind === 'expired') head = t('lic.exp', {c: L.customer, d: L.expires});
       else head = t('lic.unreg');
-      const tail = L.registered ? '' : `<br>${esc(t('lic.free'))} ${esc(t('lic.mark'))} `;
+      const tail = L.registered ? '' : ` ${esc(t('lic.mark'))} `;
       // registered to whom, and as what: a licence bought by one person is
       // not a company's, and the footer is where a screenshot shows it
       const as = L.registered ? ` <span class="tag">${esc(licenseeText(L))}</span>` : '';
