@@ -2375,50 +2375,115 @@ views.threats = async (el) => {
   const outRows = rows.filter(r => r.extra.split('|')[1] === '1');
   const hosts = new Set(rows.map(r => r.extra.split('|')[1] === '2' ? r.key3 : r.key2));
   const sent = outRows.reduce((s, r) => s + r.wire, 0);
-  const nLists = Object.keys(lists).length, nEntries = Object.values(lists).reduce((a, b) => a + b, 0);
+  const active = (d.list_info || []).filter(l => !l.expired);
+  const nLists = active.length, nEntries = active.reduce((a, l) => a + l.entries, 0);
+  const manage = admOnly(`<button class="btn sm" data-settab="geodb">${esc(t('thr.manage_link'))}</button>`);
+  const where = t('nav.sources') + ' → ' + t('nav.geodb');
   el.innerHTML = `<div class="grid">
     <div class="panel c12"><div class="kpis" style="grid-template-columns:repeat(4,1fr)">
       <div class="kpi"><div class="lab">${t('thr.hosts')}</div><div class="n">${nf(hosts.size)}</div></div>
       <div class="kpi"><div class="lab">${t('thr.upload')}</div><div class="n ${sent ? 'up' : ''}">${fmtBytes(sent)}</div></div>
       <div class="kpi"><div class="lab">${t('thr.flows')}</div><div class="n">${nf(rows.reduce((s, r) => s + r.flows, 0))}</div></div>
-      <div class="kpi"><div class="lab">${t('thr.lists')}</div><div class="n">${nf(nLists)}</div><div class="d muted">${esc(t('thr.entries', {n: nf(nEntries)}))}</div></div>
+      <div class="kpi"><div class="lab">${t('thr.lists')}</div><div class="n">${nf(nLists)}</div><div class="d muted">${esc(t('thr.entries', {n: nf(nEntries)}))} ${manage}</div></div>
     </div></div>
-    ${panel('c12', t('thr.table'), t('thr.sub'), nLists === 0 ? `<div class="empty">${t('thr.no_lists')}</div>` : `<table><tr><th>${t('col.list')}</th><th>${t('col.client')}</th><th>${t('col.server')}</th><th>${t('col.country')}</th><th>${t('col.direction')}</th><th class="num">${t('col.traffic')}</th><th class="num">${t('col.flows')}</th></tr>
-      ${rows.map(r => { const [cc, dir] = r.extra.split('|'); const out = dir === '1'; return `<tr><td>${status(out ? 'bad' : 'warn', r.key)}</td><td>${ipCell(r.key2)}</td><td>${ipCell(r.key3)}</td><td>${cc ? V('country', cc, country(cc)) : ''}</td><td class="${out ? 'up' : ''}">${t('dir.' + dir)}</td><td class="num ${out ? 'up' : ''}">${fmtBytes(r.wire)}</td><td class="num">${nf(r.flows)}</td></tr>`; }).join('') || `<tr><td colspan="7" class="empty">${t('thr.none')}</td></tr>`}</table>`)}
-    ${panel('c12', t('thr.manage'), t('thr.manage_sub'), `<table><tr><th>${t('thr.col_name')}</th><th class="num">${t('thr.col_entries')}</th><th><span class="vh">#</span></th></tr>
-      ${Object.keys(lists).sort().map(n => `<tr><td>${esc(n)}</td><td class="num">${nf(lists[n])}</td><td style="text-align:end">${admOnly(`<button class="btn sm danger" data-thrm="${esc(n)}">${esc(t('thr.remove'))}</button>`)}</td></tr>`).join('') || `<tr><td colspan="3" class="empty">${esc(t('thr.no_lists'))}</td></tr>`}</table>
-      ${admOnly(`<h3 class="subhead">${esc(t('thr.import'))}</h3><div class="thrimp">
-        <input id="thrName" maxlength="40" placeholder="${esc(t('thr.name_ph'))}">
-        <label class="btn" style="cursor:pointer">${esc(t('thr.file'))}<input type="file" id="thrFile" accept=".txt,.csv,.netset,.list,text/plain" hidden></label>
-        <span id="thrFileName" class="muted" style="font-size:var(--fs-4)"></span></div>
-        <textarea class="inv" id="thrText" rows="5" spellcheck="false" placeholder="${esc(t('thr.paste_ph'))}"></textarea>
-        <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="primary" id="thrGo">${esc(t('thr.import_btn'))}</button><span id="thrMsg" style="font-size:var(--fs-5)"></span></div>`)}`)}
+    ${panel('c12', t('thr.table'), t('thr.sub'), Object.keys(lists).length === 0 ? `<div class="empty">${esc(t('thr.no_lists', {where}))}</div>` : `<table><tr><th>${t('col.list')}</th><th>${t('col.client')}</th><th>${t('col.server')}</th><th>${t('col.country')}</th><th>${t('col.asn')}</th><th>${t('col.direction')}</th><th class="num">${t('col.traffic')}</th><th class="num">${t('col.flows')}</th></tr>
+      ${rows.map(r => { const [cc, dir] = r.extra.split('|'); const out = dir === '1'; return `<tr><td>${status(out ? 'bad' : 'warn', r.key)}</td><td>${ipCell(r.key2)}</td><td>${ipCell(r.key3)}</td><td>${cc ? V('country', cc, country(cc)) : ''}</td><td>${r.asn ? `AS${r.asn}${r.org ? ` <span class="muted">${esc(r.org)}</span>` : ''}` : ''}</td><td class="${out ? 'up' : ''}">${t('dir.' + dir)}</td><td class="num ${out ? 'up' : ''}">${fmtBytes(r.wire)}</td><td class="num">${nf(r.flows)}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">${t('thr.none')}</td></tr>`}</table>`)}
   </div>`;
-  el.querySelectorAll('[data-thrm]').forEach(b => b.onclick = async () => {
+};
+
+// retroSearch runs one list over the stored flow records and shows the
+// contacts it finds in box.
+async function retroSearch(box, name) {
+  box.hidden = false;
+  box.innerHTML = `<div class="ph"><h2>${esc(t('thr.retro_title', {x: name}))}</h2></div><div class="empty">${esc(t('thr.retro_running'))}</div>`;
+  box.scrollIntoView({block: 'nearest'});
+  const r = await fetch('/api/threats/retro', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})});
+  const j = await r.json().catch(() => ({}));
+  if (!box.isConnected) return;
+  if (!r.ok) {
+    box.innerHTML = `<div class="ph"><h2>${esc(t('thr.retro_title', {x: name}))}</h2></div><div class="verdict warn" style="margin:0">${esc(j.code === 'not_registered' ? t('pay.note') : failText(r, j))}</div>`;
+    return;
+  }
+  const day = v => new Intl.DateTimeFormat(LANG, {dateStyle: 'medium'}).format(new Date(v));
+  const at = v => new Intl.DateTimeFormat(LANG, {dateStyle: 'short', timeStyle: 'short'}).format(new Date(v));
+  const rows = j.rows || [];
+  box.innerHTML = `<div class="ph"><h2>${esc(t('thr.retro_title', {x: name}))}</h2><span class="sub">${esc(t('thr.retro_sub', {from: day(j.from)}))}</span></div>
+    <p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.retro_sum', {n: nf(j.scanned), m: nf(j.listed)}))}${j.truncated ? ' ' + esc(t('thr.retro_trunc', {n: nf(j.listed)})) : ''}</p>
+    ${rows.length ? `<table><tr><th>${t('col.client')}</th><th>${t('col.server')}</th><th>${t('col.country')}</th><th>${t('col.asn')}</th><th>${t('col.direction')}</th><th class="num">${t('col.traffic')}</th><th class="num">${t('col.flows')}</th><th>${t('thr.col_first')}</th><th>${t('thr.col_last')}</th></tr>
+      ${rows.map(c => { const out = c.dir === 1; return `<tr><td>${ipCell(c.client)}</td><td>${ipCell(c.server)}</td><td>${c.cc ? V('country', c.cc, country(c.cc)) : ''}</td><td>${c.asn ? `AS${c.asn}${c.org ? ` <span class="muted">${esc(c.org)}</span>` : ''}` : ''}</td><td class="${out ? 'up' : ''}">${t('dir.' + c.dir)}</td><td class="num ${out ? 'up' : ''}">${fmtBytes(c.wire)}</td><td class="num">${nf(c.flows)}</td><td class="nw">${esc(at(c.first))}</td><td class="nw">${esc(at(c.last))}</td></tr>`; }).join('')}</table>`
+    : `<div class="empty">${esc(t('thr.retro_none'))}</div>`}`;
+}
+
+// The threat lists and the trusted addresses, on the intelligence sources
+// page beside the geo database.
+async function threatPanels(host) {
+  const d = await fetch('/api/threats/lists').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!host.isConnected || !d) return;
+  const q = sel => host.querySelector(sel);
+  const lists = d.lists || [];
+  const dt = v => v && !v.startsWith('0001') ? new Intl.DateTimeFormat(LANG, {dateStyle: 'medium', timeStyle: 'short'}).format(new Date(v)) : '';
+  // an expiry is kept as the moment the last day is over
+  const lastDay = v => { if (!v || v.startsWith('0001')) return ''; const x = new Date(new Date(v).getTime() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const dayFmt = v => { const s = lastDay(v); return s ? new Intl.DateTimeFormat(LANG, {dateStyle: 'medium'}).format(new Date(s + 'T00:00:00')) : ''; };
+  const can = d.editable && adm();
+  host.innerHTML = `${panel('c12', t('thr.manage'), t('thr.manage_sub'), `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.manual'))}</p>
+      <table><tr><th>${t('thr.col_name')}</th><th class="num">${t('thr.col_entries')}</th><th>${t('thr.col_uploaded')}</th><th>${t('thr.col_expires')}</th><th>${t('thr.col_state')}</th><th>${t('thr.col_note')}</th><th><span class="vh">#</span></th></tr>
+      ${lists.map(l => `<tr><td>${esc(l.name)}${l.file ? ` <span class="muted">${esc(l.file)}</span>` : ''}</td><td class="num">${nf(l.entries)}</td><td class="nw">${esc(dt(l.uploaded))}</td><td class="nw">${esc(dayFmt(l.expires))}</td><td>${status(l.expired ? 'warn' : 'ok', t(l.expired ? 'thr.expired' : 'thr.active'))}</td><td>${esc(l.note || '')}</td>
+        <td class="nw" style="text-align:end">${can ? `<button class="btn sm" data-thretro="${esc(l.name)}">${esc(t('thr.retro'))}</button> <button class="btn sm" data-thred="${esc(l.name)}">${esc(t('thr.edit'))}</button> <button class="btn sm danger" data-thrm="${esc(l.name)}">${esc(t('thr.remove'))}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${esc(t('thr.no_lists', {where: t('nav.sources') + ' → ' + t('nav.geodb')}))}</td></tr>`}</table>
+      ${can ? `<h3 class="subhead">${esc(t('thr.import'))}</h3><div class="thrimp">
+        <input id="thrName" maxlength="40" placeholder="${esc(t('thr.name_ph'))}">
+        <label class="btn" style="cursor:pointer">${esc(t('thr.file'))}<input type="file" id="thrFile" accept=".txt,.csv,.tsv,.netset,.list,text/plain,text/csv" hidden></label>
+        <span id="thrFileName" class="muted" style="font-size:var(--fs-4)"></span></div>
+        <div class="thrimp"><input id="thrNote" maxlength="200" placeholder="${esc(t('thr.note_ph'))}" style="flex:1">
+        <label class="muted" for="thrExp" style="font-size:var(--fs-4)">${esc(t('thr.expires_lab'))}</label><input type="date" id="thrExp"></div>
+        <textarea class="inv" id="thrText" rows="5" spellcheck="false" placeholder="${esc(t('thr.paste_ph'))}"></textarea>
+        <p class="muted" style="font-size:var(--fs-4);margin:4px 0 0">${esc(t('thr.edit_hint'))}</p>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="primary" id="thrGo">${esc(t('thr.import_btn'))}</button><span id="thrMsg" style="font-size:var(--fs-5)"></span></div>` : ''}`)}
+    <div class="panel c12" id="thrRetro" hidden></div>
+    ${panel('c12', t('thr.trusted'), t('thr.trusted_sub'), `<textarea class="inv" id="trText" rows="4" spellcheck="false" placeholder="${esc(t('thr.trusted_ph'))}"${can ? '' : ' readonly'}>${esc(d.trusted || '')}</textarea>
+      ${can ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="primary" id="trGo">${esc(t('acct.save'))}</button><span id="trMsg" style="font-size:var(--fs-5)"></span></div>` : ''}`)}`;
+  if (!can) return;
+  const again = () => threatPanels(host);
+  host.querySelectorAll('[data-thretro]').forEach(b => b.onclick = () => retroSearch(q('#thrRetro'), b.dataset.thretro));
+  host.querySelectorAll('[data-thrm]').forEach(b => b.onclick = async () => {
     if (!confirm(t('thr.confirm_rm', {x: b.dataset.thrm}))) return;
     const r = await fetch('/api/threats/lists?name=' + encodeURIComponent(b.dataset.thrm), {method: 'DELETE'});
     if (!r.ok) { const j = await r.json().catch(() => ({})); toast(failText(r, j)); return; }
-    render();
+    again();
   });
-  const file = $('#thrFile'), go = $('#thrGo');
-  if (!go) return;
-  let fromFile = '';
-  file.onchange = async () => {
-    const f = file.files[0]; if (!f) return;
-    fromFile = await f.text();
-    $('#thrFileName').textContent = f.name;
+  host.querySelectorAll('[data-thred]').forEach(b => b.onclick = () => {
+    const l = lists.find(x => x.name === b.dataset.thred); if (!l) return;
+    q('#thrName').value = l.name; q('#thrNote').value = l.note || ''; q('#thrExp').value = lastDay(l.expires);
+    q('#thrName').scrollIntoView({block: 'center'}); q('#thrNote').focus();
+  });
+  let fromFile = '', fileName = '';
+  q('#thrFile').onchange = async () => {
+    const f = q('#thrFile').files[0]; if (!f) return;
+    fromFile = await f.text(); fileName = f.name;
+    q('#thrFileName').textContent = f.name;
     // a list is usually called what its file is called
-    if (!$('#thrName').value) $('#thrName').value = f.name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9._-]+/g, '-').slice(0, 40);
+    if (!q('#thrName').value) q('#thrName').value = f.name.replace(/\.[^.]*$/, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 40);
   };
-  go.onclick = async () => {
-    const msg = $('#thrMsg'), text = $('#thrText').value.trim() || fromFile;
-    const r = await fetch('/api/threats/lists', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: $('#thrName').value.trim(), text})});
+  q('#thrGo').onclick = async () => {
+    const msg = q('#thrMsg'), pasted = q('#thrText').value.trim();
+    const text = pasted || fromFile;
+    const r = await fetch('/api/threats/lists', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({name: q('#thrName').value.trim(), text, note: q('#thrNote').value, expires: q('#thrExp').value, file: pasted ? '' : fileName})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { msg.style.color = 'var(--crit)'; msg.textContent = failText(r, j); return; }
-    toast(t('thr.imported', {n: nf(j.entries), x: j.name}));
-    render();
+    toast(text ? t('thr.imported', {n: nf(j.entries), x: j.name}) : t('acct.saved'));
+    await again();
+    // a new list is run over what is already stored
+    if (text && paid()) { const box = host.querySelector('#thrRetro'); if (box) retroSearch(box, j.name); }
   };
-};
+  q('#trGo').onclick = async () => {
+    const msg = q('#trMsg');
+    const r = await fetch('/api/threats/trusted', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text: q('#trText').value})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.style.color = 'var(--crit)'; msg.textContent = failText(r, j); return; }
+    msg.style.color = 'var(--good)'; msg.textContent = t('thr.trusted_saved', {n: nf(j.trusted_entries)});
+  };
+}
 
 const REC_COLS = [['time', 1], ['client', 1], ['cport', 1], ['server', 1], ['port', 1], ['proto', 1], ['app', 1], ['country', 1], ['encap', 1], ['traffic', 1], ['packets', 1], ['device', 1],
   ['in_if', 0], ['out_if', 0], ['vlan', 0], ['flags', 0], ['sampling', 0], ['asn', 0], ['direction', 0], ['list', 0]];
@@ -2723,7 +2788,8 @@ views.geodb = async (el) => {
       <h3 class="subhead">${t('geo.free')}</h3><p class="muted" style="font-size:var(--fs-4);margin:0 0 6px">${t('geo.free_sub')}</p>
       <table><tr><th>${t('geo.col_db')}</th><th>${t('geo.col_holds')}</th><th>${t('geo.col_lic')}</th></tr>${freeRows}</table>
       <p class="muted" style="font-size:var(--fs-4);margin:10px 0 0">${t('geo.where')}</p>`)}
-  </div>`;
+  </div><div class="grid" id="thrPanels" style="margin-top:14px"></div>`;
+  threatPanels($('#thrPanels'));
   const geoMsg = (ok, text) => { const m = $('#geoMsg'); if (m) { m.style.color = ok === null ? '' : ok ? 'var(--good)' : 'var(--crit)'; m.textContent = text; } };
   if (adm()) {
   $('#geoDbip').onclick = async e => {

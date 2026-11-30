@@ -386,9 +386,7 @@ IPtoASN sebagai gantinya. Garis batas peta: [Natural Earth](https://www.naturale
 
 ![Geografi & jaringan: trafik luar per negara di peta dunia](images/geo.png)
 
-Daftar ancaman adalah file teks berisi satu alamat atau jaringan per baris
-di `<data>/threats/<name>.txt` (misalnya Spamhaus DROP); restart setelah
-mengubahnya. Kecocokan muncul di **Intel ancaman**.
+Daftar ancaman diunggah di **Pengaturan → Sumber intelijen**: berkas atau teks yang ditempel dengan satu alamat, jaringan, atau nomor AS (`AS64500`) per baris, atau ekspor CSV, yang diambil alamat pertama di setiap barisnya. Daftar langsung berlaku untuk flow yang datang sesudahnya dan dapat memiliki catatan serta tanggal kedaluwarsa, setelah itu tidak lagi cocok. traffic66 tidak pernah mengunduh daftar. **Alamat tepercaya** di halaman yang sama tidak cocok dengan daftar mana pun, seperti pemindai atau server DNS milik Anda. Berkas di `<data>/threats/<name>.txt` juga dibaca saat mulai. Kecocokan muncul di **Intel ancaman**, beserta negara/wilayah dan jaringan (AS) pihak jarak jauh.
 
 ![Intel ancaman: host internal yang mengirim data ke alamat di daftar ancaman](images/threats.png)
 

@@ -230,7 +230,10 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("POST /api/inventory", s.paidOnly("inventory", s.putInventory))
 	adminAPI("POST /api/iface", s.paidOnly("inventory", s.putIface))
 	api("GET /api/racks", s.getRacks)
+	api("GET /api/threats/lists", s.getThreatLists)
 	adminAPI("POST /api/threats/lists", s.putThreatList)
+	adminAPI("POST /api/threats/trusted", s.putTrusted)
+	adminAPI("POST /api/threats/retro", s.paidOnly("retro", s.retroSearch))
 	adminAPI("DELETE /api/threats/lists", s.deleteThreatList)
 	adminAPI("POST /api/racks/device", s.paidOnly("inventory", s.putRackDevice))
 	adminAPI("POST /api/racks/iface", s.paidOnly("inventory", s.putRackIface))
@@ -319,7 +322,8 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"GET", "/api/export/rollups"}, {"GET", "/api/ifaces"}, {"GET", "/api/recon"},
 	{"GET", "/api/sources"}, {"POST", "/api/sources/block"}, {"DELETE", "/api/sources/block"},
 	{"POST", "/api/resolve"}, {"GET", "/api/inventory"}, {"POST", "/api/inventory"},
-	{"POST", "/api/iface"}, {"GET", "/api/racks"}, {"POST", "/api/threats/lists"},
+	{"POST", "/api/iface"}, {"GET", "/api/racks"}, {"GET", "/api/threats/lists"}, {"POST", "/api/threats/lists"},
+	{"POST", "/api/threats/trusted"}, {"POST", "/api/threats/retro"},
 	{"DELETE", "/api/threats/lists"}, {"POST", "/api/racks/device"}, {"POST", "/api/racks/iface"},
 	{"GET", "/api/findings"}, {"POST", "/api/findings"}, {"GET", "/api/cleanup"},
 	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"GET", "/api/sandbox"},

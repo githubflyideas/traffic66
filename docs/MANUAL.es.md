@@ -389,10 +389,7 @@ o IPtoASN. Contornos del mapa: [Natural Earth](https://www.naturalearthdata.com)
 
 ![Geografía y redes: tráfico remoto por país en un mapa del mundo](images/geo.png)
 
-Las listas de amenazas son archivos de texto con una dirección o red por
-línea en `<data>/threats/<name>.txt` (por ejemplo Spamhaus DROP); reinicie
-tras modificarlas. Las coincidencias aparecen en **Inteligencia de
-amenazas**.
+Las listas de amenazas se suben en **Configuración → Fuentes de inteligencia**: un archivo o texto pegado con una dirección, red o número de AS (`AS64500`) por línea, o una exportación CSV, de la que se toma la primera dirección de cada línea. Una lista se aplica en el acto a los flujos que llegan después y puede llevar una nota y una fecha de caducidad, tras la cual deja de coincidir. traffic66 nunca descarga una lista. Las **Direcciones de confianza** de la misma página no coinciden con ninguna lista, como sus propios escáneres o servidores DNS. Un archivo colocado en `<data>/threats/<name>.txt` también se lee al arrancar. Las coincidencias aparecen en **Inteligencia de amenazas**, con el país/región y la red (AS) del extremo remoto.
 
 ![Inteligencia de amenazas: un host interno enviando datos a una dirección de una lista de amenazas](images/threats.png)
 

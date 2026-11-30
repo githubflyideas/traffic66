@@ -403,9 +403,7 @@ outlines: [Natural Earth](https://www.naturalearthdata.com).
 
 ![Geo & networks: remote traffic by country/region on a world map](images/geo.png)
 
-Threat lists are text files with one address or network per line in
-`<data>/threats/<name>.txt` (for example Spamhaus DROP); restart after
-changing them. Matches appear on **Threat intel**.
+Threat lists are uploaded in **Settings → Intelligence sources**: a file or a paste with one address, network or AS number (`AS64500`) per line, or a CSV export, of which the first address in each line is taken. A list applies at once to flows that arrive after it, and can carry a note and an expiry date, after which it stops matching. traffic66 never downloads a list. **Trusted addresses** on the same page are never matched, such as your own scanners or DNS servers. A file placed in `<data>/threats/<name>.txt` is read at start-up as well. Matches appear on **Threat intel**, with the remote side's country/region and network (AS).
 
 ![Threat intel: an internal host sending data to an address on a threat list](images/threats.png)
 

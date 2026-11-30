@@ -382,9 +382,7 @@ IPtoASN. Đường biên bản đồ: [Natural Earth](https://www.naturalearthda
 
 ![Địa lý & mạng: lưu lượng bên ngoài theo quốc gia trên bản đồ thế giới](images/geo.png)
 
-Danh sách mối đe dọa là các file văn bản, mỗi dòng một địa chỉ hoặc một dải
-mạng, đặt tại `<data>/threats/<name>.txt` (ví dụ Spamhaus DROP); khởi động
-lại sau khi thay đổi. Các kết quả khớp hiển thị trong **Tình báo mối đe dọa**.
+Danh sách mối đe dọa được tải lên tại **Cài đặt → Nguồn tình báo**: một tệp hoặc nội dung dán, mỗi dòng một địa chỉ, dải mạng hoặc số AS (`AS64500`), hoặc tệp CSV xuất ra, lấy địa chỉ đầu tiên của mỗi dòng. Danh sách áp dụng ngay cho các luồng đến sau đó, có thể kèm ghi chú và ngày hết hạn, sau ngày đó không còn khớp. traffic66 không bao giờ tự tải danh sách. **Địa chỉ tin cậy** trên cùng trang không khớp với danh sách nào, chẳng hạn máy quét hoặc máy chủ DNS của bạn. Tệp đặt tại `<data>/threats/<name>.txt` cũng được đọc khi khởi động. Các kết quả khớp hiển thị trong **Tình báo mối đe dọa**, kèm quốc gia/vùng và mạng (AS) của phía bên kia.
 
 ![Tình báo mối đe dọa: một máy nội bộ đang gửi dữ liệu tới một địa chỉ nằm trong danh sách mối đe dọa](images/threats.png)
 

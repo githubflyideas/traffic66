@@ -391,9 +391,7 @@ IPinfo Lite oder IPtoASN. Kartenumrisse: [Natural Earth](https://www.naturaleart
 
 ![Geo & Netze: externer Traffic nach Ländern auf einer Weltkarte](images/geo.png)
 
-Bedrohungslisten sind Textdateien mit einer Adresse oder einem Netz pro
-Zeile in `<data>/threats/<name>.txt` (zum Beispiel Spamhaus DROP); starten
-Sie nach Änderungen neu. Treffer erscheinen unter **Threat Intel**.
+Bedrohungslisten werden unter **Einstellungen → Informationsquellen** hochgeladen: eine Datei oder eingefügter Text mit einer Adresse, einem Netz oder einer AS-Nummer (`AS64500`) pro Zeile, oder ein CSV-Export, aus dem die erste Adresse jeder Zeile genommen wird. Eine Liste gilt sofort für die danach eintreffenden Flows und kann eine Notiz und ein Ablaufdatum tragen, nach dem sie nichts mehr trifft. traffic66 lädt nie eine Liste herunter. **Vertrauenswürdige Adressen** auf derselben Seite trifft keine Liste, etwa eigene Scanner oder DNS-Server. Eine Datei in `<data>/threats/<name>.txt` wird auch beim Start gelesen. Treffer erscheinen unter **Threat Intel**, mit Land/Region und Netz (AS) der Gegenseite.
 
 ![Threat Intel: ein interner Host, der Daten an eine Adresse aus einer Bedrohungsliste sendet](images/threats.png)
 

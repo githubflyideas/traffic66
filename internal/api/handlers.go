@@ -432,7 +432,29 @@ func (s *Server) threats(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"rows": rows, "lists": s.Thr.Lists()})
+	// each hit with the remote side's network, from the geo database
+	type hit struct {
+		store.TopRow
+		ASN uint32 `json:"asn,omitempty"`
+		Org string `json:"org,omitempty"`
+	}
+	hits := make([]hit, 0, len(rows))
+	for _, row := range rows {
+		h := hit{TopRow: row}
+		remote := row.Key3
+		if _, dir, _ := strings.Cut(row.Extra, "|"); dir == strconv.Itoa(store.DirInbound) {
+			remote = row.Key2
+		}
+		if a, err := netip.ParseAddr(remote); err == nil && s.ASN != nil {
+			h.ASN, _, h.Org = s.ASN.Lookup(a)
+		}
+		hits = append(hits, h)
+	}
+	out := map[string]any{"rows": hits, "lists": s.Thr.Lists(), "list_info": s.threatListInfo()}
+	if s.Thr != nil {
+		out["trusted_entries"] = s.Thr.TrustedLen()
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) ifaces(w http.ResponseWriter, r *http.Request) {

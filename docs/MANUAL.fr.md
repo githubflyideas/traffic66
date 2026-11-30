@@ -395,10 +395,7 @@ Lite ou IPtoASN. Contours de la carte : [Natural Earth](https://www.naturalearth
 
 ![Géographie et réseaux : trafic distant par pays sur une carte du monde](images/geo.png)
 
-Les listes de menaces sont des fichiers texte avec une adresse ou un réseau
-par ligne dans `<data>/threats/<name>.txt` (par exemple Spamhaus DROP) ;
-redémarrez après les avoir modifiées. Les correspondances apparaissent dans
-**Menaces**.
+Les listes de menaces se téléversent dans **Paramètres → Sources de renseignement** : un fichier ou un texte collé avec une adresse, un réseau ou un numéro d’AS (`AS64500`) par ligne, ou un export CSV, dont la première adresse de chaque ligne est prise. Une liste s’applique aussitôt aux flux qui arrivent ensuite et peut porter une note et une date d’expiration, après laquelle elle ne correspond plus. traffic66 ne télécharge jamais de liste. Les **Adresses de confiance** de la même page ne correspondent à aucune liste, comme vos propres scanners ou serveurs DNS. Un fichier placé dans `<data>/threats/<name>.txt` est aussi lu au démarrage. Les correspondances apparaissent dans **Menaces**, avec le pays/la région et le réseau (AS) de l’extrémité distante.
 
 ![Menaces : un hôte interne qui envoie des données à une adresse figurant sur une liste de menaces](images/threats.png)
 

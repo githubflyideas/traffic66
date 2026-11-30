@@ -462,6 +462,10 @@ func serve(args []string, demo bool) {
 		}
 		log.Printf("threat list %s: %d entries", name, n)
 	}
+	thr.SetASN(asn)
+	if err := api.LoadThreatSettings(f.data, thr); err != nil {
+		log.Printf("trusted addresses: %v", err)
+	}
 
 	pipe := pipeline.New(pipeline.Config{L2Overhead: f.l2, L2Given: true}, st, inv, asn, thr)
 	pipe.Recover(time.Now())
