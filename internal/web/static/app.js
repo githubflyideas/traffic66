@@ -1124,6 +1124,7 @@ function findingText(f) {
     case 'exfil': return tHtml('fd.k.exfil', {src, dst, bytes: esc(fmtBytes(e.up))});
     case 'flood': return tHtml('fd.k.flood', {dst, port, pps: esc(nf(e.pps))});
     case 'threat': return tHtml(e.dir === 2 ? 'fd.k.threat_in' : 'fd.k.threat_out', {src, dst, list: esc(f.port)});
+    case 'geo': return tHtml(e.dir === 2 ? 'fd.k.geo_in' : 'fd.k.geo_out', {src, dst, cc: esc(country(f.port))});
     case 'fastscan': return tHtml('fd.k.fastscan', {src, n: nf(e.targets), p: nf(e.ports)});
     case 'beacon': return tHtml('fd.k.beacon', {src, dst, s: nf(Math.round(e.period_s || 0)), n: nf(e.checkins)});
     case 'chain': return tHtml('fd.k.chain', {b: ipCell(e.via), n: nf(e.onward), port});
@@ -1145,6 +1146,7 @@ function findingEvidence(f) {
     case 'exfil': parts.push(esc(t('fd.e.down', {n: fmtBytes(e.down)}))); if (e.cc || e.org) parts.push(esc([e.cc ? country(e.cc) : '', e.org].filter(Boolean).join(', '))); break;
     case 'flood': parts.push(esc(t('fd.e.sources', {n: nf(e.sources)})), esc(t('fd.e.avg', {n: nf(e.avg)})), esc(t('fd.e.usual', {n: nf(e.usual)}))); break;
     case 'threat': parts.push(esc(t('fd.e.up', {n: fmtBytes(e.up)})), esc(t('fd.e.down', {n: fmtBytes(e.down)}))); break;
+    case 'geo': parts.push(esc(t('fd.e.up', {n: fmtBytes(e.up)})), esc(t('fd.e.down', {n: fmtBytes(e.down)}))); if (e.org) parts.push(esc(e.org)); break;
     case 'fastscan':
       parts.push(esc(t('fd.e.pkts', {n: nf(e.pkts)})), esc(t('fd.e.avg', {n: nf(e.avg)})));
       if ((e.examples || []).length) parts.push(tHtml('fd.e.examples', {list: list(e.examples)}));
@@ -2417,7 +2419,8 @@ async function retroSearch(box, name) {
 // The threat lists and the trusted addresses, on the intelligence sources
 // page beside the geo database.
 async function threatPanels(host) {
-  const d = await fetch('/api/threats/lists').then(r => r.ok ? r.json() : null).catch(() => null);
+  const [d, gp] = await Promise.all([fetch('/api/threats/lists').then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('/api/geopolicy').then(r => r.ok ? r.json() : null).catch(() => null)]);
   if (!host.isConnected || !d) return;
   const q = sel => host.querySelector(sel);
   const lists = d.lists || [];
@@ -2430,18 +2433,41 @@ async function threatPanels(host) {
       <table><tr><th>${t('thr.col_name')}</th><th class="num">${t('thr.col_entries')}</th><th>${t('thr.col_uploaded')}</th><th>${t('thr.col_expires')}</th><th>${t('thr.col_state')}</th><th>${t('thr.col_note')}</th><th><span class="vh">#</span></th></tr>
       ${lists.map(l => `<tr><td>${esc(l.name)}${l.file ? ` <span class="muted">${esc(l.file)}</span>` : ''}</td><td class="num">${nf(l.entries)}</td><td class="nw">${esc(dt(l.uploaded))}</td><td class="nw">${esc(dayFmt(l.expires))}</td><td>${status(l.expired ? 'warn' : 'ok', t(l.expired ? 'thr.expired' : 'thr.active'))}</td><td>${esc(l.note || '')}</td>
         <td class="nw" style="text-align:end">${can ? `<button class="btn sm" data-thretro="${esc(l.name)}">${esc(t('thr.retro'))}</button> <button class="btn sm" data-thred="${esc(l.name)}">${esc(t('thr.edit'))}</button> <button class="btn sm danger" data-thrm="${esc(l.name)}">${esc(t('thr.remove'))}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${esc(t('thr.no_lists', {where: t('nav.sources') + ' → ' + t('nav.geodb')}))}</td></tr>`}</table>
-      ${can ? `<h3 class="subhead">${esc(t('thr.import'))}</h3><div class="thrimp">
-        <input id="thrName" maxlength="40" placeholder="${esc(t('thr.name_ph'))}">
-        <label class="btn" style="cursor:pointer">${esc(t('thr.file'))}<input type="file" id="thrFile" accept=".txt,.csv,.tsv,.netset,.list,text/plain,text/csv" hidden></label>
-        <span id="thrFileName" class="muted" style="font-size:var(--fs-4)"></span></div>
-        <div class="thrimp"><input id="thrNote" maxlength="200" placeholder="${esc(t('thr.note_ph'))}" style="flex:1">
-        <label class="muted" for="thrExp" style="font-size:var(--fs-4)">${esc(t('thr.expires_lab'))}</label><input type="date" id="thrExp"></div>
-        <textarea class="inv" id="thrText" rows="5" spellcheck="false" placeholder="${esc(t('thr.paste_ph'))}"></textarea>
-        <p class="muted" style="font-size:var(--fs-4);margin:4px 0 0">${esc(t('thr.edit_hint'))}</p>
-        <div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="primary" id="thrGo">${esc(t('thr.import_btn'))}</button><span id="thrMsg" style="font-size:var(--fs-5)"></span></div>` : ''}`)}
+      ${can ? `<div class="afbtns" style="justify-content:flex-start;margin-top:12px" id="thrOpenRow"><button class="primary" id="thrOpen">${esc(t('thr.import'))}</button></div>
+      <div id="thrForm" hidden><h3 class="subhead">${esc(t('thr.import'))}</h3>
+        <div class="slform">
+          <div class="afield"><label for="thrName">${esc(t('thr.col_name'))}</label><input id="thrName" maxlength="40" placeholder="${esc(t('thr.name_ph'))}" spellcheck="false"></div>
+          <div class="afield"><label for="thrExp">${esc(t('thr.expires_lab'))}</label><input type="date" id="thrExp"></div>
+          <div class="afield slwide"><label for="thrNote">${esc(t('thr.col_note'))}</label><input id="thrNote" maxlength="200" placeholder="${esc(t('thr.note_ph'))}"></div>
+        </div>
+        <textarea class="inv thrtext" id="thrText" rows="4" spellcheck="false" placeholder="${esc(t('thr.paste_ph'))}"></textarea>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px">
+          <label class="btn" style="cursor:pointer">${esc(t('thr.file'))}<input type="file" id="thrFile" accept=".txt,.csv,.tsv,.netset,.list,text/plain,text/csv" hidden></label><span id="thrFileName" class="muted" style="font-size:var(--fs-4)"></span>
+          <span style="flex:1"></span>
+          <button class="btn" id="thrCancel">${esc(t('nm.cancel'))}</button><button class="primary" id="thrGo">${esc(t('thr.import_btn'))}</button></div>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px"><span class="muted" style="font-size:var(--fs-4)">${esc(t('thr.edit_hint'))}</span><span id="thrMsg" style="font-size:var(--fs-5)"></span></div>
+      </div>` : ''}`)}
     <div class="panel c12" id="thrRetro" hidden></div>
-    ${panel('c12', t('thr.trusted'), t('thr.trusted_sub'), `<textarea class="inv" id="trText" rows="4" spellcheck="false" placeholder="${esc(t('thr.trusted_ph'))}"${can ? '' : ' readonly'}>${esc(d.trusted || '')}</textarea>
-      ${can ? `<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="primary" id="trGo">${esc(t('acct.save'))}</button><span id="trMsg" style="font-size:var(--fs-5)"></span></div>` : ''}`)}`;
+    ${panel('c6', t('thr.trusted'), '', `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.trusted_sub'))}</p><textarea class="inv thrtext" id="trText" rows="3" spellcheck="false" placeholder="${esc(t('thr.trusted_ph'))}"${can ? '' : ' readonly'}>${esc(d.trusted || '')}</textarea>
+      ${can ? `<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:8px"><span id="trMsg" style="font-size:var(--fs-5)"></span><button class="primary" id="trGo">${esc(t('acct.save'))}</button></div>` : ''}`)}
+    ${gp ? panel('c6', t('geo.policy'), '', `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('geo.policy_sub'))}</p>
+      ${paid() ? '' : `<div class="verdict warn" style="margin:0 0 8px">${esc(t('pay.note'))}</div>`}
+      <div class="afield"><input id="gpText" value="${esc((gp.countries || []).join(', '))}" placeholder="${esc(t('geo.policy_ph'))}" spellcheck="false"${can && paid() && gp.editable ? '' : ' disabled'}></div>
+      <p class="muted" id="gpNames" style="font-size:var(--fs-4);margin:6px 0 0"></p>
+      ${can && paid() && gp.editable ? `<div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:8px"><span id="gpMsg" style="font-size:var(--fs-5)"></span><button class="primary" id="gpGo">${esc(t('acct.save'))}</button></div>` : ''}`) : ''}`;
+  const gpNames = () => { const i = q('#gpText'), o = q('#gpNames'); if (!i || !o) return;
+    const cs = i.value.split(/[\s,;]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
+    o.textContent = cs.length ? cs.map(c => /^[A-Z]{2}$/.test(c) ? country(c) : c).join('、') : t('geo.policy_none'); };
+  gpNames();
+  if (q('#gpText')) q('#gpText').oninput = gpNames;
+  if (q('#gpGo')) q('#gpGo').onclick = async () => {
+    const msg = q('#gpMsg');
+    const r = await fetch('/api/geopolicy', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({countries: [q('#gpText').value]})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.style.color = 'var(--crit)'; msg.textContent = j.code === 'not_registered' ? t('pay.note') : failText(r, j); return; }
+    q('#gpText').value = (j.countries || []).join(', '); gpNames();
+    msg.style.color = 'var(--good)'; msg.textContent = t('geo.policy_saved', {n: nf((j.countries || []).length)});
+  };
   if (!can) return;
   const again = () => threatPanels(host);
   host.querySelectorAll('[data-thretro]').forEach(b => b.onclick = () => retroSearch(q('#thrRetro'), b.dataset.thretro));
@@ -2451,8 +2477,12 @@ async function threatPanels(host) {
     if (!r.ok) { const j = await r.json().catch(() => ({})); toast(failText(r, j)); return; }
     again();
   });
+  const openForm = on => { q('#thrForm').hidden = !on; q('#thrOpenRow').hidden = on; };
+  q('#thrOpen').onclick = () => { openForm(true); q('#thrName').focus(); };
+  q('#thrCancel').onclick = () => openForm(false);
   host.querySelectorAll('[data-thred]').forEach(b => b.onclick = () => {
     const l = lists.find(x => x.name === b.dataset.thred); if (!l) return;
+    openForm(true);
     q('#thrName').value = l.name; q('#thrNote').value = l.note || ''; q('#thrExp').value = lastDay(l.expires);
     q('#thrName').scrollIntoView({block: 'center'}); q('#thrNote').focus();
   });
@@ -2782,13 +2812,13 @@ views.geodb = async (el) => {
     ['IPinfo Lite', 'geo.f_ipinfo', 'CC BY-SA 4.0', 'https://ipinfo.io/lite'],
     ['IPtoASN', 'geo.f_iptoasn', 'PDDL 1.0', 'https://iptoasn.com']];
   const freeRows = FREE.map(([n, k, lic, url]) => `<tr><td class="nw"><a href="${url}" target="_blank" rel="noopener">${n}</a></td><td>${esc(t(k))}</td><td class="nw muted">${lic}</td></tr>`).join('');
-  el.innerHTML = `${setTabs('geodb')}<div class="grid">
+  el.innerHTML = `${setTabs('geodb')}<div class="grid" id="thrPanels" style="margin-bottom:14px"></div><div class="grid">
     ${panel('c12', t('geo.title'), t('geo.sub'), `<table><tr><th>${t('geo.col_holds')}</th><th>${t('geo.col_db')}</th><th>${t('geo.col_built')}</th><th>${t('geo.col_use')}</th><th><span class="vh">#</span></th></tr>${geoRows}</table>
       ${admOnly(`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="primary" id="geoDbip">${t('geo.update')}</button><label class="btn" style="cursor:pointer">${t('geo.upload')}<input type="file" id="geoFile" accept=".mmdb,.tsv,.gz,.txt,.csv" hidden></label><span id="geoMsg" class="muted" style="font-size:var(--fs-5)"></span></div>`)}
       <h3 class="subhead">${t('geo.free')}</h3><p class="muted" style="font-size:var(--fs-4);margin:0 0 6px">${t('geo.free_sub')}</p>
       <table><tr><th>${t('geo.col_db')}</th><th>${t('geo.col_holds')}</th><th>${t('geo.col_lic')}</th></tr>${freeRows}</table>
       <p class="muted" style="font-size:var(--fs-4);margin:10px 0 0">${t('geo.where')}</p>`)}
-  </div><div class="grid" id="thrPanels" style="margin-top:14px"></div>`;
+  </div>`;
   threatPanels($('#thrPanels'));
   const geoMsg = (ok, text) => { const m = $('#geoMsg'); if (m) { m.style.color = ok === null ? '' : ok ? 'var(--good)' : 'var(--crit)'; m.textContent = text; } };
   if (adm()) {

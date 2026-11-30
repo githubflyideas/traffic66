@@ -386,7 +386,7 @@ IPtoASN. Contornos do mapa: [Natural Earth](https://www.naturalearthdata.com).
 
 ![Geografia e redes: tráfego remoto por país num mapa-múndi](images/geo.png)
 
-As listas de ameaças são carregadas em **Configurações → Fontes de inteligência**: um arquivo ou texto colado com um endereço, rede ou número de AS (`AS64500`) por linha, ou uma exportação CSV, da qual se toma o primeiro endereço de cada linha. Uma lista aplica-se de imediato aos fluxos que chegam depois e pode ter uma nota e uma data de expiração, após a qual deixa de corresponder. O traffic66 nunca descarrega uma lista. Os **Endereços confiáveis** da mesma página não correspondem a nenhuma lista, como os seus próprios scanners ou servidores DNS. Um arquivo colocado em `<data>/threats/<name>.txt` também é lido no arranque. As ocorrências aparecem em **Ameaças**, com o país/região e a rede (AS) do lado remoto.
+As listas de ameaças são carregadas em **Configurações → Fontes de inteligência**: um arquivo ou texto colado com um endereço, rede ou número de AS (`AS64500`) por linha, ou uma exportação CSV, da qual se toma o primeiro endereço de cada linha. Uma lista aplica-se de imediato aos fluxos que chegam depois e pode ter uma nota e uma data de expiração, após a qual deixa de corresponder. O traffic66 nunca descarrega uma lista. Os **Endereços confiáveis** da mesma página não correspondem a nenhuma lista, como os seus próprios scanners ou servidores DNS. Um arquivo colocado em `<data>/threats/<name>.txt` também é lido no arranque. As ocorrências aparecem em **Ameaças**, com o país/região e a rede (AS) do lado remoto. **Pesquisa retroativa** aplica uma lista aos registos de fluxo dos últimos 30 dias, pelo que também se encontram os contactos anteriores ao carregamento (Enterprise, MSP).
 
 ![Ameaças: um host interno enviando dados para um endereço de uma lista de ameaças](images/threats.png)
 
@@ -452,6 +452,7 @@ uma única detecção que cresce.
 | Envio incomum | 100 MB em 10 minutos para um endereço novo, três vezes o que voltou |
 | Inundação | 20.000+ pacotes pequenos/s para um endereço, dez vezes a taxa habitual dele |
 | Lista de ameaças | Tráfego com um endereço listado |
+| Política de países/regiões | Tráfego com um país/região definido em **Configurações → Fontes de inteligência**; uma ligação vinda de lá conta quando o host interno lhe responde (Enterprise, MSP) |
 
 De dentro da sua rede são de gravidade alta, da internet baixa.
 **Resolvido** fecha uma detecção, **Não é problema** a silencia de vez.

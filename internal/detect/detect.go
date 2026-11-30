@@ -125,6 +125,7 @@ const (
 	KindExfil    = "exfil"    // large upload to a destination never used before
 	KindFlood    = "flood"    // packet flood to one address
 	KindThreat   = "threat"   // traffic with an address on a threat list
+	KindGeo      = "geo"      // traffic with a country/region the policy names
 
 	// The rules below are about work done by a program rather than by a
 	// person at a keyboard. See agent.go.
@@ -157,6 +158,10 @@ type Detector struct {
 	// whatever else later, and it must not block: it runs inside the
 	// detection pass.
 	OnFinding func(store.Finding)
+
+	// Geo is the country/region policy: traffic with the countries and
+	// regions it names is a finding.
+	Geo GeoPolicy
 
 	mu      sync.Mutex
 	lastRun time.Time
@@ -235,7 +240,7 @@ func (d *Detector) Run(end time.Time) (int, error) {
 	oldest := d.oldest()
 	learned := !oldest.IsZero() && from.Sub(oldest) >= d.Cfg.Learn
 	var all []store.Finding
-	for _, rule := range []func() ([]store.Finding, error){w.scans, w.portScans, w.brute, w.flood, w.threats,
+	for _, rule := range []func() ([]store.Finding, error){w.scans, w.portScans, w.brute, w.flood, w.threats, w.geo,
 		w.fastScan, w.beacon, w.llm} {
 		fs, err := rule()
 		if err != nil {
@@ -682,6 +687,82 @@ func (w *window) threats() ([]store.Finding, error) {
 		}
 		out = append(out, store.Finding{Kind: KindThreat, Sev: sev, Src: cl, Dst: sv, Port: list, First: first, Last: last.Add(time.Minute),
 			Ev: map[string]any{"list": list, "dir": float64(dir), "up": float64(up), "down": float64(down), "flows": float64(flows), "sampling": mult}})
+	}
+	return out, rows.Err()
+}
+
+// GeoPolicy is the set of countries/regions, as ISO 3166 codes, that
+// traffic is not expected to reach.
+type GeoPolicy struct {
+	mu  sync.RWMutex
+	ccs []string
+}
+
+// Set replaces the codes; they are upper-cased, and duplicates and
+// anything that is not two letters are dropped.
+func (g *GeoPolicy) Set(ccs []string) {
+	seen := map[string]bool{}
+	var out []string
+	for _, c := range ccs {
+		c = strings.ToUpper(strings.TrimSpace(c))
+		if len(c) != 2 || c[0] < 'A' || c[0] > 'Z' || c[1] < 'A' || c[1] > 'Z' || seen[c] {
+			continue
+		}
+		seen[c] = true
+		out = append(out, c)
+	}
+	sort.Strings(out)
+	g.mu.Lock()
+	g.ccs = out
+	g.mu.Unlock()
+}
+
+// Codes is the codes in use, sorted.
+func (g *GeoPolicy) Codes() []string {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	return append([]string(nil), g.ccs...)
+}
+
+// geo: traffic with a country/region the policy names. An internal host
+// reaching out to one is a finding; a connection from one counts only when
+// the internal host answered it with data, so unanswered probes from
+// abroad stay out.
+func (w *window) geo() ([]store.Finding, error) {
+	ccs := w.d.Geo.Codes()
+	if len(ccs) == 0 {
+		return nil, nil
+	}
+	ph := strings.TrimSuffix(strings.Repeat("?,", len(ccs)), ",")
+	args := w.args()
+	for _, c := range ccs {
+		args = append(args, c)
+	}
+	q := fmt.Sprintf(`SELECT client, server, peer_cc, any_value(dir), coalesce(any_value(peer_org), ''),
+			coalesce(sum(wire) FILTER (WHERE src = client), 0), coalesce(sum(wire) FILTER (WHERE src = server), 0),
+			sum(flows), max(mult), min(ts), max(ts)
+		FROM %s WHERE %s AND dir IN (%d, %d) AND peer_cc IN (%s) GROUP BY client, server, peer_cc LIMIT 500`,
+		w.src, w.base(), store.DirOutbound, store.DirInbound, ph)
+	rows, err := w.d.St.DB.Query(q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("country/region policy rule: %w", err)
+	}
+	defer rows.Close()
+	var out []store.Finding
+	for rows.Next() {
+		var cl, sv, cc, org string
+		var dir int
+		var up, down, flows uint64
+		var mult float64
+		var first, last time.Time
+		if err := rows.Scan(&cl, &sv, &cc, &dir, &org, &up, &down, &flows, &mult, &first, &last); err != nil {
+			return nil, err
+		}
+		if dir == store.DirInbound && down == 0 {
+			continue
+		}
+		out = append(out, store.Finding{Kind: KindGeo, Sev: 2, Src: cl, Dst: sv, Port: cc, First: first, Last: last.Add(time.Minute),
+			Ev: map[string]any{"cc": cc, "org": org, "dir": float64(dir), "up": float64(up), "down": float64(down), "flows": float64(flows), "sampling": mult}})
 	}
 	return out, rows.Err()
 }

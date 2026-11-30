@@ -403,7 +403,7 @@ outlines: [Natural Earth](https://www.naturalearthdata.com).
 
 ![Geo & networks: remote traffic by country/region on a world map](images/geo.png)
 
-Threat lists are uploaded in **Settings → Intelligence sources**: a file or a paste with one address, network or AS number (`AS64500`) per line, or a CSV export, of which the first address in each line is taken. A list applies at once to flows that arrive after it, and can carry a note and an expiry date, after which it stops matching. traffic66 never downloads a list. **Trusted addresses** on the same page are never matched, such as your own scanners or DNS servers. A file placed in `<data>/threats/<name>.txt` is read at start-up as well. Matches appear on **Threat intel**, with the remote side's country/region and network (AS).
+Threat lists are uploaded in **Settings → Intelligence sources**: a file or a paste with one address, network or AS number (`AS64500`) per line, or a CSV export, of which the first address in each line is taken. A list applies at once to flows that arrive after it, and can carry a note and an expiry date, after which it stops matching. traffic66 never downloads a list. **Trusted addresses** on the same page are never matched, such as your own scanners or DNS servers. A file placed in `<data>/threats/<name>.txt` is read at start-up as well. Matches appear on **Threat intel**, with the remote side's country/region and network (AS). **Retro search** runs a list over the flow records of the last 30 days, so contacts from before the upload are found as well (Enterprise, MSP).
 
 ![Threat intel: an internal host sending data to an address on a threat list](images/threats.png)
 
@@ -464,6 +464,7 @@ growing finding.
 | Unusual upload | 100 MB in 10 minutes to a new address, three times what came back |
 | Flood | 20,000+ small packets/s to one address, ten times its usual rate |
 | Threat list | Traffic with a listed address |
+| Country/region policy | Traffic with a country/region set in **Settings → Intelligence sources**; a connection from there counts once the internal host answers it (Enterprise, MSP) |
 
 From inside your network they are high, from the internet low. **Dealt
 with** closes a finding, **Not a problem** silences it for good. Lateral

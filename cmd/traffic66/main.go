@@ -499,6 +499,9 @@ func serve(args []string, demo bool) {
 	}
 
 	det := detect.New(st, inv, detect.Config{})
+	if err := api.LoadGeoPolicy(f.data, det); err != nil {
+		log.Printf("country/region policy: %v", err)
+	}
 	if offline == nil {
 		for _, x := range extServe {
 			if stop := x(serveExt{data: f.data, lic: lic, det: det}); stop != nil {

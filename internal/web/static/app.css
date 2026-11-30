@@ -367,6 +367,7 @@ label.btn.disabled{opacity:.5;cursor:not-allowed!important}
 /* Rooms and racks: a picture of where flows come from. A room holds its
    racks side by side, a rack its devices, and every port of a device runs
    out to the carrier and circuit it goes to. */
+textarea.inv.thrtext{min-height:72px}
 .thrimp{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .thrimp input{border:1px solid var(--line-2);border-radius:var(--r-s);padding:6px 8px;font:inherit;background:var(--surface);color:var(--ink);min-width:220px}
 .rksum{margin:0 0 14px;font-size:var(--fs-5);color:var(--ink-2)}

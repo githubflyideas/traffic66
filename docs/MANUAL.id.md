@@ -386,7 +386,7 @@ IPtoASN sebagai gantinya. Garis batas peta: [Natural Earth](https://www.naturale
 
 ![Geografi & jaringan: trafik luar per negara di peta dunia](images/geo.png)
 
-Daftar ancaman diunggah di **Pengaturan → Sumber intelijen**: berkas atau teks yang ditempel dengan satu alamat, jaringan, atau nomor AS (`AS64500`) per baris, atau ekspor CSV, yang diambil alamat pertama di setiap barisnya. Daftar langsung berlaku untuk flow yang datang sesudahnya dan dapat memiliki catatan serta tanggal kedaluwarsa, setelah itu tidak lagi cocok. traffic66 tidak pernah mengunduh daftar. **Alamat tepercaya** di halaman yang sama tidak cocok dengan daftar mana pun, seperti pemindai atau server DNS milik Anda. Berkas di `<data>/threats/<name>.txt` juga dibaca saat mulai. Kecocokan muncul di **Intel ancaman**, beserta negara/wilayah dan jaringan (AS) pihak jarak jauh.
+Daftar ancaman diunggah di **Pengaturan → Sumber intelijen**: berkas atau teks yang ditempel dengan satu alamat, jaringan, atau nomor AS (`AS64500`) per baris, atau ekspor CSV, yang diambil alamat pertama di setiap barisnya. Daftar langsung berlaku untuk flow yang datang sesudahnya dan dapat memiliki catatan serta tanggal kedaluwarsa, setelah itu tidak lagi cocok. traffic66 tidak pernah mengunduh daftar. **Alamat tepercaya** di halaman yang sama tidak cocok dengan daftar mana pun, seperti pemindai atau server DNS milik Anda. Berkas di `<data>/threats/<name>.txt` juga dibaca saat mulai. Kecocokan muncul di **Intel ancaman**, beserta negara/wilayah dan jaringan (AS) pihak jarak jauh. **Pencarian retroaktif** menjalankan daftar pada catatan flow 30 hari terakhir, sehingga kontak sebelum unggahan juga ditemukan (Enterprise, MSP).
 
 ![Intel ancaman: host internal yang mengirim data ke alamat di daftar ancaman](images/threats.png)
 
@@ -452,6 +452,7 @@ satu jam adalah satu temuan yang terus bertambah.
 | Unggahan tidak biasa | 100 MB dalam 10 menit ke alamat baru, tiga kali yang kembali |
 | Flood | 20,000+ paket kecil/detik ke satu alamat, sepuluh kali laju biasanya |
 | Daftar ancaman | Trafik dengan alamat yang terdaftar |
+| Kebijakan negara/wilayah | Trafik dengan negara/wilayah yang ditetapkan di **Pengaturan → Sumber intelijen**; koneksi dari sana dihitung setelah host internal menjawabnya (Enterprise, MSP) |
 
 Dari dalam jaringan Anda tingkatnya tinggi, dari internet rendah. **Sudah
 ditangani** menutup temuan, **Bukan masalah** membungkamnya untuk selamanya.

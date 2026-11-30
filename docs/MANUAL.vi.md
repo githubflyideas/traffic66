@@ -382,7 +382,7 @@ IPtoASN. Đường biên bản đồ: [Natural Earth](https://www.naturalearthda
 
 ![Địa lý & mạng: lưu lượng bên ngoài theo quốc gia trên bản đồ thế giới](images/geo.png)
 
-Danh sách mối đe dọa được tải lên tại **Cài đặt → Nguồn tình báo**: một tệp hoặc nội dung dán, mỗi dòng một địa chỉ, dải mạng hoặc số AS (`AS64500`), hoặc tệp CSV xuất ra, lấy địa chỉ đầu tiên của mỗi dòng. Danh sách áp dụng ngay cho các luồng đến sau đó, có thể kèm ghi chú và ngày hết hạn, sau ngày đó không còn khớp. traffic66 không bao giờ tự tải danh sách. **Địa chỉ tin cậy** trên cùng trang không khớp với danh sách nào, chẳng hạn máy quét hoặc máy chủ DNS của bạn. Tệp đặt tại `<data>/threats/<name>.txt` cũng được đọc khi khởi động. Các kết quả khớp hiển thị trong **Tình báo mối đe dọa**, kèm quốc gia/vùng và mạng (AS) của phía bên kia.
+Danh sách mối đe dọa được tải lên tại **Cài đặt → Nguồn tình báo**: một tệp hoặc nội dung dán, mỗi dòng một địa chỉ, dải mạng hoặc số AS (`AS64500`), hoặc tệp CSV xuất ra, lấy địa chỉ đầu tiên của mỗi dòng. Danh sách áp dụng ngay cho các luồng đến sau đó, có thể kèm ghi chú và ngày hết hạn, sau ngày đó không còn khớp. traffic66 không bao giờ tự tải danh sách. **Địa chỉ tin cậy** trên cùng trang không khớp với danh sách nào, chẳng hạn máy quét hoặc máy chủ DNS của bạn. Tệp đặt tại `<data>/threats/<name>.txt` cũng được đọc khi khởi động. Các kết quả khớp hiển thị trong **Tình báo mối đe dọa**, kèm quốc gia/vùng và mạng (AS) của phía bên kia. **Tìm kiếm hồi tố** dùng một danh sách để tìm trong bản ghi luồng 30 ngày gần nhất, nên cả các liên lạc trước khi tải lên cũng được tìm thấy (Enterprise, MSP).
 
 ![Tình báo mối đe dọa: một máy nội bộ đang gửi dữ liệu tới một địa chỉ nằm trong danh sách mối đe dọa](images/threats.png)
 
@@ -447,6 +447,7 @@ là một phát hiện duy nhất được cập nhật dần.
 | Tải lên bất thường | 100 MB trong 10 phút tới một địa chỉ mới, gấp ba lượng dữ liệu nhận về |
 | Flood | Trên 20.000 gói nhỏ/s tới một địa chỉ, gấp mười lần mức thông thường |
 | Danh sách mối đe dọa | Lưu lượng với một địa chỉ trong danh sách |
+| Chính sách quốc gia/vùng | Lưu lượng với quốc gia/vùng đặt trong **Cài đặt → Nguồn tình báo**; kết nối từ đó chỉ được tính khi máy nội bộ trả lời (Enterprise, MSP) |
 
 Xuất phát từ bên trong mạng của bạn thì mức độ cao, từ Internet thì thấp. **Đã
 xử lý** đóng một phát hiện, **Không phải sự cố** tắt hẳn phát hiện đó. Di

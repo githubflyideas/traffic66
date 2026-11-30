@@ -391,7 +391,7 @@ IPinfo Lite oder IPtoASN. Kartenumrisse: [Natural Earth](https://www.naturaleart
 
 ![Geo & Netze: externer Traffic nach Ländern auf einer Weltkarte](images/geo.png)
 
-Bedrohungslisten werden unter **Einstellungen → Informationsquellen** hochgeladen: eine Datei oder eingefügter Text mit einer Adresse, einem Netz oder einer AS-Nummer (`AS64500`) pro Zeile, oder ein CSV-Export, aus dem die erste Adresse jeder Zeile genommen wird. Eine Liste gilt sofort für die danach eintreffenden Flows und kann eine Notiz und ein Ablaufdatum tragen, nach dem sie nichts mehr trifft. traffic66 lädt nie eine Liste herunter. **Vertrauenswürdige Adressen** auf derselben Seite trifft keine Liste, etwa eigene Scanner oder DNS-Server. Eine Datei in `<data>/threats/<name>.txt` wird auch beim Start gelesen. Treffer erscheinen unter **Threat Intel**, mit Land/Region und Netz (AS) der Gegenseite.
+Bedrohungslisten werden unter **Einstellungen → Informationsquellen** hochgeladen: eine Datei oder eingefügter Text mit einer Adresse, einem Netz oder einer AS-Nummer (`AS64500`) pro Zeile, oder ein CSV-Export, aus dem die erste Adresse jeder Zeile genommen wird. Eine Liste gilt sofort für die danach eintreffenden Flows und kann eine Notiz und ein Ablaufdatum tragen, nach dem sie nichts mehr trifft. traffic66 lädt nie eine Liste herunter. **Vertrauenswürdige Adressen** auf derselben Seite trifft keine Liste, etwa eigene Scanner oder DNS-Server. Eine Datei in `<data>/threats/<name>.txt` wird auch beim Start gelesen. Treffer erscheinen unter **Threat Intel**, mit Land/Region und Netz (AS) der Gegenseite. **Rückwirkende Suche** durchsucht mit einer Liste die Flow-Datensätze der letzten 30 Tage, sodass auch Kontakte vor dem Hochladen gefunden werden (Enterprise, MSP).
 
 ![Threat Intel: ein interner Host, der Daten an eine Adresse aus einer Bedrohungsliste sendet](images/threats.png)
 
@@ -458,6 +458,7 @@ ist ein einziger, wachsender Befund.
 | Ungewöhnlicher Upload | 100 MB in 10 Minuten an eine neue Adresse, das Dreifache dessen, was zurückkam |
 | Flood | Über 20.000 kleine Pakete/s an eine Adresse, das Zehnfache ihrer üblichen Rate |
 | Bedrohungsliste | Verkehr mit einer gelisteten Adresse |
+| Länder-/Regionenrichtlinie | Verkehr mit einem unter **Einstellungen → Informationsquellen** festgelegten Land bzw. einer Region; eine Verbindung von dort zählt, sobald der interne Host antwortet (Enterprise, MSP) |
 
 Aus dem eigenen Netz haben sie hohe Priorität, aus dem Internet niedrige.
 **Erledigt** schließt einen Befund, **Kein Problem** blendet ihn dauerhaft

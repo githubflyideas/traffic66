@@ -389,7 +389,7 @@ o IPtoASN. Contornos del mapa: [Natural Earth](https://www.naturalearthdata.com)
 
 ![Geografía y redes: tráfico remoto por país en un mapa del mundo](images/geo.png)
 
-Las listas de amenazas se suben en **Configuración → Fuentes de inteligencia**: un archivo o texto pegado con una dirección, red o número de AS (`AS64500`) por línea, o una exportación CSV, de la que se toma la primera dirección de cada línea. Una lista se aplica en el acto a los flujos que llegan después y puede llevar una nota y una fecha de caducidad, tras la cual deja de coincidir. traffic66 nunca descarga una lista. Las **Direcciones de confianza** de la misma página no coinciden con ninguna lista, como sus propios escáneres o servidores DNS. Un archivo colocado en `<data>/threats/<name>.txt` también se lee al arrancar. Las coincidencias aparecen en **Inteligencia de amenazas**, con el país/región y la red (AS) del extremo remoto.
+Las listas de amenazas se suben en **Configuración → Fuentes de inteligencia**: un archivo o texto pegado con una dirección, red o número de AS (`AS64500`) por línea, o una exportación CSV, de la que se toma la primera dirección de cada línea. Una lista se aplica en el acto a los flujos que llegan después y puede llevar una nota y una fecha de caducidad, tras la cual deja de coincidir. traffic66 nunca descarga una lista. Las **Direcciones de confianza** de la misma página no coinciden con ninguna lista, como sus propios escáneres o servidores DNS. Un archivo colocado en `<data>/threats/<name>.txt` también se lee al arrancar. Las coincidencias aparecen en **Inteligencia de amenazas**, con el país/región y la red (AS) del extremo remoto. **Búsqueda retroactiva** recorre con una lista los registros de flujo de los últimos 30 días, de modo que también se encuentran los contactos anteriores a la subida (Enterprise, MSP).
 
 ![Inteligencia de amenazas: un host interno enviando datos a una dirección de una lista de amenazas](images/threats.png)
 
@@ -455,6 +455,7 @@ un único hallazgo que va creciendo.
 | Subida inusual | 100 MB en 10 minutos a una dirección nueva, el triple de lo que volvió |
 | Inundación | 20.000+ paquetes pequeños/s hacia una dirección, diez veces su ritmo habitual |
 | Lista de amenazas | Tráfico con una dirección listada |
+| Política de países/regiones | Tráfico con un país/región definido en **Configuración → Fuentes de inteligencia**; una conexión desde allí cuenta cuando el host interno la responde (Enterprise, MSP) |
 
 Desde dentro de su red son de gravedad alta, desde internet baja.
 **Resuelto** cierra un hallazgo, **No es un problema** lo silencia para

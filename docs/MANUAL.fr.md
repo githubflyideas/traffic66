@@ -395,7 +395,7 @@ Lite ou IPtoASN. Contours de la carte : [Natural Earth](https://www.naturalearth
 
 ![Géographie et réseaux : trafic distant par pays sur une carte du monde](images/geo.png)
 
-Les listes de menaces se téléversent dans **Paramètres → Sources de renseignement** : un fichier ou un texte collé avec une adresse, un réseau ou un numéro d’AS (`AS64500`) par ligne, ou un export CSV, dont la première adresse de chaque ligne est prise. Une liste s’applique aussitôt aux flux qui arrivent ensuite et peut porter une note et une date d’expiration, après laquelle elle ne correspond plus. traffic66 ne télécharge jamais de liste. Les **Adresses de confiance** de la même page ne correspondent à aucune liste, comme vos propres scanners ou serveurs DNS. Un fichier placé dans `<data>/threats/<name>.txt` est aussi lu au démarrage. Les correspondances apparaissent dans **Menaces**, avec le pays/la région et le réseau (AS) de l’extrémité distante.
+Les listes de menaces se téléversent dans **Paramètres → Sources de renseignement** : un fichier ou un texte collé avec une adresse, un réseau ou un numéro d’AS (`AS64500`) par ligne, ou un export CSV, dont la première adresse de chaque ligne est prise. Une liste s’applique aussitôt aux flux qui arrivent ensuite et peut porter une note et une date d’expiration, après laquelle elle ne correspond plus. traffic66 ne télécharge jamais de liste. Les **Adresses de confiance** de la même page ne correspondent à aucune liste, comme vos propres scanners ou serveurs DNS. Un fichier placé dans `<data>/threats/<name>.txt` est aussi lu au démarrage. Les correspondances apparaissent dans **Menaces**, avec le pays/la région et le réseau (AS) de l’extrémité distante. **Recherche rétroactive** applique une liste aux enregistrements de flux des 30 derniers jours, de sorte que les contacts antérieurs au téléversement sont aussi trouvés (Enterprise, MSP).
 
 ![Menaces : un hôte interne qui envoie des données à une adresse figurant sur une liste de menaces](images/threats.png)
 
@@ -462,6 +462,7 @@ forme une seule détection qui grandit.
 | Envoi inhabituel | 100 Mo en 10 minutes vers une nouvelle adresse, trois fois ce qui est revenu |
 | Inondation | 20 000+ petits paquets/s vers une adresse, dix fois son débit habituel |
 | Liste de menaces | Trafic avec une adresse listée |
+| Politique pays/régions | Trafic avec un pays/une région défini(e) dans **Paramètres → Sources de renseignement** ; une connexion venant de là compte dès que l’hôte interne y répond (Enterprise, MSP) |
 
 Depuis votre réseau, leur gravité est élevée ; depuis internet, faible.
 **Traité** ferme une détection, **Fausse alerte** la fait taire pour de
