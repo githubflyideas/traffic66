@@ -940,7 +940,7 @@
 "nm.group_vips": "VIPs",
 "bill.too_long": "Uma consulta cobre no máximo um mês. Escolha um período menor.",
 "pay.btn": "Registro e compra",
-"pay.note": "Incluído nas licenças Enterprise e MSP. A coleta de dados e as demais páginas continuam totalmente disponíveis.",
+"pay.note": "Incluído nas licenças Enterprise e MSP.",
 "pay.lead_billing": "Tráfego de entrada e saída de uma VIP, um grupo de VIPs ou uma sub-rede para faturamento, com o percentil 95, o volume diário e os GB do mês.",
 "pay.lead_recon": "Compara o tráfego estimado de cada interface com os contadores do equipamento, lista as interfaces divergentes com a causa provável e totaliza as interfaces selecionadas.",
 "pay.lead_findings": "Problemas identificados no tráfego pelas regras de detecção, como varreduras, beaconing periódico, envios de saída incomuns e serviços expostos, cada um com uma ação recomendada.",

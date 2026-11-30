@@ -940,7 +940,7 @@
 "nm.group_vips": "VIP",
 "bill.too_long": "Satu kueri paling lama satu bulan. Pilih rentang yang lebih pendek.",
 "pay.btn": "Pendaftaran & pembelian",
-"pay.note": "Termasuk dalam lisensi Enterprise dan MSP. Pengumpulan data dan semua halaman lain tetap tersedia sepenuhnya.",
+"pay.note": "Termasuk dalam lisensi Enterprise dan MSP.",
 "pay.lead_billing": "Lalu lintas masuk dan keluar dari VIP, grup VIP, atau subnet untuk penagihan, dengan persentil ke-95, volume harian, dan GB bulanan.",
 "pay.lead_recon": "Membandingkan perkiraan lalu lintas setiap antarmuka dengan penghitung perangkat, mencantumkan antarmuka yang tidak cocok beserta kemungkinan penyebabnya, dan menjumlahkan antarmuka yang dipilih.",
 "pay.lead_findings": "Masalah yang diidentifikasi aturan deteksi dalam lalu lintas, seperti pemindaian, beaconing berkala, pengiriman keluar yang tidak biasa, dan layanan yang terekspos, masing-masing dengan tindakan yang disarankan.",

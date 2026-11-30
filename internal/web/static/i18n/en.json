@@ -940,7 +940,7 @@
 "nm.group_vips": "VIPs",
 "bill.too_long": "One query covers a month at most. Pick a shorter range.",
 "pay.btn": "Registration & purchase",
-"pay.note": "Included in the Enterprise and MSP licences. Data collection and all other pages remain fully available.",
+"pay.note": "Included in the Enterprise and MSP licences.",
 "pay.lead_billing": "Inbound and outbound traffic of a VIP, a VIP group or a subnet for billing, with the 95th percentile, daily volume and monthly GB.",
 "pay.lead_recon": "Compares the traffic estimated for each interface with the device's own counters, lists the interfaces that do not match with the likely cause, and totals the selected interfaces.",
 "pay.lead_findings": "Issues identified in traffic by the detection rules, such as scans, periodic beaconing, unusual outbound transfers and exposed services, each with a recommended action.",

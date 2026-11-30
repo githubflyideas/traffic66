@@ -940,7 +940,7 @@
 "nm.group_vips": "VIP",
 "bill.too_long": "Mỗi truy vấn tối đa một tháng. Hãy chọn khoảng ngắn hơn.",
 "pay.btn": "Đăng ký & mua",
-"pay.note": "Có trong giấy phép Enterprise và MSP. Việc thu thập dữ liệu và các trang khác vẫn hoạt động đầy đủ.",
+"pay.note": "Có trong giấy phép Enterprise và MSP.",
 "pay.lead_billing": "Lưu lượng vào và ra của một VIP, nhóm VIP hoặc subnet để tính cước, kèm phân vị 95, lưu lượng theo ngày và GB trong tháng.",
 "pay.lead_recon": "So sánh lưu lượng ước tính của từng giao diện với bộ đếm của thiết bị, liệt kê các giao diện không khớp kèm nguyên nhân có thể và tính tổng các giao diện được chọn.",
 "pay.lead_findings": "Các vấn đề do quy tắc phát hiện xác định trong lưu lượng, như quét, beaconing định kỳ, gửi ra ngoài bất thường và dịch vụ bị lộ, kèm hành động khuyến nghị cho từng vấn đề.",

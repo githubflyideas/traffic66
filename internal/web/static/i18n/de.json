@@ -940,7 +940,7 @@
 "nm.group_vips": "VIPs",
 "bill.too_long": "Eine Abfrage umfasst höchstens einen Monat. Bitte einen kürzeren Zeitraum wählen.",
 "pay.btn": "Registrierung & Kauf",
-"pay.note": "In den Lizenzen Enterprise und MSP enthalten. Datenerfassung und alle anderen Seiten bleiben uneingeschränkt verfügbar.",
+"pay.note": "In den Lizenzen Enterprise und MSP enthalten.",
 "pay.lead_billing": "Ein- und ausgehender Verkehr einer VIP, einer VIP-Gruppe oder eines Subnetzes zur Abrechnung, mit 95. Perzentil, Tagesvolumen und Monats-GB.",
 "pay.lead_recon": "Vergleicht den für jede Schnittstelle geschätzten Verkehr mit den Zählern des Geräts, listet abweichende Schnittstellen mit der wahrscheinlichen Ursache auf und summiert die ausgewählten Schnittstellen.",
 "pay.lead_findings": "Von den Erkennungsregeln im Verkehr festgestellte Probleme wie Scans, periodisches Beaconing, ungewöhnliche ausgehende Übertragungen und exponierte Dienste, jeweils mit einer empfohlenen Maßnahme.",
