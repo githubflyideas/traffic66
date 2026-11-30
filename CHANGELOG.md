@@ -3,7 +3,7 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
-## Unreleased
+## 2.16.0
 
 - Three editions. **Standard** takes the evaluation mark off and makes production use lawful; nothing else changes. **Enterprise** adds the Findings, Traffic statistics, Interface check and Inventory pages, read-only accounts, embedded charts, a logo of your own, syslog output and LDAP / AD sign-in. **MSP** adds white labelling. Until now any registration opened those pages; they now need a licence that includes them (the `pages` feature), and the pages' refusals say so. Uploading a logo of your own, open to every installation before, now comes with Enterprise and MSP; a logo uploaded earlier is kept and shown again when such a licence is installed.
 - Licence: the Traffic66 Additional Use Grant is now version 1.2. A small organization, free to use traffic66 in production, is now one with fewer than 100 people (employees plus contractors) **and** less than USD 1,000,000 (2019, adjusted for inflation by the US CPI-U) total revenue in its prior tax year, counted across the whole organization — the thresholds of the PolyForm Small Business License 1.0.0. Version 1.1 had fewer than 50 people and no revenue limit. Releases already published keep the grant they came with (section 10). README, manuals and site updated.
