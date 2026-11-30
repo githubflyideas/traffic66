@@ -3,6 +3,19 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.16.2
+
+- Settings has a new **Intelligence sources** page (formerly IP database). It holds the country/region and network databases, the threat lists and the trusted addresses.
+- Threat lists are uploaded on that page. A list can be a plain list, a commented list, a CSV export (the first address in each line is taken) or AS numbers written as `AS64500`. Each list shows its entries, upload time and status, and can carry a note and an expiry date, after which it stops matching. Lists apply at once, with no restart. traffic66 never downloads a list.
+- Trusted addresses: addresses and networks that no threat list matches.
+- Retro search (Enterprise, MSP): a list is run over the flow records of the last 30 days, so contacts from before the upload are found as well. It runs after each upload and from a button beside every list.
+- Country/region policy (Enterprise, MSP): traffic with the countries/regions named there is reported in Findings. A connection from one of them counts once the internal host answers it.
+- The Threat intel page shows matches only, now with the remote side's network (AS).
+- Syslog: every kind of finding now has its own description, including fast scans, regular check-ins, hop chains, model APIs and the country/region policy.
+- LDAP / AD settings moved to a new Settings tab, **Third-party authentication**.
+- The CSV export buttons on the pages are gone.
+- Pages that need a licence are shown in a lighter tone in the menu instead of carrying a tag, and say which licences include them. Interface text is more formal throughout.
+
 ## 2.16.1
 
 - The official builds of 2.16.0 were missing what its notes describe for the registered releases: LDAP / AD sign-in, white labelling, and embedded charts needing an Enterprise or MSP licence. They were built from an older copy of the registered code. 2.16.1 is built with it; nothing else changes. If you installed 2.16.0, upgrade.

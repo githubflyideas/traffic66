@@ -61,7 +61,7 @@ function markChip(on) {
     document.body.appendChild(chip);
   }
   chip.textContent = t('mark.chip');
-  chip.title = markNotice || t('mark.text');
+  chip.title = t('mark.text');
 }
 
 // How long the full note stays away after it has been shown once. Somebody
@@ -95,12 +95,11 @@ function showMarkNote() {
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   box.innerHTML = `<div class="marknote-in">
-    <h3></h3><p class="muted"></p><p class="small muted"></p>
+    <h3></h3><p class="muted"></p>
     <div class="marknote-act"><button class="btn" data-close></button>
     <a class="btn primary" href="#v=license"></a></div></div>`;
   box.querySelector('h3').textContent = t('mark.note_title');
   box.querySelector('p.muted').textContent = t('mark.note_body');
-  box.querySelector('p.small').textContent = markNotice;
   box.querySelector('[data-close]').textContent = t('mark.note_close');
   const go = box.querySelector('a.primary');
   go.textContent = t('mark.note_go');
