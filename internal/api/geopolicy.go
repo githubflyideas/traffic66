@@ -47,7 +47,7 @@ func splitCodes(s string) []string {
 func (s *Server) getGeoPolicy(w http.ResponseWriter, r *http.Request) {
 	codes := []string{}
 	if s.Det != nil {
-		codes = s.Det.Geo.Codes()
+		codes = append(codes, s.Det.Geo.Codes()...)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"countries": codes, "editable": s.Det != nil && s.DataDir != ""})
 }
@@ -87,5 +87,5 @@ func (s *Server) putGeoPolicy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Det.Geo.Set(p.Codes())
-	writeJSON(w, http.StatusOK, map[string]any{"countries": s.Det.Geo.Codes()})
+	writeJSON(w, http.StatusOK, map[string]any{"countries": append([]string{}, s.Det.Geo.Codes()...)})
 }
