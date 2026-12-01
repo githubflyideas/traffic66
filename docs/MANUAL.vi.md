@@ -275,7 +275,7 @@ sẽ khóa địa chỉ đó trong một phút.
 
 ### Đăng nhập bằng LDAP / Active Directory
 
-Bản cài đặt có giấy phép Enterprise hoặc MSP có thể cho mọi người đăng nhập bằng tài khoản thư mục. Thiết lập với tư cách `admin` tại **Cài đặt → Tài khoản → LDAP / AD**, hoặc trên dòng lệnh:
+Bản cài đặt có giấy phép Enterprise hoặc MSP có thể cho mọi người đăng nhập bằng tài khoản thư mục. Thiết lập với tư cách `admin` tại **Cài đặt → Xác thực bên ngoài**, hoặc trên dòng lệnh:
 
 ```
 # Active Directory

@@ -275,7 +275,7 @@ bloqueiam o endereço por um minuto.
 
 ### Entrar com LDAP / Active Directory
 
-Instalações com licença Enterprise ou MSP podem deixar cada pessoa entrar com a conta do diretório. Configure como `admin` em **Configurações → Conta → LDAP / AD**, ou na linha de comando:
+Instalações com licença Enterprise ou MSP podem deixar cada pessoa entrar com a conta do diretório. Configure como `admin` em **Configurações → Autenticação externa**, ou na linha de comando:
 
 ```
 # Active Directory

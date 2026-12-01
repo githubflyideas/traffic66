@@ -275,7 +275,7 @@ satu menit memblokir alamat itu selama satu menit.
 
 ### Masuk dengan LDAP / Active Directory
 
-Instalasi dengan lisensi Enterprise atau MSP dapat membiarkan orang masuk dengan akun direktori. Atur sebagai `admin` di **Pengaturan → Akun → LDAP / AD**, atau di baris perintah:
+Instalasi dengan lisensi Enterprise atau MSP dapat membiarkan orang masuk dengan akun direktori. Atur sebagai `admin` di **Pengaturan → Autentikasi eksternal**, atau di baris perintah:
 
 ```
 # Active Directory

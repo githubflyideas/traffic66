@@ -3,6 +3,12 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.16.3
+
+- Local web accounts are limited by edition: 3 when unregistered, 10 with Standard, no limit with Enterprise and MSP. Read-only accounts and LDAP / AD sign-ins are not counted. Accounts that already exist keep working; adding one beyond the limit is refused with `user_limit` (403), on the Accounts page and by `traffic66 passwd`. `GET /api/users` carries the `limit` (0 means no limit), and the Accounts page shows how many are in use.
+- The manual points to the new place of the LDAP / AD settings, Settings → Third-party authentication.
+- `GET /api/geopolicy` answers an empty list instead of null when no country/region is set.
+
 ## 2.16.2
 
 - Settings has a new **Intelligence sources** page (formerly IP database). It holds the country/region and network databases, the threat lists and the trusted addresses.

@@ -268,7 +268,7 @@ Start-ScheduledTask -TaskName traffic66
 
 ### 用 LDAP / Active Directory 登录
 
-持有企业版或 MSP 版许可证时，可以让员工用公司目录账号登录。以 `admin` 身份在 **设置 → 账户 → LDAP / AD 登录** 中设置，或在命令行指定：
+持有企业版或 MSP 版许可证时，可以让员工用公司目录账号登录。以 `admin` 身份在 **设定 → 第三方认证** 中设置，或在命令行指定：
 
 ```
 # Active Directory

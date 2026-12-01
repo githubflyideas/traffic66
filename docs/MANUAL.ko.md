@@ -258,7 +258,7 @@ Start-ScheduledTask -TaskName traffic66
 
 ### LDAP / Active Directory 로그인
 
-Enterprise 또는 MSP 라이선스가 있으면 디렉터리 계정으로 로그인할 수 있습니다. `admin`으로 **설정 → 계정 → LDAP / AD**에서 설정하거나 명령줄에서 지정합니다.
+Enterprise 또는 MSP 라이선스가 있으면 디렉터리 계정으로 로그인할 수 있습니다. `admin`으로 **설정 → 외부 인증**에서 설정하거나 명령줄에서 지정합니다.
 
 ```
 # Active Directory

@@ -268,7 +268,7 @@ address for a minute.
 ### Signing in with LDAP / Active Directory
 
 Installations with an Enterprise or MSP licence can let people sign in with their directory account. Set it up in
-**Settings → Account → LDAP / AD sign-in** as `admin`, or on the command
+**Settings → Third-party authentication** as `admin`, or on the command
 line:
 
 ```

@@ -258,7 +258,7 @@ Start-ScheduledTask -TaskName traffic66
 
 ### LDAP / Active Directory でのサインイン
 
-Enterprise 版または MSP 版のライセンスがあれば、ディレクトリのアカウントでサインインできます。`admin` で **設定 → アカウント → LDAP / AD** から設定するか、コマンドラインで指定します。
+Enterprise 版または MSP 版のライセンスがあれば、ディレクトリのアカウントでサインインできます。`admin` で **設定 → 外部認証** から設定するか、コマンドラインで指定します。
 
 ```
 # Active Directory

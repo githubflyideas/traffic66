@@ -276,7 +276,7 @@ erróneas en un minuto bloquean la dirección durante un minuto.
 
 ### Inicio de sesión con LDAP / Active Directory
 
-Las instalaciones con licencia Enterprise o MSP pueden dejar que cada persona entre con su cuenta del directorio. Se configura como `admin` en **Ajustes → Cuenta → LDAP / AD**, o en la línea de órdenes:
+Las instalaciones con licencia Enterprise o MSP pueden dejar que cada persona entre con su cuenta del directorio. Se configura como `admin` en **Configuración → Autenticación externa**, o en la línea de órdenes:
 
 ```
 # Active Directory

@@ -275,7 +275,7 @@ Adresse für eine Minute.
 
 ### Anmeldung über LDAP / Active Directory
 
-Installationen mit einer Enterprise- oder MSP-Lizenz können Personen mit ihrem Verzeichniskonto anmelden lassen. Eingerichtet wird es als `admin` unter **Einstellungen → Konto → LDAP / AD**, oder auf der Kommandozeile:
+Installationen mit einer Enterprise- oder MSP-Lizenz können Personen mit ihrem Verzeichniskonto anmelden lassen. Eingerichtet wird es als `admin` unter **Einstellungen → Externe Authentifizierung**, oder auf der Kommandozeile:
 
 ```
 # Active Directory

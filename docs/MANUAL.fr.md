@@ -278,7 +278,7 @@ pendant une minute.
 
 ### Connexion par LDAP / Active Directory
 
-Les installations disposant d'une licence Enterprise ou MSP peuvent laisser chacun se connecter avec son compte de l'annuaire. On le règle en tant qu'`admin` dans **Réglages → Compte → LDAP / AD**, ou en ligne de commande :
+Les installations disposant d'une licence Enterprise ou MSP peuvent laisser chacun se connecter avec son compte de l'annuaire. On le règle en tant qu'`admin` dans **Paramètres → Authentification externe**, ou en ligne de commande :
 
 ```
 # Active Directory
