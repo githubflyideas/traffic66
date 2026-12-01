@@ -93,7 +93,7 @@ In der Weboberfläche: **Hilfe** im Menü. Auf GitHub: [MANUAL.de.md](MANUAL.de.
 |---|---|---|---|---|
 | Flow-Erfassung, Übersicht, TOP, Verkehrsdetails, Flow-Datensätze, Flow-Pfade, Geo & Netze, Bedrohungsdaten, Offline-pcap | ✓ | ✓ | ✓ | ✓ |
 | Konten | 3 | 10 | unbegrenzt | unbegrenzt |
-| Berichte und Seiten | Zeichen „TESTVERSION“ | ohne Zeichen | ohne Zeichen | ohne Zeichen |
+| Berichte und Seiten | Zeichen „traffic66 NICHT REGISTRIERT“ | ohne Zeichen | ohne Zeichen | ohne Zeichen |
 | Produktivbetrieb größerer Organisationen | 30 Tage | ✓ | ✓ | ✓ |
 | Befunde, Verkehrsstatistik (Abrechnung), Schnittstellenprüfung, Inventar | – | – | ✓ | ✓ |
 | Nur-Lese-Konten, eingebettete Diagramme, eigenes Logo | – | – | ✓ | ✓ |

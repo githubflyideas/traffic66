@@ -580,7 +580,7 @@ licença recusada diz o motivo.
 
 <a id="11-security-sizing-troubleshooting"></a>
 
-**Edições.** Standard tira a marca de avaliação e torna legal o uso em produção; além disso, permite 10 contas. Enterprise acrescenta as páginas Detecções, Estatísticas de tráfego, Verificação de interfaces e Inventário, além de contas somente leitura, gráficos incorporados, um logotipo próprio, saída syslog e entrada com LDAP / AD. MSP acrescenta a marca branca. Contas web locais: 3 sem registo, 10 com Standard e sem limite com Enterprise e MSP; as contas só de leitura e os inícios de sessão LDAP / AD não contam.
+**Edições.** Standard tira a marca de avaliação e torna legal o uso em produção; além disso, permite 10 contas. Enterprise acrescenta as páginas Detecções, Estatísticas de tráfego, Verificação de interfaces e Inventário, além de contas somente leitura, gráficos incorporados, um logotipo próprio, saída syslog e entrada com LDAP / AD. MSP acrescenta a marca branca. Contas web locais: 3 sem registro, 10 com Standard e sem limite com Enterprise e MSP; as contas só de leitura e os inícios de sessão LDAP / AD não contam.
 
 **Marca branca.** Com uma licença que a inclui (MSP, ou adicionada a outra), um administrador pode definir o nome do produto e o endereço de ajuda do cliente em **Registro e compra → Marca branca**. Todos exceto os administradores passam a ver esse nome em vez de traffic66 — nas páginas, no título do navegador, nos gráficos incorporados e nos nomes dos arquivos exportados — e deixam de ver a versão, a licença e este manual. O programa, as opções, os arquivos, o log e os nomes das métricas mantêm os seus.
 

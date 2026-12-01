@@ -93,7 +93,7 @@ Dans l'interface web : **Aide** dans le menu. Sur GitHub : [MANUAL.fr.md](MANUAL
 |---|---|---|---|---|
 | Collecte des flux, Vue d'ensemble, TOP, détails du trafic, enregistrements de flux, chemins de flux, Géo et réseaux, renseignement sur les menaces, pcap hors ligne | ✓ | ✓ | ✓ | ✓ |
 | Comptes | 3 | 10 | illimités | illimités |
-| Rapports et pages | mention « ÉVALUATION » | sans mention | sans mention | sans mention |
+| Rapports et pages | mention « traffic66 NON ENREGISTRÉ » | sans mention | sans mention | sans mention |
 | Utilisation en production par les grandes organisations | 30 jours | ✓ | ✓ | ✓ |
 | Détections, Statistiques de trafic (facturation), Vérification des interfaces, Inventaire | – | – | ✓ | ✓ |
 | Comptes en lecture seule, graphiques intégrés, votre propre logo | – | – | ✓ | ✓ |

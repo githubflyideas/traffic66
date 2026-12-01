@@ -79,7 +79,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 |---|---|---|---|---|
 | Collecting flows, Overview, TOP, traffic details, flow records, flow paths, Geo & networks, threat intel, offline pcap | ✓ | ✓ | ✓ | ✓ |
 | Accounts | 3 | 10 | unlimited | unlimited |
-| Reports and pages | EVALUATION COPY mark | clean | clean | clean |
+| Reports and pages | “traffic66 UNREGISTERED” mark | clean | clean | clean |
 | Production use by larger organizations | 30 days | ✓ | ✓ | ✓ |
 | Findings, Traffic statistics (billing), Interface check, Inventory | – | – | ✓ | ✓ |
 | Read-only accounts, embedded charts, your own logo | – | – | ✓ | ✓ |

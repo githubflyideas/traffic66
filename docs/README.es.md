@@ -93,7 +93,7 @@ En la interfaz web: **Ayuda** en el menú. En GitHub: [MANUAL.es.md](MANUAL.es.m
 |---|---|---|---|---|
 | Recogida de flujos, Resumen, TOP, detalle del tráfico, registros de flujo, rutas de flujo, Geo y redes, inteligencia de amenazas, pcap sin conexión | ✓ | ✓ | ✓ | ✓ |
 | Cuentas | 3 | 10 | ilimitadas | ilimitadas |
-| Informes y páginas | marca «EVALUACIÓN» | sin marca | sin marca | sin marca |
+| Informes y páginas | marca «traffic66 SIN REGISTRAR» | sin marca | sin marca | sin marca |
 | Uso en producción por organizaciones mayores | 30 días | ✓ | ✓ | ✓ |
 | Hallazgos, Estadísticas de tráfico (facturación), Comprobación de interfaces, Inventario | – | – | ✓ | ✓ |
 | Cuentas de solo lectura, gráficos incrustados, su propio logotipo | – | – | ✓ | ✓ |

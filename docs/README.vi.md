@@ -93,7 +93,7 @@ Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](
 |---|---|---|---|---|
 | Thu thập flow, Tổng quan, TOP, chi tiết lưu lượng, bản ghi flow, đường đi flow, Địa lý & mạng, thông tin mối đe dọa, pcap ngoại tuyến | ✓ | ✓ | ✓ | ✓ |
 | Tài khoản | 3 | 10 | không giới hạn | không giới hạn |
-| Báo cáo và trang | dấu "DÙNG THỬ" | không có dấu | không có dấu | không có dấu |
+| Báo cáo và trang | dấu "traffic66 CHƯA ĐĂNG KÝ" | không có dấu | không có dấu | không có dấu |
 | Tổ chức lớn dùng thực tế | 30 ngày | ✓ | ✓ | ✓ |
 | Phát hiện, Thống kê lưu lượng (tính cước), Đối chiếu giao diện, Danh mục tài sản | – | – | ✓ | ✓ |
 | Tài khoản chỉ đọc, biểu đồ nhúng, logo riêng | – | – | ✓ | ✓ |

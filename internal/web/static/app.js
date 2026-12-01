@@ -30,9 +30,18 @@ function markTile() {
   // legible as a mark. The glyph is a size up from the 23 it started at
   // and the ink a step darker (see app.css), and still light enough that
   // nothing underneath becomes harder to read.
+  // The wording carries the product name, which makes it long in some
+  // languages; it is made smaller rather than cut off at the tile's edge.
+  let size = 26;
+  try {
+    const cx = document.createElement('canvas').getContext('2d');
+    cx.font = '600 26px system-ui,sans-serif';
+    const w = cx.measureText(text).width;
+    if (w > 300) size = Math.max(16, Math.floor(26 * 300 / w));
+  } catch (e) {}
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="235">` +
     `<text x="180" y="117" transform="rotate(-24 180 117)" text-anchor="middle" ` +
-    `font-family="system-ui,sans-serif" font-size="26" font-weight="600" ` +
+    `font-family="system-ui,sans-serif" font-size="${size}" font-weight="600" ` +
     `fill="${esc(ink)}">${esc(text)}</text></svg>`;
   return `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
 }
