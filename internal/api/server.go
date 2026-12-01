@@ -530,11 +530,8 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 				return
 			}
 			s.fails.ok(ip, u)
-			// The forced change applies here as well. It used to be checked
-			// only on the cookie path, where it is carried by the session,
-			// so Basic auth walked straight past it: the whole API answered
-			// to admin and the password every installation starts with, for
-			// as long as nobody got round to changing it.
+			// The forced password change applies to Basic auth as well as
+			// to sessions.
 			if s.mustChangeNow(p) && !allowedBeforeChange[r.URL.Path] {
 				writeErr(w, http.StatusForbidden, "change_password", nil)
 				return

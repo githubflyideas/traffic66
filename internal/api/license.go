@@ -10,11 +10,8 @@ import (
 	"github.com/githubflyideas/traffic66/internal/license"
 )
 
-// putLicense installs a licence from the settings page. Until now the only
-// way to register was to put license.json into the data directory by hand,
-// which means a shell on the machine and knowing where the data directory
-// is — a strange thing to require of the one step that turns a paying
-// customer into a registered installation.
+// putLicense installs a licence from the settings page, as an alternative
+// to putting license.json into the data directory by hand.
 //
 // Nothing is written until the licence has been checked the same way the
 // checker checks it at startup: a file that is unsigned, signed by a key

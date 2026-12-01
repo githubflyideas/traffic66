@@ -84,15 +84,13 @@ const (
 	// and the rooms-and-racks picture that replaced it is free. The name
 	// stays in Features so every licence already issued verifies as signed.
 	FeatDCIM = "dcim" // free since; granted by older licences
-	// FeatTLS gates nothing: HTTPS is free, because the alternative is
-	// passwords and session cookies crossing the network in the clear, and
-	// that is not a feature to sell. The name stays, and stays in Features,
-	// so every licence already issued verifies byte for byte as signed.
+	// FeatTLS gates nothing: HTTPS is available to every installation.
+	// The name stays in Features so every licence already issued verifies
+	// byte for byte as signed.
 	FeatTLS = "tls" // free since; granted by older licences
 	// FeatUsers is not consulted either: the number of accounts follows
-	// the edition (State.UserLimit). Groups
-	// and per-page or per-tag permissions do not exist; the comment here
-	// used to promise them.
+	// the edition (State.UserLimit). Groups and per-page or per-tag
+	// permissions do not exist.
 	FeatUsers      = "users"       // NOT IMPLEMENTED: groups and permissions
 	FeatPurgeIface = "purge-iface" // deleting stored data by interface
 
@@ -113,13 +111,10 @@ const (
 	// Enterprise and MSP add these.
 	FeatPages = "pages"
 
-	// FeatMultiLogo is a name and nothing else: no code anywhere consults
-	// it, so granting it gives a customer exactly nothing. It is kept
-	// because the signed-message test vectors list it, and that file is
-	// shared with the issuing repository.
-	//
-	// Do not issue a licence that grants it, and do not put it in a
-	// price list, until the feature exists and the gate is in the code.
+	// FeatMultiLogo is a name and nothing else: no code consults it. It is
+	// kept because the signed-message test vectors list it, and that file
+	// is shared with the issuing repository. A licence should not grant it
+	// until the feature exists.
 	FeatMultiLogo = "multi-logo" // NOT IMPLEMENTED: a logo per site or customer
 )
 

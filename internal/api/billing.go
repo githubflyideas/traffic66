@@ -51,9 +51,7 @@ const roPerMinute = 60
 // own. They come with an Enterprise or MSP licence (license.FeatPages);
 // a Standard licence takes the mark off but does not open them.
 func (s *Server) pagesOpen() bool {
-	// the demo shows every page: its data is simulated, so nothing it
-	// shows can be put to use, and these pages are what an evaluator
-	// most wants to see
+	// the demo shows every page; its data is simulated
 	return s.Demo || (s.License != nil && s.License.State().Allowed(license.FeatPages))
 }
 

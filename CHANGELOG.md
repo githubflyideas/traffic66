@@ -24,13 +24,13 @@ heading is the version number.
 
 ## 2.16.1
 
-- The official builds of 2.16.0 were missing what its notes describe for the registered releases: LDAP / AD sign-in, white labelling, and embedded charts needing an Enterprise or MSP licence. They were built from an older copy of the registered code. 2.16.1 is built with it; nothing else changes. If you installed 2.16.0, upgrade.
+- The official builds of 2.16.0 were missing what its notes describe for the registered releases: LDAP / AD sign-in, white labelling, and embedded charts needing an Enterprise or MSP licence. 2.16.1 includes them; nothing else changes. If you installed 2.16.0, upgrade.
 
 ## 2.16.0
 
 - Three editions. **Standard** takes the evaluation mark off and makes production use lawful; nothing else changes. **Enterprise** adds the Findings, Traffic statistics, Interface check and Inventory pages, read-only accounts, embedded charts, a logo of your own, syslog output and LDAP / AD sign-in. **MSP** adds white labelling. Until now any registration opened those pages; they now need a licence that includes them (the `pages` feature), and the pages' refusals say so. Uploading a logo of your own, open to every installation before, now comes with Enterprise and MSP; a logo uploaded earlier is kept and shown again when such a licence is installed.
-- Licence: the Traffic66 Additional Use Grant is now version 1.2. A small organization, free to use traffic66 in production, is now one with fewer than 100 people (employees plus contractors) **and** less than USD 1,000,000 (2019, adjusted for inflation by the US CPI-U) total revenue in its prior tax year, counted across the whole organization — the thresholds of the PolyForm Small Business License 1.0.0. Version 1.1 had fewer than 50 people and no revenue limit. Releases already published keep the grant they came with (section 10). README, manuals and site updated.
-- Accounts are no longer limited. An unregistered installation used to allow 3 web accounts and each licence its own number; now any installation has as many as it needs, and a licence decides only which features are switched on and whether reports carry the evaluation mark. The `user_limit` error code is gone, and `GET /api/users` no longer carries a `limit`.
+- Licence: the Traffic66 Additional Use Grant is now version 1.2. A small organization, free to use traffic66 in production, is now one with fewer than 100 people (employees plus contractors) **and** less than USD 1,000,000 (2019, adjusted for inflation by the US CPI-U) total revenue in its prior tax year, counted across the whole organization. Releases already published keep the grant they came with (section 10).
+- Accounts are no longer limited. An unregistered installation used to allow 3 web accounts and each licence its own number; now any installation has as many as it needs, and a licence decides only which features are switched on and whether reports carry the evaluation mark. The `user_limit` error code is gone, and `GET /api/users` no longer carries a `limit`. Limits by edition were introduced again in 2.16.3.
 - Sign-in with LDAP / Active Directory, with an Enterprise or MSP licence. Set it up in Settings → Account or with the new `-ldap…` options; a **Test** button runs a sign-in step by step and shows where it stops. People can be let in by group, a second group signs in as administrators, nested AD groups count, and someone disabled or taken out of the group loses their session within five minutes. Local accounts keep working beside it and always win over a directory name, so `admin` still gets in when the directory is down. The manual's "Signing in with LDAP / Active Directory" section has the details.
 - White label, for registered installations whose licence includes it (MSP, or added to another licence): Registration & purchase → White label sets the customer's own product name and help address. Everyone but the administrators then sees that name instead of traffic66 in the pages, the browser title, embedded charts and the names of exported CSV files; without an uploaded logo the name is drawn as the logo, and the page arrives with the name already in its title. The version, the licence and the manual are shown to administrators only. Program, options, files, log and metric names are unchanged.
 - Sign-in answers a new code, `directory_unavailable` (503), when the directory cannot be reached. `POST /api/password` answers `directory_account` (409) for a directory account, whose password is changed in the directory.
@@ -45,7 +45,6 @@ heading is the version number.
 - A non-GET request to `/logo`, `/auto` or `/tls.crt` now answers 405 JSON with an `Allow: GET` header and the same `API-Version` and security headers as `/healthz`, instead of the static server's plain-text 404.
 - `GET /tls.crt` when no certificate is configured, or the certificate file is missing, answers JSON 404 (`not_found`). A missing built-in logo file does the same.
 - Traditional Chinese (繁體中文) is listed immediately after Korean in the web interface and embed language menus.
-- Tests: the command package covers `serve` starting and stopping, `passwd` and `gen-token`; the terminal UI covers keyboard navigation, filters, the help overlay and window sizing.
 
 ## 2.14.0
 
@@ -56,13 +55,11 @@ heading is the version number.
 - `/healthz` now carries the same headers as every other answer (`API-Version` and the security headers), and the evaluation header of an unregistered installation is short ("evaluation copy - not registered"); the full evaluation notice still appears as the page watermark.
 - Documentation: the interface language count is 16 everywhere, Traditional Chinese included. The Linux install steps now make raising `net.core.rmem_max` a required step, with the command and how to verify it.
 - Terminal UI: Traditional Chinese locales (zh_TW, zh_HK, zh_MO, zh-Hant) select the Traditional Chinese dictionary instead of Simplified.
-- Test coverage where there was little or none: the flow record types, the traffic simulator, the wire reader and the packet encoders are now covered, and the local capture, terminal UI and command packages gained substantial tests.
 
 ## 2.13.0
 
 - Traditional Chinese (繁體中文) is a sixteenth interface language, written in Taiwan usage and a formal register, available in the web interface and in embedded pages.
 - Interface text revised in Simplified Chinese, English, Japanese, German and Spanish: sentences that were still shown in English are translated, mistranslations are corrected, and the core terms (traffic, sampling rate, VIP groups and others) now read the same everywhere in each language. The wording is more formal throughout.
-- Build checks: the pipeline now fails on unformatted code (gofmt), on staticcheck findings and on the race detector, beside vet, the vulnerability scan and the tests; staticcheck and govulncheck are pinned to a version. The route table that answers 405 and builds the OpenAPI description is checked against the registered routes by a test.
 - The manual's 404 answers JSON like every other error.
 
 ## 2.12.0

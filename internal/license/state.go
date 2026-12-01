@@ -51,7 +51,7 @@ func Unregistered(reason string) State {
 
 // Check turns a licence file into a State. installID is this
 // installation's own number, used for licences that are pinned to one
-// installation (trials are, paid licences are not, so they work in
+// installation (trials are; other licences are not, so they work in
 // containers where the data directory is temporary).
 func Check(ring Keyring, f File, installID string, now time.Time) State {
 	key, _, err := ring.Verify(f)

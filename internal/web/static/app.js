@@ -3,10 +3,7 @@
 
 // ------------------------------------------------------------ the evaluation mark
 // Every page of an unregistered installation carries the mark, with no
-// exceptions. The overview, the sources, the account and the help page
-// used to be left out as pages nobody hands on; but a screenshot of the
-// overview is exactly what gets pasted into a report, and a list of
-// exceptions is a list somebody has to keep right as pages are added.
+// exceptions.
 //
 // The login screen is not one of these views, so it is never marked:
 // nobody has been shown anything yet.
@@ -123,10 +120,8 @@ function showMarkNote() {
   box.querySelector('[data-close]').focus();
 }
 
-// A table copied out of the page used to paste in clean, which made the
-// mark a matter of not taking a screenshot. What is copied now carries the
-// notice, in both the text and the HTML flavour, so it arrives wherever it
-// is pasted. A copy of one short run of text — an address somebody is
+// What is copied out of a marked page carries the notice, in both the
+// text and the HTML flavour, so it arrives wherever it is pasted. A copy of one short run of text — an address somebody is
 // pasting into a terminal — is left alone; the notice is for a copy big
 // enough to be a document.
 const MARK_COPY_MIN = 120;
@@ -2860,11 +2855,8 @@ views.geodb = async (el) => {
   }
 };
 
-// Names: which addresses are what. It lives under asset management rather
-// than in the settings, because naming a host is the same kind of work as
-// recording a rack, and it is the one page there that an unregistered
-// installation keeps: a flow analyser that cannot tell you which address is
-// which is of little use, and that is not a feature to sell.
+// Names: which addresses are what. It lives under asset management, next
+// to the racks, and is open on every installation.
 // Settings has three tabs: the settings themselves, the inventory (the
 // names of addresses) and one's account. Capture files and offline mode
 // have only the account.

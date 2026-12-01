@@ -53,9 +53,7 @@ import (
 var version = ""
 
 // devVersion is the series being developed, the newest heading in
-// CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step: the
-// default used to be a hardcoded 0.1.0-dev, and because nothing checked it
-// it stayed that way for two major versions.
+// CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
 const devVersion = "2.16.3"
 
 func init() {
@@ -363,10 +361,9 @@ func serve(args []string, demo bool) {
 		os.Exit(2)
 	}
 
-	// Check the web address before anything else starts. A bad or busy
-	// -addr used to fail only after the collectors had logged that they were
-	// listening, which read as if traffic66 had started. The real listener
-	// is opened later, once the server is ready to answer.
+	// Check the web address before anything else starts, so a bad or busy
+	// -addr fails before the collectors report that they are listening. The
+	// real listener is opened later, once the server is ready to answer.
 	if l, err := net.Listen("tcp", f.addr); err != nil {
 		fatalf("web: %v; choose another address with -addr", err)
 	} else {

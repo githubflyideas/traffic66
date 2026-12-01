@@ -15,10 +15,9 @@ import (
 //
 // The summaries in r_ts and r_dim are of all the traffic. Narrowed
 // to one device or one interface, which is how most of the pages are read,
-// a range of days used to be answered from the flow records themselves: a
-// week is tens of millions of rows, read two or three times over for one
-// chart. These tables hold the same summaries once per device and once per
-// interface, so those ranges are read from them instead.
+// a range of days would otherwise be read from the flow records: a week is
+// tens of millions of rows. These tables hold the same summaries once per
+// device and once per interface, so those ranges are read from them.
 //
 // There is no such table for addresses: a client is seldom seen more than
 // a few times in an hour, so an hourly summary by address and interface
