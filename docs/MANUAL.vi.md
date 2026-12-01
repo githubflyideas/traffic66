@@ -573,7 +573,7 @@ trước khi ghi; nếu bị từ chối sẽ có lý do.
 
 <a id="11-security-sizing-troubleshooting"></a>
 
-**Phiên bản.** Standard bỏ dấu dùng thử và cho phép dùng thực tế hợp pháp; ngoài ra không đổi gì. Enterprise thêm các trang Phát hiện, Thống kê lưu lượng, Đối chiếu giao diện và Danh mục tài sản, cùng tài khoản chỉ đọc, biểu đồ nhúng, logo riêng, gửi syslog và đăng nhập bằng LDAP / AD. MSP thêm nhãn trắng.
+**Phiên bản.** Standard bỏ dấu dùng thử và cho phép dùng thực tế hợp pháp; đồng thời cho phép 10 tài khoản. Enterprise thêm các trang Phát hiện, Thống kê lưu lượng, Đối chiếu giao diện và Danh mục tài sản, cùng tài khoản chỉ đọc, biểu đồ nhúng, logo riêng, gửi syslog và đăng nhập bằng LDAP / AD. MSP thêm nhãn trắng. Tài khoản web cục bộ: 3 khi chưa đăng ký, 10 với Standard, không giới hạn với Enterprise và MSP; tài khoản chỉ đọc và đăng nhập LDAP / AD không được tính.
 
 **Nhãn trắng.** Với giấy phép bao gồm tính năng này (MSP, hoặc mua thêm cho giấy phép khác), quản trị viên có thể đặt tên sản phẩm và địa chỉ trợ giúp của khách hàng tại **Đăng ký & mua → Nhãn trắng**. Khi đó mọi người trừ quản trị viên thấy tên này thay cho traffic66 — trên các trang, tiêu đề trình duyệt, biểu đồ nhúng và tên tệp xuất — và không còn thấy phiên bản, giấy phép hay hướng dẫn này. Tên chương trình, tùy chọn, tệp, log và tên chỉ số giữ nguyên.
 

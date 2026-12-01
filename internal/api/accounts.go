@@ -163,7 +163,16 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request) {
 	if a == nil {
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"users": a.Users(), "admin": a.Admin()})
+	writeJSON(w, http.StatusOK, map[string]any{"users": a.Users(), "admin": a.Admin(), "limit": s.userLimit()})
+}
+
+// userLimit is how many local web accounts this installation may hold; 0
+// is no limit.
+func (s *Server) userLimit() int {
+	if s.Demo || s.License == nil {
+		return 0
+	}
+	return s.License.State().UserLimit()
 }
 
 // putUser adds a user, or, with reset, sets a new password for one. Adding
@@ -204,6 +213,14 @@ func (s *Server) putUser(w http.ResponseWriter, r *http.Request) {
 		s.acctMu.Unlock()
 		writeErr(w, http.StatusNotFound, "no_user", nil)
 		return
+	case !exists && s.Accounts != nil:
+		// accounts already over the limit keep working; only adding one
+		// more is refused
+		if n := s.userLimit(); n > 0 && len(s.Accounts.Users()) >= n {
+			s.acctMu.Unlock()
+			writeErr(w, http.StatusForbidden, "user_limit", map[string]any{"limit": n})
+			return
+		}
 	}
 	err := auth.Set(s.DataDir, in.User, in.Password)
 	s.acctMu.Unlock()

@@ -693,6 +693,8 @@
 "acct.admin_tag": "administrateur",
 "acct.confirm_del": "Supprimer l'utilisateur {u} ? Ses navigateurs ouverts seront déconnectés.",
 "acct.added": "Enregistré",
+"acct.count": "{n} comptes sur {max} utilisés",
+"acct.err_user_limit": "La limite de comptes ({n}) est atteinte. Une installation non enregistrée permet 3 comptes, Standard 10 ; Enterprise et MSP n’ont pas de limite.",
 "acct.ldap": "Connexion LDAP / AD",
 "ld.sub": "Authentifie les utilisateurs auprès d'un service d'annuaire. Les comptes locaux restent disponibles.",
 "ld.on": "Activé",

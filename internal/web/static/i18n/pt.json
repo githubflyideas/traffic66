@@ -693,6 +693,8 @@
 "acct.admin_tag": "administrador",
 "acct.confirm_del": "Excluir o usuário {u}? Os navegadores abertos dele serão desconectados.",
 "acct.added": "Salvo",
+"acct.count": "{n} de {max} contas em uso",
+"acct.err_user_limit": "O limite de contas ({n}) foi atingido. Instalações não registadas permitem 3 contas e a Standard 10; Enterprise e MSP não têm limite.",
 "acct.ldap": "Login LDAP / AD",
 "ld.sub": "Autentica usuários por meio de um serviço de diretório. As contas locais continuam disponíveis.",
 "ld.on": "Ligado",

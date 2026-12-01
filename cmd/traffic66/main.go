@@ -1169,6 +1169,14 @@ func passwd(args []string) {
 			added = false
 		}
 	}
+	if added && len(es) > 0 {
+		if lic, err := license.Open(*data); err == nil {
+			if n := lic.State().UserLimit(); n > 0 && len(es) >= n {
+				fmt.Fprintf(os.Stderr, "this edition allows %d accounts and %d exist; %s was not added\n", n, len(es), *user)
+				os.Exit(1)
+			}
+		}
+	}
 	if err := auth.Set(*data, *user, pw); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

@@ -92,7 +92,7 @@ Dans l'interface web : **Aide** dans le menu. Sur GitHub : [MANUAL.fr.md](MANUAL
 | | Gratuit | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Collecte des flux, Vue d'ensemble, TOP, détails du trafic, enregistrements de flux, chemins de flux, Géo et réseaux, renseignement sur les menaces, pcap hors ligne | ✓ | ✓ | ✓ | ✓ |
-| Comptes | illimités | illimités | illimités | illimités |
+| Comptes | 3 | 10 | illimités | illimités |
 | Rapports et pages | mention « ÉVALUATION » | sans mention | sans mention | sans mention |
 | Utilisation en production par les grandes organisations | 30 jours | ✓ | ✓ | ✓ |
 | Détections, Statistiques de trafic (facturation), Vérification des interfaces, Inventaire | – | – | ✓ | ✓ |

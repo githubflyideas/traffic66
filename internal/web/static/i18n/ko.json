@@ -693,6 +693,8 @@
 "acct.admin_tag": "관리자",
 "acct.confirm_del": "사용자 {u}을(를) 삭제할까요? 열려 있는 브라우저는 로그아웃됩니다.",
 "acct.added": "저장했습니다",
+"acct.count": "계정 {n} / {max}개 사용 중",
+"acct.err_user_limit": "계정 한도({n}개)에 도달했습니다. 미등록 설치는 3개, Standard는 10개까지이며 Enterprise와 MSP는 제한이 없습니다.",
 "acct.ldap": "LDAP / AD 로그인",
 "ld.sub": "디렉터리 서비스로 사용자를 인증합니다. 로컬 계정은 계속 사용할 수 있습니다.",
 "ld.on": "켜짐",

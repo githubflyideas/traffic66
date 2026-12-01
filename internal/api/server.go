@@ -770,6 +770,7 @@ var errMessages = map[string]string{
 	"directory_unavailable": "the directory could not be reached",
 	"default":               "the password must not be the default one",
 	"exists":                "already exists",
+	"user_limit":            "the account limit of this edition is reached",
 	"file":                  "file error",
 	"file_limit":            "file limit exceeded",
 	"fixed":                 "accounts are fixed by the command line",

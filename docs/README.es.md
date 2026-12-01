@@ -92,7 +92,7 @@ En la interfaz web: **Ayuda** en el menú. En GitHub: [MANUAL.es.md](MANUAL.es.m
 | | Gratis | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Recogida de flujos, Resumen, TOP, detalle del tráfico, registros de flujo, rutas de flujo, Geo y redes, inteligencia de amenazas, pcap sin conexión | ✓ | ✓ | ✓ | ✓ |
-| Cuentas | ilimitadas | ilimitadas | ilimitadas | ilimitadas |
+| Cuentas | 3 | 10 | ilimitadas | ilimitadas |
 | Informes y páginas | marca «EVALUACIÓN» | sin marca | sin marca | sin marca |
 | Uso en producción por organizaciones mayores | 30 días | ✓ | ✓ | ✓ |
 | Hallazgos, Estadísticas de tráfico (facturación), Comprobación de interfaces, Inventario | – | – | ✓ | ✓ |

@@ -92,7 +92,7 @@ Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)
 | | Gratis | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Pengumpulan flow, Ringkasan, TOP, detail trafik, catatan flow, jalur flow, Geo & jaringan, intelijen ancaman, pcap offline | ✓ | ✓ | ✓ | ✓ |
-| Akun | tanpa batas | tanpa batas | tanpa batas | tanpa batas |
+| Akun | 3 | 10 | tanpa batas | tanpa batas |
 | Laporan dan halaman | tanda "EVALUASI" | tanpa tanda | tanpa tanda | tanpa tanda |
 | Penggunaan produksi oleh organisasi besar | 30 hari | ✓ | ✓ | ✓ |
 | Temuan, Statistik trafik (penagihan), Pemeriksaan antarmuka, Inventaris | – | – | ✓ | ✓ |

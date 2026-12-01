@@ -693,6 +693,8 @@
 "acct.admin_tag": "administrator",
 "acct.confirm_del": "Hapus pengguna {u}? Browser yang terbuka akan dikeluarkan.",
 "acct.added": "Tersimpan",
+"acct.count": "{n} dari {max} akun digunakan",
+"acct.err_user_limit": "Batas akun ({n}) telah tercapai. Instalasi tak terdaftar mengizinkan 3 akun, Standard 10; Enterprise dan MSP tanpa batas.",
 "acct.ldap": "Masuk LDAP / AD",
 "ld.sub": "Mengautentikasi pengguna melalui layanan direktori. Akun lokal tetap tersedia.",
 "ld.on": "Aktif",

@@ -594,7 +594,7 @@ licence refusée indique pourquoi.
 
 <a id="11-security-sizing-troubleshooting"></a>
 
-**Éditions.** Standard retire la mention d'évaluation et rend l'utilisation en production légale ; rien d'autre ne change. Enterprise ajoute les pages Détections, Statistiques de trafic, Vérification des interfaces et Inventaire, ainsi que les comptes en lecture seule, les graphiques intégrés, un logo à vous, la sortie syslog et la connexion LDAP / AD. MSP ajoute la marque blanche.
+**Éditions.** Standard retire la mention d'évaluation et rend l'utilisation en production légale ; elle permet aussi 10 comptes. Enterprise ajoute les pages Détections, Statistiques de trafic, Vérification des interfaces et Inventaire, ainsi que les comptes en lecture seule, les graphiques intégrés, un logo à vous, la sortie syslog et la connexion LDAP / AD. MSP ajoute la marque blanche. Comptes web locaux : 3 sans enregistrement, 10 avec Standard, sans limite avec Enterprise et MSP ; les comptes en lecture seule et les connexions LDAP / AD ne sont pas comptés.
 
 **Marque blanche.** Avec une licence qui l'inclut (MSP, ou ajoutée à une autre), un administrateur peut définir le nom de produit et l'adresse d'aide du client dans **Enregistrement et achat → Marque blanche**. Tous sauf les administrateurs voient alors ce nom au lieu de traffic66 – dans les pages, le titre du navigateur, les graphiques intégrés et les noms des fichiers exportés – et ne voient plus la version, la licence ni ce manuel. Le programme, ses options, fichiers, journal et noms de métriques gardent les leurs.
 

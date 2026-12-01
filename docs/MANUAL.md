@@ -616,7 +616,7 @@ purchase**, paste the contents of `license.json` or choose the file, then
 **Install**. It is checked before anything is written; a refused licence says
 why.
 
-**Editions.** Standard takes the evaluation mark off and makes production use lawful; nothing else changes. Enterprise adds the Findings, Traffic statistics, Interface check and Inventory pages, read-only accounts, embedded charts, a logo of your own, syslog output and LDAP / AD sign-in. MSP adds white labelling.
+**Editions.** Standard takes the evaluation mark off and makes production use lawful; it also allows 10 accounts. Enterprise adds the Findings, Traffic statistics, Interface check and Inventory pages, read-only accounts, embedded charts, a logo of your own, syslog output and LDAP / AD sign-in. MSP adds white labelling. Local web accounts: 3 when unregistered, 10 with Standard, any number with Enterprise and MSP; read-only accounts and LDAP / AD sign-ins are not counted.
 
 **White label.** With a licence that grants it (MSP, or added to another licence), an administrator can show the installation under the customer's own product name and help address: **Registration & purchase → White label**. Everyone but the administrators then sees that name instead of traffic66 — in the pages, the browser title, embedded charts and exported file names; without an uploaded logo the name is the logo — and no longer sees the version, the licence or this manual. The program, its options, files, log and metric names keep theirs, so scripts and monitoring are unaffected. If the licence ends, traffic66 is shown again; the name is kept for when it returns.
 

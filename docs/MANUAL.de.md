@@ -590,7 +590,7 @@ wird; eine abgelehnte Lizenz nennt den Grund.
 
 <a id="11-security-sizing-troubleshooting"></a>
 
-**Editionen.** Standard entfernt das Testversions-Zeichen und macht den Produktivbetrieb rechtmäßig; sonst ändert sich nichts. Enterprise fügt die Seiten Befunde, Verkehrsstatistik, Schnittstellenprüfung und Inventar hinzu, dazu Nur-Lese-Konten, eingebettete Diagramme, ein eigenes Logo, Syslog-Ausgabe und die Anmeldung über LDAP / AD. MSP fügt White Label hinzu.
+**Editionen.** Standard entfernt das Testversions-Zeichen und macht den Produktivbetrieb rechtmäßig; außerdem erlaubt es 10 Konten. Enterprise fügt die Seiten Befunde, Verkehrsstatistik, Schnittstellenprüfung und Inventar hinzu, dazu Nur-Lese-Konten, eingebettete Diagramme, ein eigenes Logo, Syslog-Ausgabe und die Anmeldung über LDAP / AD. MSP fügt White Label hinzu. Lokale Web-Konten: nicht registriert 3, mit Standard 10, mit Enterprise und MSP beliebig viele; schreibgeschützte Konten und LDAP-/AD-Anmeldungen zählen nicht.
 
 **White Label.** Mit einer Lizenz, die es enthält (MSP, oder zu einer anderen hinzugefügt), kann ein Administrator unter **Registrierung & Kauf → White Label** den Produktnamen und eine Hilfe-Adresse des Kunden setzen. Alle außer den Administratoren sehen dann diesen Namen statt traffic66 – in den Seiten, im Browsertitel, in eingebetteten Diagrammen und exportierten Dateinamen – und weder Version noch Lizenz noch dieses Handbuch. Programm, Optionen, Dateien, Log und Metriknamen behalten ihre Namen.
 

@@ -693,6 +693,8 @@
 "acct.admin_tag": "管理员",
 "acct.confirm_del": "删除用户 {u}？已登录的浏览器会退出。",
 "acct.added": "已保存",
+"acct.count": "已使用 {n} / {max} 个账户",
+"acct.err_user_limit": "已达到账户上限（{n} 个）。未注册版本最多 3 个账户，标准版最多 10 个，企业版和 MSP 版不限数量。",
 "acct.ldap": "LDAP / AD 登录",
 "ld.sub": "通过目录服务认证用户。本地账号仍可使用。",
 "ld.on": "已开启",

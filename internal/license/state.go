@@ -108,6 +108,26 @@ func days(now, end time.Time) int {
 // Registered reports whether a licence is in force.
 func (s State) Registered() bool { return s.Kind == KindLicensed }
 
+// Local web accounts an installation may hold: unregistered 3, Standard
+// 10, the other editions any number. Read-only accounts and directory
+// sign-ins are not counted.
+const (
+	UnregisteredUsers = 3
+	StandardUsers     = 10
+)
+
+// UserLimit is how many local web accounts the installation may hold; 0 is
+// no limit.
+func (s State) UserLimit() int {
+	switch {
+	case !s.Registered():
+		return UnregisteredUsers
+	case s.Tier == TierStandard:
+		return StandardUsers
+	}
+	return 0
+}
+
 // Watermark reports whether reports, Flow paths, Geo & networks, Findings,
 // shared links and the other generated pages carry the evaluation mark. It
 // depends only on whether the installation is registered, never on how old
@@ -119,10 +139,8 @@ func (s State) Allowed(feature string) bool {
 	return s.Registered() && s.features[feature]
 }
 
-// Accounts are not limited, registered or not: what a licence decides is
-// which features are switched on and whether the mark is shown. Licences
-// issued while there was a limit still carry max_users, signed; it is no
-// longer read.
+// The number of local web accounts follows the edition (UserLimit).
+// Licences that carry max_users keep it, signed; it is not read.
 
 // Quotas for the asset records: 0 means no limit, and NotAvailable means
 // the asset pages are not open to this installation at all, so there is

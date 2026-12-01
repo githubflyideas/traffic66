@@ -89,7 +89,8 @@ const (
 	// that is not a feature to sell. The name stays, and stays in Features,
 	// so every licence already issued verifies byte for byte as signed.
 	FeatTLS = "tls" // free since; granted by older licences
-	// FeatUsers is not consulted either: accounts are not limited. Groups
+	// FeatUsers is not consulted either: the number of accounts follows
+	// the edition (State.UserLimit). Groups
 	// and per-page or per-tag permissions do not exist; the comment here
 	// used to promise them.
 	FeatUsers      = "users"       // NOT IMPLEMENTED: groups and permissions
@@ -146,7 +147,7 @@ type File struct {
 	Tier           string   `json:"tier,omitempty"`
 	Expires        *string  `json:"expires,omitempty"`
 	UpdatesUntil   *string  `json:"updates_until,omitempty"`
-	MaxUsers       int      `json:"max_users,omitempty"` // signed, no longer read: accounts are not limited
+	MaxUsers       int      `json:"max_users,omitempty"` // signed, not read: the edition sets the account limit
 	MaxSites       int      `json:"max_sites,omitempty"`
 	MaxRacks       int      `json:"max_racks,omitempty"`
 	MaxDevices     int      `json:"max_devices,omitempty"`

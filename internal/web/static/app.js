@@ -2293,6 +2293,7 @@ views.account = async (el) => {
     ${panel(users ? 'c6' : 'c12', t('acct.title_pw'), esc(m.user || ''), pwForm)}
     ${users ? panel('c6', t('acct.users'), t('acct.users_sub'), `<table class="accttable">${userRows}</table>
       <form class="acctinline" id="addUser" autocomplete="off"><input name="user" placeholder="${esc(t('acct.user'))}" required> <input type="password" name="pw" placeholder="${esc(t('acct.new'))}" autocomplete="new-password" required> <button class="primary" type="submit">${t('acct.add')}</button></form>
+      ${users.limit ? `<p class="muted" style="font-size:var(--fs-4);margin:8px 0 0">${esc(t('acct.count', {n: nf(users.users.length), max: nf(users.limit)}))}</p>` : ''}
       <p id="userMsg" style="font-size:var(--fs-5);margin:8px 0 0"></p>`) : ''}
     ${toks ? panel('c12', t('acct.tok_title'), t('acct.tok_sub'), `<div id="tokList"></div>
       <form class="acctinline" id="tokForm" autocomplete="off" style="margin-top:10px"><input id="tokName" placeholder="${esc(t('acct.tok_name'))}" aria-label="${esc(t('acct.tok_name'))}" maxlength="64" required> <select id="tokUser" aria-label="${esc(t('acct.user'))}">${users.users.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select> <select id="tokScope" aria-label="${esc(t('acct.tok_scope'))}"><option value="read">${t('acct.tok_read')}</option><option value="write">${t('acct.tok_write')}</option></select> <button class="primary" type="submit">${t('acct.tok_make')}</button></form>
@@ -2315,7 +2316,7 @@ views.account = async (el) => {
   const putUser = async (user, password, reset = false) => {
     const r = await fetch('/api/users', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user, password, reset})});
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { say('#userMsg', false, errText(j.code)); return false; }
+    if (!r.ok) { say('#userMsg', false, j.code === 'user_limit' ? t('acct.err_user_limit', {n: nf(j.limit)}) : errText(j.code)); return false; }
     toast(t('acct.added')); render(); return true;
   };
   const au = $('#addUser');

@@ -92,7 +92,7 @@ Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](
 | | Miễn phí | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Thu thập flow, Tổng quan, TOP, chi tiết lưu lượng, bản ghi flow, đường đi flow, Địa lý & mạng, thông tin mối đe dọa, pcap ngoại tuyến | ✓ | ✓ | ✓ | ✓ |
-| Tài khoản | không giới hạn | không giới hạn | không giới hạn | không giới hạn |
+| Tài khoản | 3 | 10 | không giới hạn | không giới hạn |
 | Báo cáo và trang | dấu "DÙNG THỬ" | không có dấu | không có dấu | không có dấu |
 | Tổ chức lớn dùng thực tế | 30 ngày | ✓ | ✓ | ✓ |
 | Phát hiện, Thống kê lưu lượng (tính cước), Đối chiếu giao diện, Danh mục tài sản | – | – | ✓ | ✓ |

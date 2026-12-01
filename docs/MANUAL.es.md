@@ -584,7 +584,7 @@ indica el motivo.
 
 <a id="11-security-sizing-troubleshooting"></a>
 
-**Ediciones.** Standard quita la marca de evaluación y hace legal el uso en producción; nada más cambia. Enterprise añade las páginas Hallazgos, Estadísticas de tráfico, Comprobación de interfaces e Inventario, además de cuentas de solo lectura, gráficos incrustados, un logotipo propio, salida syslog e inicio de sesión con LDAP / AD. MSP añade la marca blanca.
+**Ediciones.** Standard quita la marca de evaluación y hace legal el uso en producción; además permite 10 cuentas. Enterprise añade las páginas Hallazgos, Estadísticas de tráfico, Comprobación de interfaces e Inventario, además de cuentas de solo lectura, gráficos incrustados, un logotipo propio, salida syslog e inicio de sesión con LDAP / AD. MSP añade la marca blanca. Cuentas web locales: 3 sin registrar, 10 con Standard y sin límite con Enterprise y MSP; las cuentas de solo lectura y los inicios de sesión LDAP / AD no cuentan.
 
 **Marca blanca.** Con una licencia que la incluye (MSP, o añadida a otra), un administrador puede poner el nombre de producto y la dirección de ayuda del cliente en **Registro y compra → Marca blanca**. Todos salvo los administradores ven entonces ese nombre en lugar de traffic66 —en las páginas, el título del navegador, los gráficos incrustados y los nombres de los archivos exportados— y dejan de ver la versión, la licencia y este manual. El programa, sus opciones, archivos, registro y nombres de métricas conservan los suyos.
 

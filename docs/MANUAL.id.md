@@ -581,7 +581,7 @@ alasannya.
 
 <a id="11-security-sizing-troubleshooting"></a>
 
-**Edisi.** Standard menghapus tanda evaluasi dan membuat penggunaan produksi sah; tidak ada yang lain berubah. Enterprise menambahkan halaman Temuan, Statistik lalu lintas, Pemeriksaan antarmuka, dan Inventaris, serta akun hanya-baca, grafik tersemat, logo sendiri, keluaran syslog, dan masuk dengan LDAP / AD. MSP menambahkan white label.
+**Edisi.** Standard menghapus tanda evaluasi dan membuat penggunaan produksi sah; juga mengizinkan 10 akun. Enterprise menambahkan halaman Temuan, Statistik lalu lintas, Pemeriksaan antarmuka, dan Inventaris, serta akun hanya-baca, grafik tersemat, logo sendiri, keluaran syslog, dan masuk dengan LDAP / AD. MSP menambahkan white label. Akun web lokal: 3 tanpa registrasi, 10 dengan Standard, tanpa batas dengan Enterprise dan MSP; akun hanya-baca dan masuk lewat LDAP / AD tidak dihitung.
 
 **White label.** Dengan lisensi yang mencakupnya (MSP, atau ditambahkan ke lisensi lain), administrator dapat mengatur nama produk dan alamat bantuan pelanggan di **Pendaftaran & pembelian → White label**. Semua orang kecuali administrator lalu melihat nama itu, bukan traffic66 — di halaman, judul browser, grafik tersemat, dan nama file ekspor — dan tidak lagi melihat versi, lisensi, atau manual ini. Program, opsi, file, log, dan nama metrik tetap.
 

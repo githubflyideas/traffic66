@@ -693,6 +693,8 @@
 "acct.admin_tag": "管理者",
 "acct.confirm_del": "ユーザー {u} を削除しますか？開いているブラウザはログアウトされます。",
 "acct.added": "保存しました",
+"acct.count": "アカウント {n} / {max} 件を使用中",
+"acct.err_user_limit": "アカウント数の上限（{n} 件）に達しました。未登録は 3 件、Standard 版は 10 件まで、Enterprise 版と MSP 版は無制限です。",
 "acct.ldap": "LDAP / AD ログイン",
 "ld.sub": "ディレクトリサービスでユーザーを認証します。ローカルアカウントは引き続き利用できます。",
 "ld.on": "有効",

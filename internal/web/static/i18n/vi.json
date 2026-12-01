@@ -693,6 +693,8 @@
 "acct.admin_tag": "quản trị viên",
 "acct.confirm_del": "Xóa người dùng {u}? Các trình duyệt đang mở của họ sẽ bị đăng xuất.",
 "acct.added": "Đã lưu",
+"acct.count": "Đang dùng {n} / {max} tài khoản",
+"acct.err_user_limit": "Đã đạt giới hạn tài khoản ({n}). Bản chưa đăng ký cho phép 3 tài khoản, Standard 10; Enterprise và MSP không giới hạn.",
 "acct.ldap": "Đăng nhập LDAP / AD",
 "ld.sub": "Xác thực người dùng qua dịch vụ thư mục. Tài khoản cục bộ vẫn khả dụng.",
 "ld.on": "Bật",

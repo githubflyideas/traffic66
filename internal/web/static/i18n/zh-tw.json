@@ -693,6 +693,8 @@
 "acct.admin_tag": "管理員",
 "acct.confirm_del": "刪除使用者 {u}？已登入的瀏覽器將登出。",
 "acct.added": "已儲存",
+"acct.count": "已使用 {n} / {max} 個帳戶",
+"acct.err_user_limit": "已達帳戶上限（{n} 個）。未註冊版本最多 3 個帳戶，標準版最多 10 個，企業版與 MSP 版不限數量。",
 "acct.ldap": "LDAP / AD 登入",
 "ld.sub": "透過目錄服務認證使用者。本機帳號仍可使用。",
 "ld.on": "已開啟",

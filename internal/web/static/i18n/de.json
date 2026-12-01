@@ -693,6 +693,8 @@
 "acct.admin_tag": "Administrator",
 "acct.confirm_del": "Benutzer {u} löschen? Seine offenen Browser-Sitzungen werden abgemeldet.",
 "acct.added": "Gespeichert",
+"acct.count": "{n} von {max} Konten belegt",
+"acct.err_user_limit": "Die Kontogrenze ({n}) ist erreicht. Nicht registrierte Installationen erlauben 3 Konten, Standard 10; Enterprise und MSP haben keine Grenze.",
 "acct.ldap": "LDAP-/AD-Anmeldung",
 "ld.sub": "Authentifiziert Benutzer über einen Verzeichnisdienst. Lokale Konten bleiben verfügbar.",
 "ld.on": "Ein",

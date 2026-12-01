@@ -693,6 +693,8 @@
 "acct.admin_tag": "Administrator",
 "acct.confirm_del": "Delete the user {u}? Their open browsers are signed out.",
 "acct.added": "Saved",
+"acct.count": "{n} of {max} accounts in use",
+"acct.err_user_limit": "The account limit ({n}) is reached. Unregistered installations allow 3 accounts, Standard 10; Enterprise and MSP have no limit.",
 "acct.ldap": "LDAP / AD sign-in",
 "ld.sub": "Authenticate users against a directory service. Local accounts remain available.",
 "ld.on": "On",

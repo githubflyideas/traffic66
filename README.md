@@ -78,7 +78,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 | | Free | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Collecting flows, Overview, TOP, traffic details, flow records, flow paths, Geo & networks, threat intel, offline pcap | ✓ | ✓ | ✓ | ✓ |
-| Accounts | unlimited | unlimited | unlimited | unlimited |
+| Accounts | 3 | 10 | unlimited | unlimited |
 | Reports and pages | EVALUATION COPY mark | clean | clean | clean |
 | Production use by larger organizations | 30 days | ✓ | ✓ | ✓ |
 | Findings, Traffic statistics (billing), Interface check, Inventory | – | – | ✓ | ✓ |
