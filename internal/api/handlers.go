@@ -156,25 +156,37 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	}
 	out["totals"] = tot
 
-	// baseline, named so it is clear: up to a day the same time yesterday,
-	// up to a week the same time last week, longer ranges the days before.
-	// Without data then there is no comparison (no fallback to something else).
-	// (ranges over 6 hours start on a whole hour, so allow for that hour)
-	basis, back := "day", 24*time.Hour
-	switch {
-	case span > 7*24*time.Hour+time.Hour:
-		basis, back = "prev", span
-		out["base_days"] = int(span.Round(24*time.Hour) / (24 * time.Hour))
-	case span > 25*time.Hour:
-		basis, back = "week", 7*24*time.Hour
+	// the comparison: see planBaseline. Without data then there is no
+	// comparison (no fallback to something else).
+	mode := r.URL.Query().Get("base")
+	plan, err := planBaseline(mode, span)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "bad_request", map[string]any{"message": err.Error()})
+		return
 	}
-	qb := shift(q, -back)
-	btot, _ := s.Store.Totals(qb)
-	if btot.Wire == 0 {
+	if paidBase(mode) && !s.registeredOnly(w, "baseline") {
+		return
+	}
+	if plan.basis == "prev" {
+		out["base_days"] = plan.days
+	}
+	var qbs []store.Query // the compared periods that have data
+	var btots []store.Totals
+	for _, back := range plan.shifts {
+		qb := shift(q, -back)
+		if bt, _ := s.Store.Totals(qb); bt.Wire > 0 {
+			qbs, btots = append(qbs, qb), append(btots, bt)
+		}
+	}
+	basis, btot := plan.basis, meanTotals(btots)
+	if len(qbs) == 0 {
 		basis = ""
 	}
 	out["basis"] = basis
 	out["base_totals"] = btot
+	if plan.basis == "avg4" {
+		out["base_weeks"] = len(qbs)
+	}
 
 	nowQ := q
 	nowQ.To = time.Now().UTC().Truncate(time.Minute)
@@ -200,21 +212,18 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out["peak_bps"], out["peak_at"] = peak, peakAt
-	if btot.Wire > 0 {
-		if bs, err := s.Store.TotalSeries(qb); err == nil && len(bs.Values) == 1 {
-			vals := bs.Values[0]
-			if len(vals) > len(se.Times) {
-				vals = vals[:len(se.Times)]
+	if len(qbs) > 0 {
+		var all [][]float64
+		for _, qb := range qbs {
+			if bs, err := s.Store.TotalSeries(qb); err == nil && len(bs.Values) == 1 {
+				all = append(all, bs.Values[0])
 			}
+		}
+		if len(all) > 0 {
 			// no traffic at all then means no data then (before the
-			// installation, or a gap): leave the line out instead of drawing zero
-			bl := make([]any, len(vals))
-			for i, v := range vals {
-				if v > 0 {
-					bl[i] = v
-				}
-			}
-			out["baseline"] = bl
+			// installation, or a gap): leave the line out instead of
+			// drawing zero
+			out["baseline"] = meanSeries(all, len(se.Times))
 		}
 	}
 
@@ -242,7 +251,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	out["country"] = donut("country", 3)
 	if cl, err := s.Store.TopN(q, "client", 10); err == nil {
 		if basis != "" {
-			cl = s.withBase(cl, qb, "client")
+			cl = s.withBase(cl, qbs, "client")
 		}
 		out["top_clients"] = cl
 	}
@@ -252,16 +261,17 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// withBase adds the baseline wire bytes per key as the Extra field.
-func (s *Server) withBase(rows []store.TopRow, qb store.Query, dim string) []store.TopRow {
-	if len(rows) == 0 {
+// withBase adds the baseline wire bytes per key as the Extra field: the
+// mean over the periods compared.
+func (s *Server) withBase(rows []store.TopRow, qbs []store.Query, dim string) []store.TopRow {
+	if len(rows) == 0 || len(qbs) == 0 {
 		return rows
 	}
 	var ips []string
 	for _, r := range rows {
 		ips = append(ips, r.Key)
 	}
-	base := s.hostWire(qb, ips)
+	base := s.meanHostWire(qbs, ips)
 	for i := range rows {
 		rows[i].Extra = strconv.FormatUint(base[rows[i].Key], 10)
 	}

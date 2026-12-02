@@ -872,8 +872,8 @@ function errorBox(err) { return `<div class="panel"><div class="empty">${esc(err
 // what the dashed line and the change compare with: the same time
 // yesterday (up to a day), last week (up to a week), or the days before
 const baseText = (d, kind) => {
-  const k = {day: 'day', week: 'week', prev: 'prev'}[d.basis];
-  return k ? t({line: 'base.', kpi: 'kpi.vs_', sub: 'ov.bw_sub_'}[kind] + k, {n: d.base_days || ''}) : '';
+  const k = {day: 'day', week: 'week', prev: 'prev', avg4: 'avg4'}[d.basis];
+  return k ? t({line: 'base.', kpi: 'kpi.vs_', sub: 'ov.bw_sub_'}[kind] + k, {n: d.base_days || d.base_weeks || ''}) : '';
 };
 // "Nothing received yet": the default ports are in the text; other ports
 // are named as they were given to -listen.
@@ -1029,7 +1029,8 @@ views.overview = async (el) => {
   // both ends: by address all of that is transit or internal. Without an
   // interface, the address is all there is to go by.
   const od = ['inbound', 'outbound'].includes(state.od) ? state.od : '';
-  const [d, ifs, fd] = await Promise.all([api('overview'), inSB() ? null : loadIfaces(), api('findings', {limit: 3}).catch(() => null)]);
+  const cmp = paid() && ['week', 'avg4'].includes(state.cmp) ? state.cmp : '';
+  const [d, ifs, fd] = await Promise.all([api('overview', cmp ? {base: cmp} : {}), inSB() ? null : loadIfaces(), api('findings', {limit: 3}).catch(() => null)]);
   // the interface chart: the interface picked at the top, else the default, else the busiest
   const ifl = ifs?.ifaces || [], ikey = f => f.exporter + '/' + f.ifindex;
   const ifk = state.ifv && state.ifv !== 'all' ? state.ifv : (ifs?.default || ((ifl.find(f => !f.peer) || ifl[0]) ? ikey(ifl.find(f => !f.peer) || ifl[0]) : ''));
@@ -1072,7 +1073,8 @@ views.overview = async (el) => {
       <div class="kpi"><div class="lab">${t('kpi.accuracy')}</div><div class="n">${acc.n}</div><div class="d">${acc.kind ? status(acc.kind, acc.d) : `<span class="muted">${esc(acc.d)}</span>`}</div></div>
     </div></div>
     <div class="panel c12"><div class="ph"><h2>${t({'': 'ov.bw_all', inbound: 'ov.bw_in', outbound: 'ov.bw_out'}[od])}</h2><span class="sub">${od && viaIf ? esc(ifSel ? ifName(ifSel) : ifk) : lines.length ? esc(baseText(d, 'sub')) : ''}</span>
-      <div class="seg" role="group" style="margin-inline-start:auto">${[['', 'ov.dir_total'], ['inbound', 'if.in'], ['outbound', 'if.out']].map(([k, l]) => `<button data-od="${k}" aria-pressed="${od === k}">${t(l)}</button>`).join('')}</div></div>
+      ${!od && spanMs() <= 7 * 864e5 + 36e5 ? `<div class="seg" role="group" style="margin-inline-start:auto" aria-label="${esc(t('ov.cmp'))}">${[['', 'ov.cmp_auto'], ['week', 'ov.cmp_week'], ['avg4', 'ov.cmp_avg4']].map(([k, l]) => `<button data-cmp="${k}" aria-pressed="${cmp === k}" ${k && !paid() ? `disabled title="${esc(t('pay.note'))}"` : ''}>${t(l)}</button>`).join('')}</div>` : ''}
+      <div class="seg" role="group" style="${!od && spanMs() <= 7 * 864e5 + 36e5 ? '' : 'margin-inline-start:auto'}">${[['', 'ov.dir_total'], ['inbound', 'if.in'], ['outbound', 'if.out']].map(([k, l]) => `<button data-od="${k}" aria-pressed="${od === k}">${t(l)}</button>`).join('')}</div></div>
       <div class="chart" id="chStack" style="height:250px" aria-label="${esc(t('ov.bw_title'))}"></div>
       <div class="legend">${areas.map((a, i) => `<span><i style="background:${a.color}"></i>${series.names[i] === '__other__' ? esc(a.name) : V('app', series.names[i], a.name)}</span>`).join('')}${lines.length ? `<span><i class="dash"></i>${esc(lines[0].name)}</span>` : ''}</div></div>
     ${panel('c6', t('ov.dir'), '', '<div class="donut" id="dDir"></div>')}
@@ -1089,6 +1091,7 @@ views.overview = async (el) => {
   tsChart($('#chStack'), {times: series.times, areas, lines, settledTo: series.settled_to, dataFrom: series.data_from,
     empty: od && viaIf ? esc(t('ov.dir_empty', {if: ifSel ? ifName(ifSel) : ifk, d: /^[a-z]/i.test(dirWord) ? dirWord.toLocaleLowerCase(LANG) : dirWord})) : ''});
   el.querySelectorAll('[data-od]').forEach(b => b.onclick = () => { state.od = b.dataset.od; render(); });
+  el.querySelectorAll('[data-cmp]').forEach(b => b.onclick = () => { state.cmp = b.dataset.cmp; render(); });
   bindFindings(el);
   donut($('#dDir'), dirParts, 'dir');
   donut($('#dProto'), protoParts, 'proto');

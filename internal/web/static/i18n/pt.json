@@ -978,5 +978,12 @@
 "pay.lead_billing": "Tráfego de entrada e saída de uma VIP, um grupo de VIPs ou uma sub-rede para faturamento, com o percentil 95, o volume diário e os GB do mês.",
 "pay.lead_recon": "Compara o tráfego estimado de cada interface com os contadores do equipamento, lista as interfaces divergentes com a causa provável e totaliza as interfaces selecionadas.",
 "pay.lead_findings": "Problemas identificados no tráfego pelas regras de detecção, como varreduras, beaconing periódico, envios de saída incomuns e serviços expostos, cada um com uma ação recomendada.",
-"pay.lead_inventory": "Nomes de hosts, sub-redes, equipamentos e interfaces, grupos de VIPs para faturamento e a sala e o rack de cada equipamento. Os nomes aparecem em todas as páginas."
+"pay.lead_inventory": "Nomes de hosts, sub-redes, equipamentos e interfaces, grupos de VIPs para faturamento e a sala e o rack de cada equipamento. Os nomes aparecem em todas as páginas.",
+"base.avg4": "Média do mesmo horário em semanas anteriores (×{n})",
+"kpi.vs_avg4": "{p} em relação à média das semanas anteriores (×{n})",
+"ov.bw_sub_avg4": "Linha tracejada: média do mesmo horário em semanas anteriores (×{n})",
+"ov.cmp": "Comparar com",
+"ov.cmp_auto": "Automático",
+"ov.cmp_week": "Semana passada",
+"ov.cmp_avg4": "Média de 4 semanas"
 }

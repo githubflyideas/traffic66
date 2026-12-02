@@ -978,5 +978,12 @@
 "pay.lead_billing": "Lalu lintas masuk dan keluar dari VIP, grup VIP, atau subnet untuk penagihan, dengan persentil ke-95, volume harian, dan GB bulanan.",
 "pay.lead_recon": "Membandingkan perkiraan lalu lintas setiap antarmuka dengan penghitung perangkat, mencantumkan antarmuka yang tidak cocok beserta kemungkinan penyebabnya, dan menjumlahkan antarmuka yang dipilih.",
 "pay.lead_findings": "Masalah yang diidentifikasi aturan deteksi dalam lalu lintas, seperti pemindaian, beaconing berkala, pengiriman keluar yang tidak biasa, dan layanan yang terekspos, masing-masing dengan tindakan yang disarankan.",
-"pay.lead_inventory": "Nama untuk host, subnet, perangkat, dan antarmuka, grup VIP untuk penagihan, serta ruang dan rak setiap perangkat. Nama ditampilkan di semua halaman."
+"pay.lead_inventory": "Nama untuk host, subnet, perangkat, dan antarmuka, grup VIP untuk penagihan, serta ruang dan rak setiap perangkat. Nama ditampilkan di semua halaman.",
+"base.avg4": "Rata-rata jam yang sama pada minggu-minggu sebelumnya (×{n})",
+"kpi.vs_avg4": "{p} dibanding rata-rata minggu sebelumnya (×{n})",
+"ov.bw_sub_avg4": "Garis putus-putus: rata-rata jam yang sama pada minggu-minggu sebelumnya (×{n})",
+"ov.cmp": "Bandingkan dengan",
+"ov.cmp_auto": "Otomatis",
+"ov.cmp_week": "Minggu lalu",
+"ov.cmp_avg4": "Rata-rata 4 minggu"
 }

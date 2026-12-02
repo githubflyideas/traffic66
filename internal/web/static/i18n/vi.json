@@ -978,5 +978,12 @@
 "pay.lead_billing": "Lưu lượng vào và ra của một VIP, nhóm VIP hoặc subnet để tính cước, kèm phân vị 95, lưu lượng theo ngày và GB trong tháng.",
 "pay.lead_recon": "So sánh lưu lượng ước tính của từng giao diện với bộ đếm của thiết bị, liệt kê các giao diện không khớp kèm nguyên nhân có thể và tính tổng các giao diện được chọn.",
 "pay.lead_findings": "Các vấn đề do quy tắc phát hiện xác định trong lưu lượng, như quét, beaconing định kỳ, gửi ra ngoài bất thường và dịch vụ bị lộ, kèm hành động khuyến nghị cho từng vấn đề.",
-"pay.lead_inventory": "Tên cho máy chủ, subnet, thiết bị và giao diện, nhóm VIP để tính cước, cùng phòng và tủ rack của từng thiết bị. Tên được hiển thị trên mọi trang."
+"pay.lead_inventory": "Tên cho máy chủ, subnet, thiết bị và giao diện, nhóm VIP để tính cước, cùng phòng và tủ rack của từng thiết bị. Tên được hiển thị trên mọi trang.",
+"base.avg4": "Trung bình cùng giờ của các tuần trước (×{n})",
+"kpi.vs_avg4": "{p} so với trung bình các tuần trước (×{n})",
+"ov.bw_sub_avg4": "Nét đứt: trung bình cùng giờ của các tuần trước (×{n})",
+"ov.cmp": "So sánh với",
+"ov.cmp_auto": "Tự động",
+"ov.cmp_week": "Tuần trước",
+"ov.cmp_avg4": "Trung bình 4 tuần"
 }

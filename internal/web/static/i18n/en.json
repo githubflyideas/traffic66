@@ -978,5 +978,12 @@
 "pay.lead_billing": "Inbound and outbound traffic of a VIP, a VIP group or a subnet for billing, with the 95th percentile, daily volume and monthly GB.",
 "pay.lead_recon": "Compares the traffic estimated for each interface with the device's own counters, lists the interfaces that do not match with the likely cause, and totals the selected interfaces.",
 "pay.lead_findings": "Issues identified in traffic by the detection rules, such as scans, periodic beaconing, unusual outbound transfers and exposed services, each with a recommended action.",
-"pay.lead_inventory": "Names for hosts, subnets, devices and interfaces, VIP groups for billing, and the room and rack of each device. The names appear on every page."
+"pay.lead_inventory": "Names for hosts, subnets, devices and interfaces, VIP groups for billing, and the room and rack of each device. The names appear on every page.",
+"base.avg4": "Mean of the same time in earlier weeks (×{n})",
+"kpi.vs_avg4": "{p} vs the mean of earlier weeks (×{n})",
+"ov.bw_sub_avg4": "Dashed line: mean of the same time in earlier weeks (×{n})",
+"ov.cmp": "Compare with",
+"ov.cmp_auto": "Automatic",
+"ov.cmp_week": "Last week",
+"ov.cmp_avg4": "4-week mean"
 }

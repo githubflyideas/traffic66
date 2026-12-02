@@ -978,5 +978,12 @@
 "pay.lead_billing": "Ein- und ausgehender Verkehr einer VIP, einer VIP-Gruppe oder eines Subnetzes zur Abrechnung, mit 95. Perzentil, Tagesvolumen und Monats-GB.",
 "pay.lead_recon": "Vergleicht den für jede Schnittstelle geschätzten Verkehr mit den Zählern des Geräts, listet abweichende Schnittstellen mit der wahrscheinlichen Ursache auf und summiert die ausgewählten Schnittstellen.",
 "pay.lead_findings": "Von den Erkennungsregeln im Verkehr festgestellte Probleme wie Scans, periodisches Beaconing, ungewöhnliche ausgehende Übertragungen und exponierte Dienste, jeweils mit einer empfohlenen Maßnahme.",
-"pay.lead_inventory": "Namen für Hosts, Subnetze, Geräte und Schnittstellen, VIP-Gruppen für die Abrechnung sowie Raum und Rack jedes Geräts. Die Namen erscheinen auf allen Seiten."
+"pay.lead_inventory": "Namen für Hosts, Subnetze, Geräte und Schnittstellen, VIP-Gruppen für die Abrechnung sowie Raum und Rack jedes Geräts. Die Namen erscheinen auf allen Seiten.",
+"base.avg4": "Mittel der gleichen Zeit in früheren Wochen (×{n})",
+"kpi.vs_avg4": "{p} gegenüber dem Mittel früherer Wochen (×{n})",
+"ov.bw_sub_avg4": "Gestrichelt: Mittel der gleichen Zeit in früheren Wochen (×{n})",
+"ov.cmp": "Vergleich mit",
+"ov.cmp_auto": "Automatisch",
+"ov.cmp_week": "Letzte Woche",
+"ov.cmp_avg4": "4-Wochen-Mittel"
 }
