@@ -116,6 +116,9 @@ type Store struct {
 	segMu    sync.RWMutex
 	segCache []segment
 
+	archMu  sync.RWMutex
+	archDir string // where expired flow files are moved to; empty deletes them
+
 	// the summaries by device and interface (views.go): ready once the
 	// flow files sealed before they existed are summarised too
 	viewsReady atomic.Bool
@@ -511,14 +514,34 @@ func (s *Store) Retain(now time.Time) error {
 	// the only copy of its figures once the records go. The next
 	// pass takes the files then; nothing else in this one waits.
 	if !s.backfilling() {
+		raw := filepath.Join(s.opt.Dir, "raw") + string(filepath.Separator)
 		for _, g := range s.segCache {
-			if g.max.Before(rawCut) {
+			// only files in the data directory expire: a file already
+			// in the archive is never deleted by traffic66
+			if g.max.Before(rawCut) && strings.HasPrefix(g.path, raw) {
 				old = append(old, g)
 			}
 		}
 	}
 	s.segMu.RUnlock()
+	archived := 0
 	for _, g := range old {
+		if dst, ok := s.archiveFile(g); ok {
+			archived++
+			if _, err := s.DB.Exec(`UPDATE segments SET path = ? WHERE path = ?`, dst, g.path); err != nil {
+				// the file is in the archive, its row still names the old
+				// path: put the file back rather than lose track of it
+				log.Printf("store: archived %s but could not record it: %v", filepath.Base(g.path), err)
+				os.Rename(dst, g.path)
+			}
+			continue
+		}
+		if s.ArchiveDir() != "" {
+			// the archive could not take the file: keep it, say so, and
+			// try again in the next pass; never delete what was meant
+			// to be kept
+			continue
+		}
 		os.Remove(g.path)
 		// The file is already gone, so a failure here leaves a row naming
 		// a path that is not there, which Source would then hand to a
@@ -528,8 +551,13 @@ func (s *Store) Retain(now time.Time) error {
 			log.Printf("store: removed %s but its row stayed: %v", filepath.Base(g.path), err)
 		}
 	}
+	if archived > 0 {
+		log.Printf("store: moved %d expired segments to the archive", archived)
+	}
 	if len(old) > 0 {
-		log.Printf("store: removed %d expired segments", len(old))
+		if s.ArchiveDir() == "" {
+			log.Printf("store: removed %d expired segments", len(old))
+		}
 		s.loadSegments()
 	}
 	s.wmu.Lock()

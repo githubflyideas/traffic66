@@ -280,6 +280,7 @@ type serveFlags struct {
 	threats                                            multiFlag
 	captures                                           multiFlag
 	retention                                          int
+	archive                                            string
 	mem                                                float64
 	l2                                                 int
 	hold                                               time.Duration
@@ -329,6 +330,7 @@ func serve(args []string, demo bool) {
 	fs.Var(&f.threats, "threat", "threat list as name=path (repeatable); default <data>/threats/*.txt")
 	fs.Var(&f.captures, "capture", "capture locally on this interface (repeatable); see 'traffic66 interfaces'")
 	fs.IntVar(&f.retention, "retention-days", 7, "days of flow detail to keep (rollups keep 180 days)")
+	fs.StringVar(&f.archive, "archive-dir", "", "move flow files past their retention here instead of deleting them; still searchable, never deleted by traffic66 (Enterprise, MSP)")
 	fs.Float64Var(&f.mem, "memory", 0.10, "share of physical memory for the database cache, and the same again as a soft limit for the rest of the program (each at least 256 MB)")
 	fs.IntVar(&f.l2, "l2-overhead", 18, "bytes added per packet to IP-layer counts to match interface counters")
 	fs.DurationVar(&f.hold, "sampling-wait", 5*time.Minute, "how long to hold NetFlow/IPFIX records waiting for the sampling rate")
@@ -493,6 +495,13 @@ func serve(args []string, demo bool) {
 	if err != nil {
 		log.Printf("license: %v", err)
 		lic = nil
+	}
+
+	if dir, ok := archiveDir(f, lic); ok {
+		st.SetArchive(dir)
+		log.Printf("store: flow files past %d days are moved to %s, not deleted; traffic66 never deletes from there", f.retention, dir)
+	} else if f.archive != "" {
+		log.Printf("store: -archive-dir needs an Enterprise or MSP registration; expired flow files are deleted")
 	}
 
 	det := detect.New(st, inv, detect.Config{})
@@ -1338,4 +1347,18 @@ func claimDemoDir(dir string) error {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, demoMarker), []byte("created by traffic66 demo\n"), 0o600)
+}
+
+// archiveDir is the archive directory when one is asked for and the
+// registration allows it (Enterprise, MSP); otherwise the flag is ignored
+// and expired flow files are deleted as before.
+func archiveDir(f serveFlags, lic *license.Checker) (string, bool) {
+	if f.archive == "" || lic == nil {
+		return "", false
+	}
+	st := lic.State()
+	if !st.Registered() || st.Tier == license.TierStandard {
+		return "", false
+	}
+	return f.archive, true
 }
