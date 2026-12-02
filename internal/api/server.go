@@ -172,6 +172,7 @@ func (s *Server) Handler() http.Handler {
 		s.Started = time.Now()
 	}
 	go s.sampleRates()
+	go s.statementLoop()
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/login", s.sameOriginOnly(s.login))
 	mux.Handle("POST /api/logout", s.sameOriginOnly(s.logout))
@@ -257,6 +258,10 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("POST /api/geo/dbip", s.updateDBIP)
 	api("GET /api/billing", s.billing)
 	api("GET /api/billing/export", s.billingExport)
+	api("GET /api/statements", s.paidOnly("statements", s.getStatements))
+	api("GET /api/statements/file", s.paidOnly("statements", s.getStatementFile))
+	api("GET /api/statements/verify", s.paidOnly("statements", s.verifyStatements))
+	adminAPI("POST /api/statements", s.paidOnly("statements", s.postStatement))
 	adminAPI("GET /api/readonly", s.listReadonly)
 	adminAPI("POST /api/readonly", s.createReadonly)
 	adminAPI("POST /api/readonly/update", s.updateReadonly)
@@ -334,6 +339,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},
 	{"GET", "/api/geo"}, {"POST", "/api/geo"}, {"DELETE", "/api/geo"}, {"POST", "/api/geo/dbip"},
 	{"GET", "/api/billing"}, {"GET", "/api/billing/export"},
+	{"GET", "/api/statements"}, {"GET", "/api/statements/file"}, {"GET", "/api/statements/verify"}, {"POST", "/api/statements"},
 	{"GET", "/api/readonly"}, {"POST", "/api/readonly"}, {"POST", "/api/readonly/update"},
 	{"POST", "/api/readonly/password"}, {"DELETE", "/api/readonly"},
 }
@@ -754,6 +760,7 @@ var errMessages = map[string]string{
 	"bad_kind":              "invalid kind",
 	"bad_name":              "invalid name",
 	"bad_range":             "bad range",
+	"month_open":            "the month has not ended yet",
 	"bad_request":           "bad request",
 	"bad_scope":             "invalid scope",
 	"bad_subnet":            "bad subnet",

@@ -96,6 +96,17 @@ type MemberRow struct {
 // product line. Filters on q other than its range and zone are ignored;
 // the set is the filter.
 func (s *Store) Billing(q Query, addrs []netip.Addr) (*Billing, error) {
+	return s.billingAt(q, addrs, 0)
+}
+
+// BillingHourly is Billing with every bucket one hour wide, whatever the
+// span: the figures a month's statement is frozen from, so that the
+// 95th percentile of one statement is comparable with the next.
+func (s *Store) BillingHourly(q Query, addrs []netip.Addr) (*Billing, error) {
+	return s.billingAt(q, addrs, time.Hour)
+}
+
+func (s *Store) billingAt(q Query, addrs []netip.Addr, force time.Duration) (*Billing, error) {
 	if len(addrs) == 0 {
 		return nil, fmt.Errorf("no addresses")
 	}
@@ -114,6 +125,9 @@ func (s *Store) Billing(q Query, addrs []netip.Addr) (*Billing, error) {
 	sort.Strings(names)
 
 	step := StepFor(q.span())
+	if force > 0 {
+		step = force
+	}
 	summary := s.billingSummary(q)
 	if summary && step < time.Hour {
 		// the summaries are kept by the hour: a range they answer

@@ -160,6 +160,12 @@ func (s *Server) billingFor(obj billingObject, q store.Query) (*billingOut, erro
 	if err != nil {
 		return nil, err
 	}
+	return s.billingOutOf(obj, q, b), nil
+}
+
+// billingOutOf adds the headline figures to a billing result: the same
+// ones the page, its CSV and a frozen statement show.
+func (s *Server) billingOutOf(obj billingObject, q store.Query, b *store.Billing) *billingOut {
 	out := &billingOut{Kind: obj.Kind, Name: obj.Name, Billing: b,
 		From: q.From.UnixMilli(), To: q.To.UnixMilli(),
 		Registered: s.pagesOpen(),
@@ -205,7 +211,7 @@ func (s *Server) billingFor(obj billingObject, q store.Query) (*billingOut, erro
 	if len(vals) > 0 {
 		out.P95Bps, out.P95Step = percentile95(vals), b.Step
 	}
-	return out, nil
+	return out
 }
 
 // resolveKindObject resolves the (kind, object) pair a read-only
