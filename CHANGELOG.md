@@ -3,6 +3,12 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.17.0
+
+- Overview: next to the automatic comparison, a **Compare with** control offers the same time last week and the mean of the same time in the previous four weeks (Enterprise, MSP; ranges up to 7 days). The mean skips weeks without data. `GET /api/overview?base=week|avg4`; the answer carries `basis`, and `base_weeks` for the mean.
+- `-archive-dir` (Enterprise, MSP): flow files past `-retention-days` are moved to that directory instead of deleted. Queries still read them. traffic66 never deletes from the archive, and a data purge does not touch it. Without a registration the option is ignored and the log says so.
+- Traffic statistics: **Monthly statements**. Once a month is over, the hourly figures of every product line are frozen into a file of its own with its SHA-256 (`<data>/statements/YYYY-MM/`), written once and never changed. List, download (JSON, CSV), print or save as PDF, and check against the checksums on the page; an administrator can freeze the last month at once. `GET /api/statements`, `/api/statements/file`, `/api/statements/verify`, `POST /api/statements?month=YYYY-MM` (Enterprise, MSP).
+
 ## 2.16.3
 
 - Local web accounts are limited by edition: 3 when unregistered, 10 with Standard, no limit with Enterprise and MSP. Read-only accounts and LDAP / AD sign-ins are not counted. Accounts that already exist keep working; adding one beyond the limit is refused with `user_limit` (403), on the Accounts page and by `traffic66 passwd`. `GET /api/users` carries the `limit` (0 means no limit), and the Accounts page shows how many are in use.

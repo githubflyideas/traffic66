@@ -2124,8 +2124,95 @@ views.billing = async (el) => {
   });
   if (!ro) $('#blObj').onchange = () => { $('#blVip').hidden = $('#blObj').value !== 'vip'; $('#blSubnet').hidden = $('#blObj').value !== 'subnet'; };
   $('#blGo').onclick = load;
+  if (!ro && paid()) {
+    const box = document.createElement('div');
+    box.className = 'panel c12'; box.id = 'stPanel';
+    el.querySelector('.grid').appendChild(box);
+    stmtPanel(box);
+  }
   await load();
 };
+
+// ------------------------------------------------------------ monthly statements
+// A finished month is frozen per product line: hourly figures in a file of
+// its own, with its SHA-256, never rewritten. Here they are listed,
+// downloaded (JSON, CSV), printed (a page the browser prints or saves as
+// PDF) and checked against their checksums.
+function stmtHTML(j, sum) {
+  const tz = (j.tz_seconds < 0 ? '-' : '+') + String(Math.floor(Math.abs(j.tz_seconds) / 3600)).padStart(2, '0') + ':' + String(Math.floor(Math.abs(j.tz_seconds) % 3600 / 60)).padStart(2, '0');
+  const day = d => d.day;
+  const row = (a, b) => `<tr><th>${esc(a)}</th><td>${b}</td></tr>`;
+  return `<!doctype html><html lang="${esc(LANG)}" dir="${document.documentElement.dir || 'ltr'}"><head><meta charset="utf-8"><title>${esc(t('st.doc', {m: j.month, g: j.group}))}</title>
+<style>body{font:14px/1.5 system-ui,"Noto Sans CJK SC","PingFang SC","Hiragino Sans","Malgun Gothic","Microsoft YaHei",sans-serif;color:#111;max-width:820px;margin:24px auto;padding:0 16px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:22px 0 6px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:5px 8px;text-align:start}td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+code{font:12px ui-monospace,monospace;word-break:break-all}.m{color:#555;font-size:12px}@media print{body{margin:0}}</style></head><body>
+<h1>${esc(t('st.doc', {m: j.month, g: j.group}))}</h1>
+<div class="m">${esc(t('st.frozen_at'))}: ${esc(new Date(j.frozen_at).toLocaleString(LANG))} · UTC${tz} · traffic66 ${esc(j.version || '')}</div>
+${j.complete ? '' : `<p><b>${esc(t('st.partial'))}</b></p>`}
+<h2>${esc(t('st.figures'))}</h2><table>
+${row(t('bill.vip'), (j.vips || []).map(v => `<code>${esc(v)}</code>`).join(', '))}
+${row(t('if.in'), esc(fmtBytes(j.in_bytes)))}${row(t('if.out'), esc(fmtBytes(j.out_bytes)))}${row(t('bill.total'), `<b>${esc(fmtBytes(j.bytes))}</b>`)}
+${row(t('bill.p95'), esc(fmtBps(j.p95_bps)) + ' <span class="m">(' + esc(fmtStep(j.p95_step)) + ')</span>')}
+${row(t('st.avg'), esc(fmtBps(j.avg_bps)))}${row(t('st.peak'), esc(fmtBps(j.peak_bps)) + (j.peak_at ? ' <span class="m">' + esc(new Date(j.peak_at).toLocaleString(LANG)) + '</span>' : ''))}</table>
+${(j.days || []).length ? `<h2>${esc(t('bill.daily_title'))}</h2><table><tr><th>${esc(t('st.day'))}</th><th class="n">${esc(t('if.in'))}</th><th class="n">${esc(t('if.out'))}</th><th class="n">${esc(t('bill.total'))}</th></tr>
+${j.days.map(d => `<tr><td>${esc(day(d))}</td><td class="n">${esc(fmtBytes(d.in_bytes))}</td><td class="n">${esc(fmtBytes(d.out_bytes))}</td><td class="n">${esc(fmtBytes(d.bytes))}</td></tr>`).join('')}</table>` : ''}
+${(j.members || []).length > 1 ? `<h2>${esc(t('bill.vip'))}</h2><table>${j.members.map(m => `<tr><td><code>${esc(m.addr)}</code></td><td class="n">${esc(fmtBytes(m.in_bytes))}</td><td class="n">${esc(fmtBytes(m.out_bytes))}</td><td class="n">${esc(fmtBytes(m.bytes))}</td></tr>`).join('')}</table>` : ''}
+<h2>${esc(t('st.hash'))}</h2><code>${esc(sum || '')}</code>
+<p class="m">${esc(t('st.note'))}</p></body></html>`;
+}
+
+async function stmtPanel(box) {
+  const load = async () => {
+    const r = await fetch('/api/statements').catch(() => null);
+    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    return j ? (j.statements || []) : [];
+  };
+  const draw = async (verify) => {
+    const rows = verify || await load();
+    box.innerHTML = `<div class="ph"><h2>${esc(t('st.title'))}</h2><span class="sub">${esc(t('st.sub'))}</span>
+      <span style="margin-inline-start:auto;display:flex;gap:6px">${adm() ? `<button class="btn sm" id="stFreeze">${esc(t('st.freeze'))}</button>` : ''}<button class="btn sm" id="stVerify">${esc(t('st.verify'))}</button></span></div>
+      <div id="stMsg" style="font-size:var(--fs-5);min-height:1.2em;margin:4px 0"></div>
+      ${rows.length ? `<table><tr><th>${esc(t('st.col_month'))}</th><th>${esc(t('bill.product'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
+      ${rows.map((x, i) => `<tr><td>${esc(x.month)}</td><td>${esc(x.group || x.file)} ${x.ok === false ? `<b style="color:var(--crit)">${esc(t('st.bad_one'))}</b>` : x.ok ? '✓' : ''}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td><td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
+        <td class="nw" style="text-align:end"><button class="btn sm" data-stp="${i}">${esc(t('st.print'))}</button> <button class="btn sm" data-sth="${i}">HTML</button> <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}&format=csv">CSV</a> <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}">JSON</a></td></tr>`).join('')}</table>`
+      : `<div class="empty">${esc(t('st.none'))}</div>`}
+      <p class="muted" style="font-size:var(--fs-5)">${esc(t('st.note'))}</p>`;
+    const msg = box.querySelector('#stMsg');
+    const doc = async x => {
+      const r = await fetch(`/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}`);
+      return r.ok ? stmtHTML(await r.json(), x.sha256) : null;
+    };
+    box.querySelectorAll('[data-stp]').forEach(b => b.onclick = async () => {
+      const html = await doc(rows[+b.dataset.stp]); if (!html) return;
+      const w = window.open('', '_blank'); if (!w) { toast(t('st.popup')); return; }
+      w.document.open(); w.document.write(html); w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+    });
+    box.querySelectorAll('[data-sth]').forEach(b => b.onclick = async () => {
+      const x = rows[+b.dataset.sth], html = await doc(x); if (!html) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'})); a.download = x.file.replace(/\.json$/, '') + '-' + x.month + '.html';
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    });
+    const fz = box.querySelector('#stFreeze');
+    if (fz) fz.onclick = async () => {
+      const d = new Date(), last = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+      const m = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`;
+      const r = await fetch('/api/statements?' + new URLSearchParams({month: m, tz: String(-d.getTimezoneOffset())}), {method: 'POST'});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { msg.style.color = 'var(--crit)'; msg.textContent = failText(r, j); return; }
+      await draw();
+      box.querySelector('#stMsg').textContent = (j.frozen || []).length ? t('st.frozen', {n: (j.frozen || []).length}) : t('st.nothing');
+    };
+    box.querySelector('#stVerify').onclick = async () => {
+      const r = await fetch('/api/statements/verify'); const j = await r.json().catch(() => null);
+      if (!r.ok || !j) return;
+      await draw(j.statements || []);
+      const m2 = box.querySelector('#stMsg'); m2.style.color = j.changed ? 'var(--crit)' : '';
+      m2.textContent = j.changed ? t('st.bad', {n: j.changed}) : t('st.ok_all', {n: j.checked});
+    };
+  };
+  await draw();
+}
 
 // ------------------------------------------------------------ read-only accounts
 // One account per business, bound to one VIP or one product line. The
