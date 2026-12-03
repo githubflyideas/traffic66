@@ -3242,7 +3242,7 @@ views.detail = async (el) => {
   </div>`;
   tsChart($('#chDet'), {times: series.times, areas, lines, settledTo: series.settled_to, dataFrom: series.data_from});
   el.querySelectorAll('[data-drole]').forEach(b => b.onclick = () => { state.det = {...det, role: b.dataset.drole}; render(); });
-  if (isIP) peersBox(el.querySelector('#peersBox'), table, fs, role, JSON.stringify([state.r, state.cf, state.ct, det.v, fs]));
+  if (isIP) peersBox(el.querySelector('#peersBox'), table, fs, role, JSON.stringify([state.r, state.cf, state.ct, det.v, fs]), det.v);
   bindFindings(el);
 };
 
@@ -3250,10 +3250,13 @@ views.detail = async (el) => {
 // on a click and not with the page. What was loaded stays while the same
 // range, filters and address are shown, so a refresh does not run it again.
 let peersCache = null;
-function peersBox(box, table, fs, role, key) {
+function peersBox(box, table, fs, role, key, self) {
   if (!box) return;
   const show = rows => {
-    box.innerHTML = table(rows, ['det.peers', 'col.country'], r => [ipCell(r.key), r.extra ? esc(country(r.extra)) : '']);
+    box.innerHTML = table(rows, ['det.peers', 'col.country', 'col.asn'], r => {
+      const [cc, asn, org] = (r.extra || '').split('|');
+      return [ipCell(r.key), cc ? esc(country(cc)) : '', asn && asn !== '0' ? `${esc('AS' + asn)} <span class="muted">${esc(org || '')}</span>` : ''];
+    });
   };
   if (peersCache && peersCache.key === key) { show(peersCache.rows); return; }
   const ask = async () => {
@@ -3261,10 +3264,10 @@ function peersBox(box, table, fs, role, key) {
     try {
       // as the client its peers are the servers it reached, as the server the clients that came;
       // both: the two lists added up by address
-      const dims = role === 'client' ? ['server'] : role === 'server' ? ['client'] : ['server', 'client'];
+      const dims = role === 'client' ? ['peer_srv'] : role === 'server' ? ['peer_cli'] : ['peer_srv', 'peer_cli'];
       const got = await Promise.all(dims.map(d => api('topn', {dim: d, limit: 30}, fs)));
       const m = new Map();
-      got.forEach(g => (g.rows || []).forEach(r => { const o = m.get(r.key); if (o) o.wire += r.wire; else m.set(r.key, {...r}); }));
+      got.forEach(g => (g.rows || []).filter(r => r.key !== self).forEach(r => { const o = m.get(r.key); if (o) o.wire += r.wire; else m.set(r.key, {...r}); }));
       const rows = [...m.values()].sort((a, b) => b.wire - a.wire).slice(0, 15);
       peersCache = {key, rows};
       show(rows);

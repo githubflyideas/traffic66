@@ -361,6 +361,10 @@ type dimDef struct {
 var dims = map[string]dimDef{
 	"client":   {expr: "client", rollup: "host:1", peers: "server", intCol: "bool_or(cli_int)"},
 	"server":   {expr: "server", extra: "any_value(peer_cc)", rollup: "host:2", peers: "client", intCol: "bool_or(srv_int)"},
+	// the same two lists with the remote side's country and network
+	// (country|AS number|name) next to each address, for the peers table
+	"peer_srv": {expr: "server", extra: "concat(any_value(peer_cc), '|', any_value(peer_asn), '|', any_value(peer_org))", peers: "client", intCol: "bool_or(srv_int)"},
+	"peer_cli": {expr: "client", extra: "concat(any_value(peer_cc), '|', any_value(peer_asn), '|', any_value(peer_org))", peers: "server", intCol: "bool_or(cli_int)"},
 	"service":  {expr: "server", expr2: portProtoExpr, extra: "any_value(app)", peers: "client", intCol: "bool_or(srv_int)"},
 	"conv":     {expr: "client", expr2: "server", expr3: portProtoExpr, extra: "any_value(peer_cc)"},
 	"app":      {expr: "app", rollup: "app"},
@@ -569,7 +573,7 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 	// what is used after it, and every text column read costs as much as
 	// the rest of the query
 	cols := "bytes, wire, pkts, flows"
-	for _, c := range []string{"peer_cc", "peer_org", "app", "dir", "cli_int", "srv_int"} {
+	for _, c := range []string{"peer_cc", "peer_asn", "peer_org", "app", "dir", "cli_int", "srv_int"} {
 		if strings.Contains(extra+intc, c) {
 			cols += ", " + c
 		}
