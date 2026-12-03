@@ -12,6 +12,7 @@ bandwidth monitoring, top talkers, DDoS and scan detection and pcap
 analysis, without Elasticsearch, Kafka or a separate database.
 
 - One executable for Windows, Linux and macOS; no database to install, works offline.
+- Your traffic data stays on your own server: no telemetry, nothing is sent to us or to any cloud. traffic66 connects out only where you set it up (your DNS resolver, SNMP to your devices, your syslog or LDAP server) or when you click to update the geo database.
 - sFlow v5, NetFlow v5/v9 and IPFIX on any UDP port, or local capture from an interface.
 - Checks its numbers against interface counters (sFlow or SNMP) and says why they differ.
 - Finds scans, password guessing, lateral movement, unusual uploads, floods and threat list traffic, also through sampling.

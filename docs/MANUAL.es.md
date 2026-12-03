@@ -15,6 +15,7 @@ DDoS y escaneos y análisis de pcap, sin Elasticsearch, Kafka ni una base de
 datos aparte.
 
 - Un solo ejecutable para Windows, Linux y macOS; sin base de datos que instalar, funciona sin conexión.
+- Sus datos de tráfico se quedan en su propio servidor: sin telemetría, nada se envía a nosotros ni a ninguna nube. traffic66 solo se conecta adonde usted lo configure (su resolvedor DNS, SNMP a sus equipos, su servidor syslog o LDAP) o cuando pulsa actualizar la base de datos geográfica.
 - sFlow v5, NetFlow v5/v9 e IPFIX en cualquier puerto UDP, o captura local desde una interfaz.
 - Contrasta sus cifras con los contadores de interfaz (sFlow o SNMP) y explica por qué difieren.
 - Detecta escaneos, adivinación de contraseñas, movimiento lateral, subidas inusuales, inundaciones y tráfico de listas de amenazas, también a través del muestreo.

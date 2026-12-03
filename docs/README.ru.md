@@ -6,6 +6,8 @@
 полосу, куда уходит трафик и сходятся ли цифры с собственными счётчиками
 интерфейсов устройств — в веб-интерфейсе и в терминальном интерфейсе.
 
+Данные о трафике остаются на вашем сервере: никакой телеметрии, ничего никуда не выгружается.
+
 ## Быстрый старт
 
 1. Скачайте архив для своей системы: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

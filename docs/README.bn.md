@@ -6,6 +6,8 @@ sFlow, NetFlow ও IPFIX-এর জন্য flow analytics, একটিমা�
 bandwidth ব্যবহার করছে, ট্রাফিক কোথায় যাচ্ছে, আর সংখ্যাগুলো ডিভাইসের নিজের
 interface counter-এর সাথে মেলে কি না — web UI ও terminal UI-তে।
 
+আপনার ট্রাফিক ডেটা আপনার নিজের সার্ভারেই থাকে: কোনো টেলিমেট্রি নেই, কোথাও কিছু আপলোড হয় না।
+
 ## দ্রুত শুরু
 
 1. আপনার সিস্টেমের আর্কাইভ ডাউনলোড করুন: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

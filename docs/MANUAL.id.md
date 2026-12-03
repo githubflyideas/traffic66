@@ -14,6 +14,7 @@ trafik terbesar (top talkers), deteksi DDoS dan pemindaian, serta analisis
 pcap, tanpa Elasticsearch, Kafka, atau database terpisah.
 
 - Satu file executable untuk Windows, Linux, dan macOS; tanpa database yang perlu dipasang, bisa berjalan offline.
+- Data trafik Anda tetap di server Anda sendiri: tanpa telemetri, tidak ada yang dikirim ke kami atau ke cloud mana pun. traffic66 hanya terhubung ke tempat yang Anda atur (resolver DNS Anda, SNMP ke perangkat Anda, server syslog atau LDAP Anda), atau saat Anda mengeklik pembaruan basis data geo.
 - sFlow v5, NetFlow v5/v9, dan IPFIX di port UDP mana pun, atau capture lokal dari sebuah interface.
 - Mencocokkan angkanya dengan counter interface (sFlow atau SNMP) dan menjelaskan penyebab selisihnya.
 - Menemukan pemindaian, tebakan kata sandi, pergerakan lateral, unggahan tidak biasa, flood, dan trafik daftar ancaman, juga melalui sampling.

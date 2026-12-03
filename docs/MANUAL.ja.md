@@ -7,6 +7,7 @@ sFlow・NetFlow・IPFIX のフロー分析を 1 つのプログラムで行い�
 ntopng、ElastiFlow、pmacct と Grafana の組み合わせ、あるいは PRTG や SolarWinds NTA のフローモジュールに代わる、セルフホスト型の選択肢です。ネットワーク監視（network monitoring）、帯域監視（bandwidth monitoring）、トップトーカー（top talkers）、DDoS・スキャン検知、pcap 分析に使え、Elasticsearch、Kafka、別途のデータベースは不要です。
 
 - Windows・Linux・macOS それぞれ実行ファイル 1 つ。データベースのインストールは不要で、オフラインで動作します。
+- トラフィックデータは自社のサーバーから出ません。テレメトリはなく、開発元やクラウドへは何も送りません。traffic66 が外部に接続するのは、設定した接続先（DNS リゾルバー、SNMP で読む機器、syslog や LDAP サーバー）と、地理データベースの更新をクリックしたときだけです。
 - sFlow v5、NetFlow v5/v9、IPFIX を任意の UDP ポートで受信。インターフェースでのローカルキャプチャにも対応。
 - 自身の数値をインターフェースカウンター（sFlow または SNMP）と照合し、ずれの理由を示します。
 - スキャン、パスワード総当たり、横展開、不審なアップロード、フラッド、脅威リストとの通信を、サンプリング越しでも見つけます。

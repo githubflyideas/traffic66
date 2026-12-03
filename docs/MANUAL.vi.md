@@ -14,6 +14,7 @@ top talkers, phát hiện DDoS và quét mạng, phân tích pcap, mà không c�
 Elasticsearch, Kafka hay một cơ sở dữ liệu riêng.
 
 - Một file thực thi duy nhất cho Windows, Linux và macOS; không phải cài cơ sở dữ liệu, chạy được khi không có Internet.
+- Dữ liệu lưu lượng nằm trên chính máy chủ của bạn: không có telemetry, không gửi gì cho chúng tôi hay bất kỳ dịch vụ đám mây nào. traffic66 chỉ kết nối tới những nơi bạn cấu hình (máy chủ DNS, SNMP tới thiết bị của bạn, máy chủ syslog hoặc LDAP) hoặc khi bạn bấm cập nhật cơ sở dữ liệu địa lý.
 - sFlow v5, NetFlow v5/v9 và IPFIX trên bất kỳ cổng UDP nào, hoặc bắt gói tin trực tiếp trên một giao diện.
 - Đối chiếu số liệu với bộ đếm giao diện (sFlow hoặc SNMP) và giải thích vì sao chúng chênh lệch.
 - Phát hiện quét mạng, dò mật khẩu, di chuyển ngang (lateral movement), tải lên bất thường, tấn công flood và lưu lượng liên quan đến danh sách mối đe dọa, kể cả khi lấy mẫu.

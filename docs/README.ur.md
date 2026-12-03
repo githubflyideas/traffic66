@@ -8,6 +8,8 @@ sFlow، NetFlow اور IPFIX کے لیے flow analytics، ایک ہی پروگر
 کون استعمال کر رہا ہے، ٹریفک کہاں جا رہی ہے، اور کیا اعداد ڈیوائسز کے اپنے
 interface counters سے میل کھاتے ہیں — web UI اور terminal UI میں۔
 
+آپ کا ٹریفک ڈیٹا آپ کے اپنے سرور پر ہی رہتا ہے: کوئی ٹیلی میٹری نہیں، کہیں کچھ اپ لوڈ نہیں ہوتا۔
+
 ## فوری آغاز
 
 1. اپنے سسٹم کا آرکائیو ڈاؤن لوڈ کریں: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

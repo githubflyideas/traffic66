@@ -13,6 +13,7 @@ Bandbreitenüberwachung, Top Talkers, DDoS- und Scan-Erkennung sowie
 pcap-Analyse, ohne Elasticsearch, Kafka oder eine separate Datenbank.
 
 - Eine einzige ausführbare Datei für Windows, Linux und macOS; keine Datenbank zu installieren, funktioniert offline.
+- Ihre Verkehrsdaten bleiben auf Ihrem eigenen Server: keine Telemetrie, nichts geht an uns oder an eine Cloud. traffic66 verbindet sich nur dorthin, wo Sie es einrichten (Ihr DNS-Resolver, SNMP zu Ihren Geräten, Ihr Syslog- oder LDAP-Server), oder wenn Sie die Geo-Datenbank aktualisieren lassen.
 - sFlow v5, NetFlow v5/v9 und IPFIX auf jedem UDP-Port oder lokale Erfassung an einer Schnittstelle.
 - Prüft seine Zahlen gegen die Schnittstellenzähler (sFlow oder SNMP) und erklärt, warum sie abweichen.
 - Erkennt Scans, Passwortraten, Lateral Movement, ungewöhnliche Uploads, Floods und Verkehr mit Adressen aus Bedrohungslisten, auch durch Sampling hindurch.

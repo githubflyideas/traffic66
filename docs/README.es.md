@@ -7,6 +7,8 @@ el ancho de banda, adónde va el tráfico y si las cifras cuadran con los
 contadores de interfaz de los propios equipos, en una interfaz web y en una
 interfaz de terminal.
 
+Sus datos de tráfico se quedan en su propio servidor: sin telemetría, nada se sube a ninguna parte.
+
 ## Inicio rápido
 
 1. Descargue el archivo para su sistema: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

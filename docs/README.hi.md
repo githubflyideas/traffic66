@@ -6,6 +6,8 @@ sFlow, NetFlow और IPFIX के लिए flow analytics, एक ही प�
 कौन इस्तेमाल कर रहा है, ट्रैफ़िक कहाँ जा रहा है, और क्या आँकड़े डिवाइसों के
 अपने interface counters से मेल खाते हैं — web UI में भी और terminal UI में भी।
 
+आपका ट्रैफ़िक डेटा आपके अपने सर्वर पर ही रहता है: कोई टेलीमेट्री नहीं, कहीं कुछ अपलोड नहीं होता।
+
 ## क्विक स्टार्ट
 
 1. अपने सिस्टम का आर्काइव डाउनलोड करें: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
