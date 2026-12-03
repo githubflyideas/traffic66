@@ -712,10 +712,28 @@ function donut(el, parts, field) {
 
 // ------------------------------------------------------------ popover & filters
 const pop = $('#pop'); let ctx = null;
+// An address opens straight on its page at each site (the browser goes
+// there on a click; traffic66 itself contacts none of them). Private and
+// reserved addresses have nothing to look up.
+const IP_SITES = [
+  ['BGP / Hurricane Electric', v => 'https://bgp.he.net/ip/' + v],
+  ['ipinfo', v => 'https://ipinfo.io/' + v],
+  ['AbuseIPDB', v => 'https://www.abuseipdb.com/check/' + v],
+  ['VirusTotal', v => 'https://www.virustotal.com/gui/ip-address/' + v],
+  ['Shodan', v => 'https://www.shodan.io/host/' + v],
+];
+function publicIP(v) {
+  const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  if (m) {
+    const [a, b] = [+m[1], +m[2]];
+    return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b < 128) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b < 32) || (a === 192 && b === 168));
+  }
+  if (!v.includes(':')) return false;
+  const l = v.toLowerCase();
+  return !(l === '::' || l === '::1' || /^f[cd]/.test(l) || /^fe[89ab]/.test(l) || l.startsWith('ff') || l.startsWith('::ffff:'));
+}
+const IP_KEYS = new Set(['ip', 'client', 'server']);
 const LOOKUP = {
-  ip: v => 'https://bgp.he.net/ip/' + encodeURIComponent(v),
-  client: v => 'https://bgp.he.net/ip/' + encodeURIComponent(v),
-  server: v => 'https://bgp.he.net/ip/' + encodeURIComponent(v),
   asn: v => 'https://bgp.he.net/AS' + encodeURIComponent(v.replace(/^AS/i, '')),
   port: v => 'https://www.speedguide.net/port.php?port=' + encodeURIComponent(v.split('/')[0]),
 };
@@ -727,6 +745,7 @@ function openPop(c, rect) {
     <button role="menuitem" data-a="records">${t('pop.records')}<kbd>↵</kbd></button>
     ${DETAIL.has(c.k) ? `<button role="menuitem" data-a="detail">${t('pop.detail')}<kbd>D</kbd></button>` : ''}
     ${NAMEABLE.has(c.k) && paid() ? `<button role="menuitem" data-a="name">${t('pop.name')}<kbd>N</kbd></button>` : ''}
+    ${IP_KEYS.has(c.k) && publicIP(c.v) ? IP_SITES.map((x, i) => `<button role="menuitem" data-a="lk${i}">${esc(x[0])} ↗</button>`).join('') : ''}
     ${LOOKUP[c.k] ? `<button role="menuitem" data-a="lookup">${t('pop.lookup')}</button>` : ''}`;
   pop.style.display = 'block';
   const pr = pop.getBoundingClientRect();
@@ -768,6 +787,7 @@ function act(a) {
   if (a === 'name') { nameForm(); return; }
   pop.style.display = 'none';
   if (a === 'detail') { showDetail(ctx.k, ctx.v); return; }
+  if (/^lk\d$/.test(a)) { window.open(IP_SITES[+a[2]][1](encodeURIComponent(ctx.v)), '_blank', 'noopener'); return; }
   if (a === 'lookup') { window.open(LOOKUP[ctx.k](ctx.v), '_blank', 'noopener'); return; }
   state.f = state.f.filter(x => !(x.f === ctx.k && x.v === ctx.v));
   if (a === 'records') { state.f = state.f.filter(x => x.f !== ctx.k); state.f.push({f: ctx.k, v: ctx.v, neg: false}); state.rl = false; go('records'); return; }
