@@ -1006,5 +1006,12 @@
 "st.avg": "평균",
 "st.peak": "최대",
 "st.day": "일",
-"st.popup": "브라우저가 창을 차단했습니다. 이 페이지의 팝업을 허용하세요."
+"st.popup": "브라우저가 창을 차단했습니다. 이 페이지의 팝업을 허용하세요.",
+"det.role_both": "전체",
+"det.role_cli": "클라이언트로",
+"det.role_srv": "서버로",
+"det.top_peers": "상위 상대",
+"det.load": "불러오기",
+"det.loading": "불러오는 중…",
+"det.retry": "다시 시도"
 }

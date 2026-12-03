@@ -1006,5 +1006,12 @@
 "st.avg": "Durchschnitt",
 "st.peak": "Spitze",
 "st.day": "Tag",
-"st.popup": "Der Browser hat das Fenster blockiert; Pop-ups für diese Seite erlauben."
+"st.popup": "Der Browser hat das Fenster blockiert; Pop-ups für diese Seite erlauben.",
+"det.role_both": "Beides",
+"det.role_cli": "Als Client",
+"det.role_srv": "Als Server",
+"det.top_peers": "Top-Gegenstellen",
+"det.load": "Laden",
+"det.loading": "Lädt …",
+"det.retry": "Erneut versuchen"
 }

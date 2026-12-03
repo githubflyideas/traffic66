@@ -8,6 +8,8 @@ heading is the version number.
 - Overview: next to the automatic comparison, a **Compare with** control offers the same time last week and the mean of the same time in the previous four weeks (Enterprise, MSP; ranges up to 7 days). The mean skips weeks without data. `GET /api/overview?base=week|avg4`; the answer carries `basis`, and `base_weeks` for the mean.
 - `-archive-dir` (Enterprise, MSP): flow files past `-retention-days` are moved to that directory instead of deleted. Queries still read them. traffic66 never deletes from the archive, and a data purge does not touch it. Without a registration the option is ignored and the log says so.
 - Traffic statistics: **Monthly statements**. Once a month is over, the hourly figures of every product line are frozen into a file of its own with its SHA-256 (`<data>/statements/YYYY-MM/`), written once and never changed. List, download (JSON, CSV), print or save as PDF, and check against the checksums on the page; an administrator can freeze the last month at once. `GET /api/statements`, `/api/statements/file`, `/api/statements/verify`, `POST /api/statements?month=YYYY-MM` (Enterprise, MSP).
+- The menu of an address offers five sites (BGP / Hurricane Electric, ipinfo, AbuseIPDB, VirusTotal, Shodan), opening on that address; none for private or reserved addresses. traffic66 itself contacts none of them.
+- Details of an address: look at it as the client, as the server, or both; **Top peers** are loaded on a click, so the page runs no more queries than before.
 
 ## 2.16.3
 

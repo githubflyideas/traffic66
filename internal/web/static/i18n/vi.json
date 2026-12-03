@@ -1006,5 +1006,12 @@
 "st.avg": "Trung bình",
 "st.peak": "Đỉnh",
 "st.day": "Ngày",
-"st.popup": "Trình duyệt đã chặn cửa sổ; hãy cho phép cửa sổ bật lên cho trang này."
+"st.popup": "Trình duyệt đã chặn cửa sổ; hãy cho phép cửa sổ bật lên cho trang này.",
+"det.role_both": "Cả hai",
+"det.role_cli": "Là máy khách",
+"det.role_srv": "Là máy chủ",
+"det.top_peers": "Đối tác hàng đầu",
+"det.load": "Tải",
+"det.loading": "Đang tải…",
+"det.retry": "Thử lại"
 }

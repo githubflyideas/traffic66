@@ -1006,5 +1006,12 @@
 "st.avg": "Media",
 "st.peak": "Pico",
 "st.day": "Día",
-"st.popup": "El navegador bloqueó la ventana; permita las ventanas emergentes en esta página."
+"st.popup": "El navegador bloqueó la ventana; permita las ventanas emergentes en esta página.",
+"det.role_both": "Ambos",
+"det.role_cli": "Como cliente",
+"det.role_srv": "Como servidor",
+"det.top_peers": "Principales interlocutores",
+"det.load": "Cargar",
+"det.loading": "Cargando…",
+"det.retry": "Reintentar"
 }

@@ -3202,8 +3202,10 @@ function namesForm() {
 views.detail = async (el) => {
   const det = state.det;
   if (!det) { go('overview'); return; }
-  const fs = [...state.f.filter(x => !(x.f === det.f && x.v === det.v)), {f: det.f, v: det.v, neg: false}];
   const isIP = det.f === 'ip';
+  // an address can be looked at as the client, as the server, or both
+  const role = isIP && ['client', 'server'].includes(det.role) ? det.role : '';
+  const fs = [...state.f.filter(x => !(x.f === det.f && x.v === det.v)), {f: role || det.f, v: det.v, neg: false}];
   const [d, conv, side1, side2, rec, fd] = await Promise.all([
     api('overview', {}, fs), api('topn', {dim: 'conv', limit: 30}, fs),
     api('topn', {dim: isIP ? 'port' : 'client', limit: 15}, fs), api('topn', {dim: isIP ? 'country' : 'server', limit: 15}, fs),
@@ -3218,6 +3220,7 @@ views.detail = async (el) => {
   const s1 = side1.rows || [], s2 = side2.rows || [], cv = conv.rows || [], rr = rec.rows || [];
   el.innerHTML = `<div class="grid">
     <div class="panel c12"><div class="dhead"><h2>${title}</h2>
+      ${isIP ? `<div class="seg" role="group" style="margin-inline-start:auto">${[['', 'det.role_both'], ['client', 'det.role_cli'], ['server', 'det.role_srv']].map(([k, l]) => `<button data-drole="${k}" aria-pressed="${role === k}">${esc(t(l))}</button>`).join('')}</div>` : ''}
       <button class="v btn" data-k="${isIP ? 'ip' : 'port'}" data-val="${esc(det.v)}" data-label="${esc(isIP ? (names.get(det.v) || det.v) : det.v)}" aria-haspopup="menu">${esc(t('pop.actions'))} ▾</button></div>
       <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-top:10px">
         <div class="kpi"><div class="lab">${t('kpi.total', {r: rangeLabel()})}</div><div class="n">${fmtBytes(tot.wire)}</div><div class="d muted">${d.peak_at ? esc(t('kpi.peak', {v: fmtBps(d.peak_bps), t: fmtTime(d.peak_at, spanMs())})) : '&nbsp;'}</div></div>
@@ -3229,6 +3232,7 @@ views.detail = async (el) => {
     <div class="panel c12"><div class="ph"><h2>${t('ov.bw_title')}</h2><span class="sub">${lines.length ? esc(baseText(d, 'sub')) : ''}</span></div>
       <div class="chart" id="chDet" style="height:220px" aria-label="${esc(t('ov.bw_title'))}"></div>
       <div class="legend">${areas.map((a, i) => `<span><i style="background:${a.color}"></i>${series.names[i] === '__other__' ? esc(a.name) : V('app', series.names[i], a.name)}</span>`).join('')}</div></div>
+    ${isIP ? panel('c12', t('det.top_peers'), '', '<div id="peersBox"></div>') : ''}
     ${panel('c12', t('det.conv'), '', table(cv, ['col.client', 'col.server', 'col.service', 'col.country'], r => [ipCell(r.key), ipCell(r.key2), V('port', r.key3, portLab(r.key3)), esc(country(r.extra))]))}
     ${isIP
       ? panel('c6', t('det.services'), '', table(s1, ['col.port', 'col.app'], r => [V('port', r.key, portLab(r.key)), esc(r.extra)])) + panel('c6', t('ov.country'), '', table(s2, ['col.country'], r => [V('country', r.key, country(r.key))]))
@@ -3237,8 +3241,41 @@ views.detail = async (el) => {
       ${rr.map(r => `<tr><td class="muted nw">${new Intl.DateTimeFormat(LANG, {hour: '2-digit', minute: '2-digit', second: '2-digit'}).format(new Date(r.ts))}</td><td>${ipCell(r.client)}</td><td>${ipCell(r.server)}</td><td class="num">${r.port ? V('port', r.port + '/' + (r.proto === 6 ? 'tcp' : r.proto === 17 ? 'udp' : r.proto), r.port) : '—'}</td><td>${V('app', r.app, r.app)}</td><td>${r.dir === 3 ? `<span class="muted">${t('internal')}</span>` : (r.cc ? V('country', r.cc, country(r.cc)) : '—')}</td><td class="num">${fmtBytes(r.wire)}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${emptyText()}</td></tr>`}</table></div>`)}
   </div>`;
   tsChart($('#chDet'), {times: series.times, areas, lines, settledTo: series.settled_to, dataFrom: series.data_from});
+  el.querySelectorAll('[data-drole]').forEach(b => b.onclick = () => { state.det = {...det, role: b.dataset.drole}; render(); });
+  if (isIP) peersBox(el.querySelector('#peersBox'), table, fs, role, JSON.stringify([state.r, state.cf, state.ct, det.v, fs]));
   bindFindings(el);
 };
+
+// Who an address talks to most: one more scan of the records, so it runs
+// on a click and not with the page. What was loaded stays while the same
+// range, filters and address are shown, so a refresh does not run it again.
+let peersCache = null;
+function peersBox(box, table, fs, role, key) {
+  if (!box) return;
+  const show = rows => {
+    box.innerHTML = table(rows, ['det.peers', 'col.country'], r => [ipCell(r.key), r.extra ? esc(country(r.extra)) : '']);
+  };
+  if (peersCache && peersCache.key === key) { show(peersCache.rows); return; }
+  const ask = async () => {
+    box.innerHTML = `<div class="empty">${esc(t('det.loading'))}</div>`;
+    try {
+      // as the client its peers are the servers it reached, as the server the clients that came;
+      // both: the two lists added up by address
+      const dims = role === 'client' ? ['server'] : role === 'server' ? ['client'] : ['server', 'client'];
+      const got = await Promise.all(dims.map(d => api('topn', {dim: d, limit: 30}, fs)));
+      const m = new Map();
+      got.forEach(g => (g.rows || []).forEach(r => { const o = m.get(r.key); if (o) o.wire += r.wire; else m.set(r.key, {...r}); }));
+      const rows = [...m.values()].sort((a, b) => b.wire - a.wire).slice(0, 15);
+      peersCache = {key, rows};
+      show(rows);
+    } catch (e) {
+      box.innerHTML = `<div class="empty">${esc(errMsg(e))} <button class="btn sm" id="peersGo">${esc(t('det.retry'))}</button></div>`;
+      box.querySelector('#peersGo').onclick = ask;
+    }
+  };
+  box.innerHTML = `<button class="btn" id="peersGo">${esc(t('det.load'))}</button>`;
+  box.querySelector('#peersGo').onclick = ask;
+}
 
 // ------------------------------------------------------------ shell
 // Settings, data cleanup, offline analysis and live flow records have no use

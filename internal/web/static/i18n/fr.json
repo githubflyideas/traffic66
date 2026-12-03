@@ -1006,5 +1006,12 @@
 "st.avg": "Moyenne",
 "st.peak": "Pic",
 "st.day": "Jour",
-"st.popup": "Le navigateur a bloqué la fenêtre ; autorisez les pop-ups pour cette page."
+"st.popup": "Le navigateur a bloqué la fenêtre ; autorisez les pop-ups pour cette page.",
+"det.role_both": "Les deux",
+"det.role_cli": "En client",
+"det.role_srv": "En serveur",
+"det.top_peers": "Principaux correspondants",
+"det.load": "Charger",
+"det.loading": "Chargement…",
+"det.retry": "Réessayer"
 }

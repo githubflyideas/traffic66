@@ -1006,5 +1006,12 @@
 "st.avg": "平均",
 "st.peak": "峰值",
 "st.day": "日期",
-"st.popup": "浏览器拦截了新窗口，请允许本页弹出窗口。"
+"st.popup": "浏览器拦截了新窗口，请允许本页弹出窗口。",
+"det.role_both": "全部",
+"det.role_cli": "作为客户端",
+"det.role_srv": "作为服务端",
+"det.top_peers": "Top 对端",
+"det.load": "加载",
+"det.loading": "加载中…",
+"det.retry": "重试"
 }

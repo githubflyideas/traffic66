@@ -1006,5 +1006,12 @@
 "st.avg": "Rata-rata",
 "st.peak": "Puncak",
 "st.day": "Hari",
-"st.popup": "Peramban memblokir jendela; izinkan pop-up untuk halaman ini."
+"st.popup": "Peramban memblokir jendela; izinkan pop-up untuk halaman ini.",
+"det.role_both": "Keduanya",
+"det.role_cli": "Sebagai klien",
+"det.role_srv": "Sebagai server",
+"det.top_peers": "Lawan bicara teratas",
+"det.load": "Muat",
+"det.loading": "Memuat…",
+"det.retry": "Coba lagi"
 }

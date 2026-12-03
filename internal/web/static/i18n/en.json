@@ -1006,5 +1006,12 @@
 "st.avg": "Average",
 "st.peak": "Peak",
 "st.day": "Day",
-"st.popup": "The browser blocked the window; allow pop-ups for this page."
+"st.popup": "The browser blocked the window; allow pop-ups for this page.",
+"det.role_both": "Both",
+"det.role_cli": "As client",
+"det.role_srv": "As server",
+"det.top_peers": "Top peers",
+"det.load": "Load",
+"det.loading": "Loading…",
+"det.retry": "Retry"
 }
