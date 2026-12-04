@@ -501,6 +501,11 @@ async function renderIfsel() {
   sel.classList.toggle('on', state.ifv !== 'all');
   sel.title = sel.selectedOptions[0]?.title || '';
 }
+// a time shift as ±hh:mm:ss, the same in every language
+function shiftText(ns) {
+  const sec = Math.round(Math.abs(ns) / 1e9), p = n => String(n).padStart(2, '0');
+  return (ns < 0 ? '−' : '+') + p(Math.floor(sec / 3600)) + ':' + p(Math.floor(sec % 3600 / 60)) + ':' + p(sec % 60);
+}
 async function api(path, extra = {}, filters = state.f) {
   if (inSB() && (path === 'ifaces' || path === 'recon')) return {ifaces: []};
   const p = new URLSearchParams(inSB() && SB_DATA.has(path) ? {ds: 'sb', ...sbRange(), ...extra} : extra.range ? extra : state.r === 'custom' ? {from: state.cf, to: state.ct, ...extra} : {range: state.r, ...extra});
@@ -2898,7 +2903,7 @@ views.sources = async (el) => {
       ${admOnly(`<td class="nw" style="text-align:end">${s.blocked
         ? `<span class="tag">${esc(t('blk.on'))}</span>`
         : `<button class="btn sm danger" data-block="${esc(s.exporter)}">${esc(t('blk.block'))}</button>`}</td>`)}</tr>
-      ${s.issues?.length ? `<tr><td colspan="${adm() ? 8 : 7}" style="padding-top:0">${s.issues.map(c => `<div class="issue">${esc(issueText(c, s))}</div>`).join('')}${['assumed1', 'waiting'].includes(s.sampling_state) && s.template_info?.length ? `<div class="issue muted" style="font-family:var(--mono);font-size:var(--fs-3)">${esc(t('src.templates'))} ${s.template_info.map(esc).join(' · ')}</div>` : ''}</td></tr>` : ''}`;
+      ${s.issues?.length ? `<tr><td colspan="${adm() ? 8 : 7}" style="padding-top:0">${s.issues.map(c => `<div class="issue">${esc(issueText(c, s))}</div>`).join('')}${s.clock_fix_ns ? `<div class="issue muted">${esc(t('src.clock_fixed', {c: shiftText(s.clock_fix_ns)}))}</div>` : ''}${['assumed1', 'waiting'].includes(s.sampling_state) && s.template_info?.length ? `<div class="issue muted" style="font-family:var(--mono);font-size:var(--fs-3)">${esc(t('src.templates'))} ${s.template_info.map(esc).join(' · ')}</div>` : ''}</td></tr>` : ''}`;
   }).join('');
   const lis = (d.listeners || []).map(l => `<span class="tag">UDP ${esc(l.addr)} · ${esc(l.proto)} · ${nf(l.packets)}</span>`).join(' ');
   const caps = (d.captures || []).map(c => `<span class="tag">${esc(c.iface)} · ${esc(c.method)} · ${nf(c.packets)}${c.error ? ' · ' + esc(c.error) : ''}</span>`).join(' ');

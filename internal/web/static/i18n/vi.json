@@ -1018,5 +1018,6 @@
 "range.prev_day": "Ngày trước",
 "range.next_day": "Ngày sau",
 "partial.title": "Chỉ một phần của khoảng thời gian.",
-"partial.body": "Kết quả này đọc từ bản ghi luồng, được giữ từ {d}; phần trước đó của khoảng không được tính. Bộ lọc theo địa chỉ hoặc cổng không thể dùng bản tóm tắt theo giờ."
+"partial.body": "Kết quả này đọc từ bản ghi luồng, được giữ từ {d}; phần trước đó của khoảng không được tính. Bộ lọc theo địa chỉ hoặc cổng không thể dùng bản tóm tắt theo giờ.",
+"src.clock_fixed": "Thời gian bản ghi của thiết bị này được dịch {c}."
 }

@@ -1018,5 +1018,6 @@
 "range.prev_day": "Hari sebelumnya",
 "range.next_day": "Hari berikutnya",
 "partial.title": "Hanya sebagian rentang.",
-"partial.body": "Hasil ini dibaca dari catatan aliran yang disimpan sejak {d}; bagian rentang sebelumnya tidak termasuk. Filter berdasarkan alamat atau port tidak dapat memakai ringkasan per jam."
+"partial.body": "Hasil ini dibaca dari catatan aliran yang disimpan sejak {d}; bagian rentang sebelumnya tidak termasuk. Filter berdasarkan alamat atau port tidak dapat memakai ringkasan per jam.",
+"src.clock_fixed": "Waktu catatan dari perangkat ini digeser sebesar {c}."
 }

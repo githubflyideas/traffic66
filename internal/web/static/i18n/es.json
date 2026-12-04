@@ -1018,5 +1018,6 @@
 "range.prev_day": "Día anterior",
 "range.next_day": "Día siguiente",
 "partial.title": "Solo una parte del rango.",
-"partial.body": "Este resultado se lee de los registros de flujo, que se conservan desde {d}; la parte anterior del rango no se incluye. Los filtros por dirección o puerto no pueden usar los resúmenes por hora."
+"partial.body": "Este resultado se lee de los registros de flujo, que se conservan desde {d}; la parte anterior del rango no se incluye. Los filtros por dirección o puerto no pueden usar los resúmenes por hora.",
+"src.clock_fixed": "Las horas de los registros de este dispositivo se corrigen en {c}."
 }

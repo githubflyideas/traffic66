@@ -1018,5 +1018,6 @@
 "range.prev_day": "Jour précédent",
 "range.next_day": "Jour suivant",
 "partial.title": "Une partie seulement de la période.",
-"partial.body": "Ce résultat vient des enregistrements de flux, conservés à partir du {d} ; la partie antérieure de la période n'est pas comptée. Les filtres par adresse ou port ne peuvent pas utiliser les résumés horaires."
+"partial.body": "Ce résultat vient des enregistrements de flux, conservés à partir du {d} ; la partie antérieure de la période n'est pas comptée. Les filtres par adresse ou port ne peuvent pas utiliser les résumés horaires.",
+"src.clock_fixed": "Les heures des enregistrements de cet équipement sont décalées de {c}."
 }
