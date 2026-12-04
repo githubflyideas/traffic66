@@ -62,6 +62,6 @@ A failing gate stops a release: the CI jobs `test`, `race`, `staticcheck`,
 
 ## Open items
 
-- Split the five largest product files.
+- Splitting the five largest product files is deferred by decision.
 - Add an end-to-end test that a limit's figures equal the billing page.
 - Raise the lowest package coverage (capture, store).
