@@ -159,6 +159,11 @@ type Detector struct {
 	// detection pass.
 	OnFinding func(store.Finding)
 
+	// Paid, when set, says whether the volume rules (watch lines of the
+	// inventory) may run; they belong to the registered editions. Unset,
+	// they run.
+	Paid func() bool
+
 	// Geo is the country/region policy: traffic with the countries and
 	// regions it names is a finding.
 	Geo GeoPolicy
@@ -259,6 +264,11 @@ func (d *Detector) Run(end time.Time) (int, error) {
 			all = append(all, fs...)
 		}
 	}
+	vf, vstate, err := d.volume(end)
+	if err != nil {
+		return 0, d.fail(err)
+	}
+	all = append(all, vf...)
 	created := 0
 	for _, f := range all {
 		id, c, err := d.St.SaveFinding(f, d.Cfg.Gap)
@@ -277,6 +287,7 @@ func (d *Detector) Run(end time.Time) (int, error) {
 			d.OnFinding(f)
 		}
 	}
+	d.recoverVolume(end, vstate)
 	if err := w.learn(); err != nil {
 		return created, d.fail(err)
 	}

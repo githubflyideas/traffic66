@@ -464,6 +464,8 @@ siempre. El movimiento lateral y las subidas necesitan un día de historial.
 A través de un muestreo 1:4096 el ataque de la demo se detecta por completo;
 los escaneos muy pequeños pueden ocultarse tras el muestreo.
 
+**Límites de tráfico (Enterprise, MSP).** Añada líneas `watch` al inventario para que se le avise cuando una línea de producto o una dirección salga de sus límites: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. El nombre es una línea de producto o una dirección; `max` y `min` son bits por segundo (con k, M o G); `surge` y `drop` son porcentajes por encima o por debajo del mismo momento de hace una semana; `dir` es `in`, `out` o `total` (por defecto); `for` es cuántos minutos debe mantenerse el límite, de 5 a 60 (10 por defecto). Cada límite roto es un hallazgo (alto para un mínimo o una caída, medio para un máximo o un pico), enviado al colector como los demás, y al recuperarse sigue un hallazgo «de nuevo dentro de los límites». No se dice nada mientras no llegue ningún flujo, y un pico o una caída necesitan una semana de historial y una referencia de al menos 100 kbit/s.
+
 ![Hallazgos: cada paso de un ataque, encontrado a través de un muestreo sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>

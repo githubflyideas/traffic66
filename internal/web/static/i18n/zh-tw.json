@@ -1019,5 +1019,18 @@
 "range.next_day": "後一天",
 "partial.title": "只涵蓋了範圍的一部分。",
 "partial.body": "這個結果讀自流記錄，而流記錄只保留自 {d} 起；範圍中更早的部分未計入。依位址或連接埠過濾時無法使用小時彙總。",
-"src.clock_fixed": "該裝置的記錄時間已整體校正 {c}。"
+"src.clock_fixed": "該裝置的記錄時間已整體校正 {c}。",
+"fd.kind.volume": "流量限值",
+"fd.kind.volume_ok": "已回到限值內",
+"fd.k.volume_max": "{who} 的流量持續高於 {limit}（峰值 {peak}）",
+"fd.k.volume_min": "{who} 的流量持續低於 {limit}（最低 {low}）",
+"fd.k.volume_surge": "{who} 的流量比上週同一時刻高出 {pct}%",
+"fd.k.volume_drop": "{who} 的流量比上週同一時刻低了 {pct}%",
+"fd.k.volume_ok": "{who} 的流量已回到限值內",
+"fd.e.vol_for": "持續 {n} 分鐘",
+"fd.e.vol_base": "上週同一時刻：{n}",
+"fd.e.vol_vips": "{n} 個位址",
+"fd.e.vol_since": "自 {t} 起超出限值",
+"fd.e.vol_in": "（入向）",
+"fd.e.vol_out": "（出向）"
 }

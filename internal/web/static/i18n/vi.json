@@ -1019,5 +1019,18 @@
 "range.next_day": "Ngày sau",
 "partial.title": "Chỉ một phần của khoảng thời gian.",
 "partial.body": "Kết quả này đọc từ bản ghi luồng, được giữ từ {d}; phần trước đó của khoảng không được tính. Bộ lọc theo địa chỉ hoặc cổng không thể dùng bản tóm tắt theo giờ.",
-"src.clock_fixed": "Thời gian bản ghi của thiết bị này được dịch {c}."
+"src.clock_fixed": "Thời gian bản ghi của thiết bị này được dịch {c}.",
+"fd.kind.volume": "Giới hạn lưu lượng",
+"fd.kind.volume_ok": "Đã trở lại trong giới hạn",
+"fd.k.volume_max": "Lưu lượng của {who} vẫn trên {limit} (đỉnh {peak})",
+"fd.k.volume_min": "Lưu lượng của {who} vẫn dưới {limit} (xuống {low})",
+"fd.k.volume_surge": "Lưu lượng của {who} cao hơn {pct}% so với cùng thời điểm tuần trước",
+"fd.k.volume_drop": "Lưu lượng của {who} thấp hơn {pct}% so với cùng thời điểm tuần trước",
+"fd.k.volume_ok": "Lưu lượng của {who} đã trở lại trong giới hạn",
+"fd.e.vol_for": "trong {n} phút",
+"fd.e.vol_base": "cùng thời điểm tuần trước: {n}",
+"fd.e.vol_vips": "{n} địa chỉ",
+"fd.e.vol_since": "ngoài giới hạn từ {t}",
+"fd.e.vol_in": "(vào)",
+"fd.e.vol_out": "(ra)"
 }

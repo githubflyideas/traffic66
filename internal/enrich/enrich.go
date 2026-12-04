@@ -84,6 +84,7 @@ type Inventory struct {
 	unsampled map[netip.Addr]bool
 	snmp      []SNMPTarget
 	products  []Product // in the order their lines are written
+	watches   []Watch   // in the order their lines are written
 	// autoIfs are interface names learned from the devices (SNMP ifName);
 	// names written in the inventory always win.
 	autoIfs map[string]Iface
@@ -107,6 +108,124 @@ type SNMPTarget struct {
 type Product struct {
 	Name string
 	VIPs []netip.Addr
+}
+
+// Watch is a "watch" inventory line: limits on the traffic of one product
+// line or one address, checked by the detector (see detect/volume.go).
+//
+//	watch <product or address> [dir=in|out|total] [max=<rate>] [min=<rate>]
+//	      [surge=<pct>%] [drop=<pct>%] [for=<minutes>m]
+//
+// Rates are bits per second with a k, M or G suffix (decimal). surge and
+// drop are measured against the same time one week earlier: at least that
+// many percent above, or below. A limit counts when it has held for the
+// whole of "for" (default 10 minutes, 5 to 60).
+type Watch struct {
+	Target  string       // the product's name, or the address as written
+	Product string       // the product's name; empty for a single address
+	Addrs   []netip.Addr // the product's VIPs, or the one address
+	Dir     string       // "total" (default), "in" or "out"
+	Max     float64      // bits per second; 0: not set
+	Min     float64      // bits per second; 0: not set
+	Surge   float64      // fraction above the baseline (1.5 = 150%); 0: not set
+	Drop    float64      // fraction below the baseline (0.5 = 50%); 0: not set
+	For     time.Duration
+	line    int // its line in the inventory text, for messages
+}
+
+// WatchMaxAddrs bounds the addresses one watch covers: the billing
+// query it is answered with takes no more.
+const WatchMaxAddrs = 256
+
+func parseRate(v string) (float64, error) {
+	m := 1.0
+	switch {
+	case strings.HasSuffix(v, "k"), strings.HasSuffix(v, "K"):
+		m, v = 1e3, v[:len(v)-1]
+	case strings.HasSuffix(v, "M"):
+		m, v = 1e6, v[:len(v)-1]
+	case strings.HasSuffix(v, "G"):
+		m, v = 1e9, v[:len(v)-1]
+	}
+	x, err := strconv.ParseFloat(v, 64)
+	if err != nil || math.IsNaN(x) || math.IsInf(x, 0) || x <= 0 || x*m > 1e13 {
+		return 0, fmt.Errorf("bad rate")
+	}
+	return x * m, nil
+}
+
+func parsePct(v string) (float64, error) {
+	x, err := strconv.ParseFloat(strings.TrimSuffix(v, "%"), 64)
+	if err != nil || math.IsNaN(x) || x <= 0 || x > 100000 {
+		return 0, fmt.Errorf("bad percentage")
+	}
+	return x / 100, nil
+}
+
+// parseWatch reads the fields of a watch line after the keyword. The
+// target is the words before the first key=value field, so a product
+// name with spaces is written as it is read; it is resolved against the
+// product lines by the caller.
+func parseWatch(f []string) (Watch, error) {
+	w := Watch{Dir: "total", For: 10 * time.Minute}
+	i := 0
+	for i < len(f) && !strings.Contains(f[i], "=") {
+		i++
+	}
+	w.Target = strings.Join(f[:i], " ")
+	if w.Target == "" {
+		return w, fmt.Errorf("watch needs a product name or an address")
+	}
+	seen := map[string]bool{}
+	for _, kv := range f[i:] {
+		k, v, ok := strings.Cut(kv, "=")
+		k = strings.ToLower(k)
+		if !ok || v == "" {
+			return w, fmt.Errorf("bad field %q (key=value)", kv)
+		}
+		if seen[k] {
+			return w, fmt.Errorf("%s is written twice", k)
+		}
+		seen[k] = true
+		var err error
+		switch k {
+		case "dir":
+			if v != "in" && v != "out" && v != "total" {
+				return w, fmt.Errorf("dir is in, out or total")
+			}
+			w.Dir = v
+		case "max":
+			w.Max, err = parseRate(v)
+		case "min":
+			w.Min, err = parseRate(v)
+		case "surge":
+			w.Surge, err = parsePct(v)
+		case "drop":
+			w.Drop, err = parsePct(v)
+			if err == nil && w.Drop >= 1 {
+				err = fmt.Errorf("drop is below 100%%")
+			}
+		case "for":
+			var n int
+			n, err = strconv.Atoi(strings.TrimSuffix(v, "m"))
+			if err == nil && (n < 5 || n > 60) {
+				err = fmt.Errorf("for is 5 to 60 minutes")
+			}
+			w.For = time.Duration(n) * time.Minute
+		default:
+			return w, fmt.Errorf("unknown field %s", k)
+		}
+		if err != nil {
+			return w, fmt.Errorf("%s=%s: %v", k, v, err)
+		}
+	}
+	if w.Max == 0 && w.Min == 0 && w.Surge == 0 && w.Drop == 0 {
+		return w, fmt.Errorf("watch needs at least one of max, min, surge, drop")
+	}
+	if w.Max > 0 && w.Min > 0 && w.Min >= w.Max {
+		return w, fmt.Errorf("min is not below max")
+	}
+	return w, nil
 }
 
 func NewInventory() *Inventory {
@@ -151,6 +270,8 @@ func (inv *Inventory) Parse(text string) error {
 	uns := map[netip.Addr]bool{}
 	var snmps []SNMPTarget
 	var prods []Product
+	var watches []Watch
+	watchLine := map[string]int{}      // target -> its line, for the message when it is written twice
 	prodVIP := map[netip.Addr]string{} // VIP -> the product that claimed it
 	for n, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
@@ -345,8 +466,39 @@ func (inv *Inventory) Parse(text string) error {
 				return bad("product " + name + " lists no VIP")
 			}
 			prods = append(prods, Product{Name: name, VIPs: vips})
+		case "watch":
+			w, err := parseWatch(f[1:])
+			if err != nil {
+				return bad(err.Error())
+			}
+			if first, dup := watchLine[w.Target+"/"+w.Dir]; dup {
+				return bad(fmt.Sprintf("%s (%s) is already watched on line %d", w.Target, w.Dir, first))
+			}
+			watchLine[w.Target+"/"+w.Dir] = n + 1
+			// the product lines are all read before a watch is resolved
+			// (below), so the order of the lines does not matter
+			w.line = n + 1
+			watches = append(watches, w)
 		default:
 			return bad("unknown keyword " + f[0])
+		}
+	}
+	for i := range watches {
+		w := &watches[i]
+		for _, p := range prods {
+			if p.Name == w.Target {
+				w.Product, w.Addrs = p.Name, p.VIPs
+			}
+		}
+		if w.Product == "" {
+			a, err := netip.ParseAddr(w.Target)
+			if err != nil {
+				return fmt.Errorf("line %d: %s is neither a product line nor an address", w.line, w.Target)
+			}
+			w.Addrs = []netip.Addr{a.Unmap()}
+		}
+		if len(w.Addrs) > WatchMaxAddrs {
+			return fmt.Errorf("line %d: %s has more than %d addresses", w.line, w.Target, WatchMaxAddrs)
 		}
 	}
 	sort.SliceStable(nets, func(i, j int) bool { return nets[i].Prefix.Bits() > nets[j].Prefix.Bits() })
@@ -354,8 +506,22 @@ func (inv *Inventory) Parse(text string) error {
 	inv.places = places
 	inv.networks, inv.devices, inv.ifaces, inv.hosts, inv.unsampled, inv.snmp, inv.text = nets, devs, ifs, hosts, uns, snmps, text
 	inv.products = prods
+	inv.watches = watches
 	inv.mu.Unlock()
 	return nil
+}
+
+// Watches returns the watch lines, in the order they are written, each
+// with a copy of its address list.
+func (inv *Inventory) Watches() []Watch {
+	inv.mu.RLock()
+	defer inv.mu.RUnlock()
+	out := make([]Watch, len(inv.watches))
+	for i, w := range inv.watches {
+		w.Addrs = append([]netip.Addr(nil), w.Addrs...)
+		out[i] = w
+	}
+	return out
 }
 
 // Save validates, applies and writes the inventory text.

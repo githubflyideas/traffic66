@@ -1019,5 +1019,18 @@
 "range.next_day": "Día siguiente",
 "partial.title": "Solo una parte del rango.",
 "partial.body": "Este resultado se lee de los registros de flujo, que se conservan desde {d}; la parte anterior del rango no se incluye. Los filtros por dirección o puerto no pueden usar los resúmenes por hora.",
-"src.clock_fixed": "Las horas de los registros de este dispositivo se corrigen en {c}."
+"src.clock_fixed": "Las horas de los registros de este dispositivo se corrigen en {c}.",
+"fd.kind.volume": "Límite de tráfico",
+"fd.kind.volume_ok": "De nuevo dentro de los límites",
+"fd.k.volume_max": "El tráfico de {who} se mantuvo por encima de {limit} (pico {peak})",
+"fd.k.volume_min": "El tráfico de {who} se mantuvo por debajo de {limit} (hasta {low})",
+"fd.k.volume_surge": "El tráfico de {who} está un {pct} % por encima del mismo momento de la semana pasada",
+"fd.k.volume_drop": "El tráfico de {who} está un {pct} % por debajo del mismo momento de la semana pasada",
+"fd.k.volume_ok": "El tráfico de {who} está de nuevo dentro de sus límites",
+"fd.e.vol_for": "durante {n} min",
+"fd.e.vol_base": "mismo momento la semana pasada: {n}",
+"fd.e.vol_vips": "{n} direcciones",
+"fd.e.vol_since": "fuera de los límites desde {t}",
+"fd.e.vol_in": "(entrante)",
+"fd.e.vol_out": "(saliente)"
 }

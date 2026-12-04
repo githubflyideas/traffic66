@@ -505,6 +505,9 @@ func serve(args []string, demo bool) {
 	}
 
 	det := detect.New(st, inv, detect.Config{})
+	// the volume rules (watch lines) belong to the registered pages, as
+	// the findings they make do
+	det.Paid = func() bool { return demo || (lic != nil && lic.State().Allowed(license.FeatPages)) }
 	if err := api.LoadGeoPolicy(f.data, det); err != nil {
 		log.Printf("country/region policy: %v", err)
 	}

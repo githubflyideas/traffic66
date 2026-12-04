@@ -1019,5 +1019,18 @@
 "range.next_day": "次の日",
 "partial.title": "範囲の一部のみです。",
 "partial.body": "この結果はフロー記録から読み取っており、記録は {d} 以降のみ保持されています。それより前の部分は含まれません。アドレスやポートでの絞り込みでは時間別の集計を使えません。",
-"src.clock_fixed": "この機器の記録時刻は {c} 補正されています。"
+"src.clock_fixed": "この機器の記録時刻は {c} 補正されています。",
+"fd.kind.volume": "トラフィックの上限・下限",
+"fd.kind.volume_ok": "範囲内に戻りました",
+"fd.k.volume_max": "{who} のトラフィックが {limit} を超え続けました（ピーク {peak}）",
+"fd.k.volume_min": "{who} のトラフィックが {limit} を下回り続けました（最低 {low}）",
+"fd.k.volume_surge": "{who} のトラフィックが先週の同じ時刻より {pct}% 増えています",
+"fd.k.volume_drop": "{who} のトラフィックが先週の同じ時刻より {pct}% 減っています",
+"fd.k.volume_ok": "{who} のトラフィックは範囲内に戻りました",
+"fd.e.vol_for": "{n} 分間継続",
+"fd.e.vol_base": "先週の同じ時刻：{n}",
+"fd.e.vol_vips": "{n} 件のアドレス",
+"fd.e.vol_since": "{t} から範囲外",
+"fd.e.vol_in": "（受信）",
+"fd.e.vol_out": "（送信）"
 }

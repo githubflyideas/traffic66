@@ -1019,5 +1019,18 @@
 "range.next_day": "Nächster Tag",
 "partial.title": "Nur ein Teil des Zeitraums.",
 "partial.body": "Diese Antwort stammt aus den Flow-Datensätzen, die ab {d} vorliegen; der frühere Teil des Zeitraums fehlt. Filter nach Adresse oder Port können die Stundenzusammenfassungen nicht nutzen.",
-"src.clock_fixed": "Die Zeiten der Datensätze dieses Geräts werden um {c} verschoben."
+"src.clock_fixed": "Die Zeiten der Datensätze dieses Geräts werden um {c} verschoben.",
+"fd.kind.volume": "Verkehrsgrenze",
+"fd.kind.volume_ok": "Wieder innerhalb der Grenzen",
+"fd.k.volume_max": "Der Verkehr von {who} blieb über {limit} (Spitze {peak})",
+"fd.k.volume_min": "Der Verkehr von {who} blieb unter {limit} (bis {low})",
+"fd.k.volume_surge": "Der Verkehr von {who} liegt {pct} % über dem gleichen Zeitpunkt der Vorwoche",
+"fd.k.volume_drop": "Der Verkehr von {who} liegt {pct} % unter dem gleichen Zeitpunkt der Vorwoche",
+"fd.k.volume_ok": "Der Verkehr von {who} liegt wieder innerhalb der Grenzen",
+"fd.e.vol_for": "{n} Min. lang",
+"fd.e.vol_base": "gleiche Zeit der Vorwoche: {n}",
+"fd.e.vol_vips": "{n} Adressen",
+"fd.e.vol_since": "außerhalb der Grenzen seit {t}",
+"fd.e.vol_in": "(eingehend)",
+"fd.e.vol_out": "(ausgehend)"
 }

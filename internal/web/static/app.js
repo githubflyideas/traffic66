@@ -1194,6 +1194,13 @@ function findingText(f) {
     case 'fastscan': return tHtml('fd.k.fastscan', {src, n: nf(e.targets), p: nf(e.ports)});
     case 'beacon': return tHtml('fd.k.beacon', {src, dst, s: nf(Math.round(e.period_s || 0)), n: nf(e.checkins)});
     case 'chain': return tHtml('fd.k.chain', {b: ipCell(e.via), n: nf(e.onward), port});
+    case 'volume': {
+      // a product line is named; one address is a button like any other
+      const who = e.product ? esc(e.product) : ipCell(f.src), dir = e.dir === 'in' || e.dir === 'out' ? ` ${esc(t('fd.e.vol_' + e.dir))}` : '';
+      return tHtml('fd.k.volume_' + f.port, {who: who + dir, limit: esc(fmtBps(e.limit || 0)), peak: esc(fmtBps(e.peak || 0)),
+        low: esc(fmtBps(Math.max(0, (e.limit || 0) - (e.short || 0)))), pct: esc(nf(Math.round(f.port === 'surge' ? e.rise : e.fall)))});
+    }
+    case 'volume_ok': return tHtml('fd.k.volume_ok', {who: e.product ? esc(e.product) : ipCell(f.src)});
     case 'llm': return tHtml('fd.k.llm', {src, org: esc(e.org || ''), bytes: esc(fmtBytes(e.bytes))});
   }
   return esc(f.kind);
@@ -1223,14 +1230,20 @@ function findingEvidence(f) {
       parts.push(esc(t('fd.e.hops', {a: e.in_port, b: e.out_port})));
       break;
     case 'llm': parts.push(esc(t('fd.e.up', {n: fmtBytes(e.bytes)})), esc(t('fd.e.minutes', {n: nf(e.minutes)}))); break;
+    case 'volume':
+      parts.push(esc(t('fd.e.vol_for', {n: nf(e.for)})));
+      if (e.base) parts.push(esc(t('fd.e.vol_base', {n: fmtBps(e.base)})));
+      if (e.vips_n > 1) parts.push(esc(t('fd.e.vol_vips', {n: nf(e.vips_n)})));
+      return parts.join(' · ');
+    case 'volume_ok': return esc(t('fd.e.vol_since', {t: new Intl.DateTimeFormat(LANG, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(e.since))}));
   }
   parts.push(esc(e.sampling > 1 ? t('fd.e.sampling', {n: nf(e.sampling)}) : t('fd.e.unsampled')));
   return parts.join(' · ');
 }
 function findingRows(list, actions, here) {
   return list.map(f => {
-    const open = f.status === 'open', who = f.src || f.dst;
-    const acts = !actions ? '' : `<td class="acts">${who !== here ? `<button class="btn" data-fd-view="${esc(who)}">${t('fd.view')}</button>` : ''}${open
+    const open = f.status === 'open', who = (f.kind === 'volume' || f.kind === 'volume_ok') ? (f.ev?.product ? '' : f.src) : f.src || f.dst;
+    const acts = !actions ? '' : `<td class="acts">${who && who !== here ? `<button class="btn" data-fd-view="${esc(who)}">${t('fd.view')}</button>` : ''}${open
       ? `<button class="btn" data-fd-set="done" data-id="${f.id}">${t('fd.done')}</button><button class="btn" data-fd-set="false" data-id="${f.id}" title="${esc(t('fd.false_tip'))}">${t('fd.false')}</button>`
       : `<button class="btn" data-fd-set="open" data-id="${f.id}">${t('fd.reopen')}</button>`}</td>`;
     return `<tr class="${open ? '' : 'closed'}"><td><span class="sev s${f.sev}">${t('sev.' + SEV[f.sev])}</span></td>

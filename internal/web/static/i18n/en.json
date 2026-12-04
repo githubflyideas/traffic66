@@ -1019,5 +1019,18 @@
 "range.next_day": "Next day",
 "partial.title": "Only part of this range.",
 "partial.body": "This answer is read from flow records, which are kept from {d} on; the part of the range before that is not included. Filters by address or port cannot use the hourly summaries.",
-"src.clock_fixed": "Record times from this device are shifted by {c}."
+"src.clock_fixed": "Record times from this device are shifted by {c}.",
+"fd.kind.volume": "Traffic limit",
+"fd.kind.volume_ok": "Back within limits",
+"fd.k.volume_max": "Traffic of {who} stayed above {limit} (peak {peak})",
+"fd.k.volume_min": "Traffic of {who} stayed below {limit} (down to {low})",
+"fd.k.volume_surge": "Traffic of {who} is {pct}% above the same time last week",
+"fd.k.volume_drop": "Traffic of {who} is {pct}% below the same time last week",
+"fd.k.volume_ok": "Traffic of {who} is back within its limits",
+"fd.e.vol_for": "held for {n} min",
+"fd.e.vol_base": "same time last week: {n}",
+"fd.e.vol_vips": "{n} addresses",
+"fd.e.vol_since": "out of limits since {t}",
+"fd.e.vol_in": "(inbound)",
+"fd.e.vol_out": "(outbound)"
 }

@@ -461,6 +461,8 @@ Pergerakan lateral dan unggahan butuh riwayat satu hari. Melalui sampling
 1:4096, serangan dalam demo ditemukan seluruhnya; pemindaian yang sangat
 kecil bisa tersembunyi di balik sampling.
 
+**Batas lalu lintas (Enterprise, MSP).** Tambahkan baris `watch` ke inventaris agar diberi tahu saat lini produk atau satu alamat keluar dari batasnya: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Namanya adalah lini produk atau alamat; `max` dan `min` dalam bit per detik (dengan k, M, atau G); `surge` dan `drop` adalah persentase di atas atau di bawah waktu yang sama seminggu lalu; `dir` adalah `in`, `out`, atau `total` (bawaan); `for` adalah berapa menit batas harus bertahan, 5 sampai 60 (bawaan 10). Setiap batas yang dilanggar menjadi satu temuan (tinggi untuk batas bawah dan penurunan, sedang untuk batas atas dan lonjakan), dikirim ke kolektor seperti yang lain, dan temuan «kembali dalam batas» menyusul saat pulih. Tidak ada yang dilaporkan selama tidak ada flow yang masuk sama sekali, dan lonjakan atau penurunan memerlukan riwayat seminggu serta acuan minimal 100 kbit/s.
+
 ![Temuan: setiap langkah serangan, ditemukan melalui sampling sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>

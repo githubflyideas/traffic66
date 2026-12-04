@@ -467,6 +467,8 @@ aus. Lateral Movement und Uploads benötigen einen Tag Verlauf. Durch ein
 Sampling von 1:4096 wird der Angriff der Demo vollständig erkannt; sehr
 kleine Scans können sich hinter dem Sampling verbergen.
 
+**Verkehrsgrenzen (Enterprise, MSP).** Mit `watch`-Zeilen im Inventar erfahren Sie, wenn eine Produktlinie oder eine einzelne Adresse ihre Grenzen verlässt: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Der Name ist eine Produktlinie oder eine Adresse; `max` und `min` sind Bit pro Sekunde (mit k, M oder G), `surge` und `drop` Prozent über oder unter der gleichen Zeit der Vorwoche, `dir` ist `in`, `out` oder `total` (Standard), `for` die Minuten, die die Grenze halten muss, 5 bis 60 (Standard 10). Jede verletzte Grenze ist ein Fund (hoch bei Untergrenze und Einbruch, mittel bei Obergrenze und Anstieg), der wie die anderen an den Collector geht; bei Erholung folgt ein Fund „wieder innerhalb der Grenzen“. Solange gar keine Flows ankommen, wird nichts gemeldet; Anstieg und Einbruch brauchen eine Woche Verlauf und eine Basis von mindestens 100 kbit/s.
+
 ![Befunde: jeder Schritt eines Angriffs, erkannt durch 1:4096-sFlow-Sampling](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>

@@ -1019,5 +1019,18 @@
 "range.next_day": "Dia seguinte",
 "partial.title": "Apenas parte do intervalo.",
 "partial.body": "Este resultado vem dos registos de fluxo, mantidos a partir de {d}; a parte anterior do intervalo não está incluída. Filtros por endereço ou porta não podem usar os resumos por hora.",
-"src.clock_fixed": "As horas dos registos deste dispositivo são corrigidas em {c}."
+"src.clock_fixed": "As horas dos registos deste dispositivo são corrigidas em {c}.",
+"fd.kind.volume": "Limite de tráfego",
+"fd.kind.volume_ok": "De volta aos limites",
+"fd.k.volume_max": "O tráfego de {who} ficou acima de {limit} (pico {peak})",
+"fd.k.volume_min": "O tráfego de {who} ficou abaixo de {limit} (até {low})",
+"fd.k.volume_surge": "O tráfego de {who} está {pct} % acima do mesmo momento da semana passada",
+"fd.k.volume_drop": "O tráfego de {who} está {pct} % abaixo do mesmo momento da semana passada",
+"fd.k.volume_ok": "O tráfego de {who} voltou aos seus limites",
+"fd.e.vol_for": "durante {n} min",
+"fd.e.vol_base": "mesmo momento na semana passada: {n}",
+"fd.e.vol_vips": "{n} endereços",
+"fd.e.vol_since": "fora dos limites desde {t}",
+"fd.e.vol_in": "(entrada)",
+"fd.e.vol_out": "(saída)"
 }

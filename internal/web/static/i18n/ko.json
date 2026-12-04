@@ -1019,5 +1019,18 @@
 "range.next_day": "다음 날",
 "partial.title": "범위의 일부만 포함됩니다.",
 "partial.body": "이 결과는 {d}부터 보관된 플로 기록에서 읽은 것이며, 그 이전 구간은 포함되지 않습니다. 주소나 포트로 필터링하면 시간별 요약을 사용할 수 없습니다.",
-"src.clock_fixed": "이 장비의 기록 시각은 {c}만큼 보정됩니다."
+"src.clock_fixed": "이 장비의 기록 시각은 {c}만큼 보정됩니다.",
+"fd.kind.volume": "트래픽 한도",
+"fd.kind.volume_ok": "한도 안으로 복귀",
+"fd.k.volume_max": "{who}의 트래픽이 {limit}을(를) 넘은 채 유지되었습니다 (최고 {peak})",
+"fd.k.volume_min": "{who}의 트래픽이 {limit} 아래로 유지되었습니다 (최저 {low})",
+"fd.k.volume_surge": "{who}의 트래픽이 지난주 같은 시각보다 {pct}% 많습니다",
+"fd.k.volume_drop": "{who}의 트래픽이 지난주 같은 시각보다 {pct}% 적습니다",
+"fd.k.volume_ok": "{who}의 트래픽이 한도 안으로 돌아왔습니다",
+"fd.e.vol_for": "{n}분간 지속",
+"fd.e.vol_base": "지난주 같은 시각: {n}",
+"fd.e.vol_vips": "주소 {n}개",
+"fd.e.vol_since": "{t}부터 한도 초과",
+"fd.e.vol_in": "(수신)",
+"fd.e.vol_out": "(송신)"
 }

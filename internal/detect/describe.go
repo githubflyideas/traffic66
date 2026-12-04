@@ -53,6 +53,20 @@ func Describe(s Summary) string {
 			return fmt.Sprintf("%s sent %s to a model API at %s (%s)", who, sizeText(s.Bytes), s.Dst, s.Org)
 		}
 		return fmt.Sprintf("%s sent %s to a model API at %s", who, sizeText(s.Bytes), s.Dst)
+	case KindVolume:
+		switch s.Port {
+		case "max":
+			return fmt.Sprintf("traffic of %s stayed above its ceiling", who)
+		case "min":
+			return fmt.Sprintf("traffic of %s stayed below its floor", who)
+		case "surge":
+			return fmt.Sprintf("traffic of %s is far above the same time last week", who)
+		case "drop":
+			return fmt.Sprintf("traffic of %s is far below the same time last week", who)
+		}
+		return fmt.Sprintf("traffic of %s is outside its limits", who)
+	case KindVolumeOK:
+		return fmt.Sprintf("traffic of %s is back within its %s limit", who, s.Port)
 	case "test":
 		return "test message from traffic66"
 	}

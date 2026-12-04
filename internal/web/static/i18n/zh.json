@@ -1019,5 +1019,18 @@
 "range.next_day": "后一天",
 "partial.title": "只覆盖了范围的一部分。",
 "partial.body": "这个结果读自流记录，而流记录只保留到 {d} 起；范围中更早的部分没有计入。按地址或端口过滤时无法使用小时汇总。",
-"src.clock_fixed": "该设备的记录时间已整体校正 {c}。"
+"src.clock_fixed": "该设备的记录时间已整体校正 {c}。",
+"fd.kind.volume": "流量限值",
+"fd.kind.volume_ok": "已回到限值内",
+"fd.k.volume_max": "{who} 的流量持续高于 {limit}（峰值 {peak}）",
+"fd.k.volume_min": "{who} 的流量持续低于 {limit}（最低 {low}）",
+"fd.k.volume_surge": "{who} 的流量比上周同一时刻高出 {pct}%",
+"fd.k.volume_drop": "{who} 的流量比上周同一时刻低了 {pct}%",
+"fd.k.volume_ok": "{who} 的流量已回到限值内",
+"fd.e.vol_for": "持续 {n} 分钟",
+"fd.e.vol_base": "上周同一时刻：{n}",
+"fd.e.vol_vips": "{n} 个地址",
+"fd.e.vol_since": "自 {t} 起超出限值",
+"fd.e.vol_in": "（入向）",
+"fd.e.vol_out": "（出向）"
 }

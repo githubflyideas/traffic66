@@ -456,6 +456,8 @@ chuyển ngang và tải lên cần một ngày lịch sử. Với tỷ lệ l�
 tấn công trong bản demo vẫn được phát hiện đầy đủ; các đợt quét rất nhỏ có thể
 bị lọt qua do lấy mẫu.
 
+**Giới hạn lưu lượng (Enterprise, MSP).** Thêm các dòng `watch` vào kho thiết bị để được báo khi một dòng sản phẩm hoặc một địa chỉ vượt khỏi giới hạn: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Tên là dòng sản phẩm hoặc địa chỉ; `max` và `min` tính bằng bit mỗi giây (kèm k, M hoặc G); `surge` và `drop` là phần trăm cao hơn hoặc thấp hơn cùng thời điểm một tuần trước; `dir` là `in`, `out` hoặc `total` (mặc định); `for` là số phút giới hạn phải kéo dài, từ 5 đến 60 (mặc định 10). Mỗi giới hạn bị phá là một phát hiện (cao với ngưỡng dưới và sụt giảm, trung bình với ngưỡng trên và tăng vọt), được gửi tới bộ thu như các phát hiện khác, và khi hồi phục sẽ có thêm phát hiện «đã trở lại trong giới hạn». Không báo gì khi hoàn toàn không có flow nào đến; tăng vọt hay sụt giảm cần một tuần lịch sử và mức cơ sở tối thiểu 100 kbit/s.
+
 ![Phát hiện: từng bước của một cuộc tấn công, được phát hiện qua lấy mẫu sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>

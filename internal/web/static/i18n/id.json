@@ -1019,5 +1019,18 @@
 "range.next_day": "Hari berikutnya",
 "partial.title": "Hanya sebagian rentang.",
 "partial.body": "Hasil ini dibaca dari catatan aliran yang disimpan sejak {d}; bagian rentang sebelumnya tidak termasuk. Filter berdasarkan alamat atau port tidak dapat memakai ringkasan per jam.",
-"src.clock_fixed": "Waktu catatan dari perangkat ini digeser sebesar {c}."
+"src.clock_fixed": "Waktu catatan dari perangkat ini digeser sebesar {c}.",
+"fd.kind.volume": "Batas lalu lintas",
+"fd.kind.volume_ok": "Kembali dalam batas",
+"fd.k.volume_max": "Lalu lintas {who} tetap di atas {limit} (puncak {peak})",
+"fd.k.volume_min": "Lalu lintas {who} tetap di bawah {limit} (turun hingga {low})",
+"fd.k.volume_surge": "Lalu lintas {who} {pct}% di atas waktu yang sama minggu lalu",
+"fd.k.volume_drop": "Lalu lintas {who} {pct}% di bawah waktu yang sama minggu lalu",
+"fd.k.volume_ok": "Lalu lintas {who} kembali dalam batasnya",
+"fd.e.vol_for": "selama {n} menit",
+"fd.e.vol_base": "waktu yang sama minggu lalu: {n}",
+"fd.e.vol_vips": "{n} alamat",
+"fd.e.vol_since": "di luar batas sejak {t}",
+"fd.e.vol_in": "(masuk)",
+"fd.e.vol_out": "(keluar)"
 }

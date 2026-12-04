@@ -472,6 +472,8 @@ d'historique. À travers un échantillonnage 1:4096, l'attaque de la démo est
 entièrement détectée ; de très petits scans peuvent se cacher derrière
 l'échantillonnage.
 
+**Limites de trafic (Enterprise, MSP).** Ajoutez des lignes `watch` à l'inventaire pour être prévenu quand une ligne de produit ou une adresse sort de ses limites : `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Le nom est une ligne de produit ou une adresse ; `max` et `min` sont en bits par seconde (avec k, M ou G) ; `surge` et `drop` sont des pourcentages au-dessus ou en dessous du même moment une semaine plus tôt ; `dir` vaut `in`, `out` ou `total` (par défaut) ; `for` est le nombre de minutes pendant lesquelles la limite doit tenir, de 5 à 60 (10 par défaut). Chaque limite franchie donne une détection (haute pour un plancher ou une chute, moyenne pour un plafond ou un pic), envoyée au collecteur comme les autres, suivie d'une détection « de retour dans les limites » au retour à la normale. Rien n'est dit tant qu'aucun flux n'arrive ; un pic ou une chute demande une semaine d'historique et une référence d'au moins 100 kbit/s.
+
 ![Détections : chaque étape d'une attaque, trouvée à travers un échantillonnage sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>

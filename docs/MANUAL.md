@@ -473,6 +473,8 @@ movement and uploads need a day of history. Through 1:4096 sampling the
 demo's attack is found completely; very small scans can hide behind
 sampling.
 
+**Traffic limits (Enterprise, MSP).** Add `watch` lines to the inventory to be told when a product line or one address leaves its limits: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. The name is a product line or an address; `max` and `min` are bits per second (with k, M or G); `surge` and `drop` are percentages above or below the same time a week ago; `dir` is `in`, `out` or `total` (the default); `for` is how many minutes the limit must hold, 5 to 60 (default 10). Each broken limit is one finding (high for a floor or a drop, medium for a ceiling or a surge), sent to the collector like the others, and a "back within limits" finding follows when it recovers. Nothing is said while no flows arrive at all, and a surge or a drop needs a week of history and a baseline of at least 100 kbit/s.
+
 ![Findings: every step of an attack, found through 1:4096 sFlow sampling](images/findings.png)
 
 ### Traffic statistics and read-only accounts

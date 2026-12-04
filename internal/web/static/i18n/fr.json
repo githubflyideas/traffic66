@@ -1019,5 +1019,18 @@
 "range.next_day": "Jour suivant",
 "partial.title": "Une partie seulement de la période.",
 "partial.body": "Ce résultat vient des enregistrements de flux, conservés à partir du {d} ; la partie antérieure de la période n'est pas comptée. Les filtres par adresse ou port ne peuvent pas utiliser les résumés horaires.",
-"src.clock_fixed": "Les heures des enregistrements de cet équipement sont décalées de {c}."
+"src.clock_fixed": "Les heures des enregistrements de cet équipement sont décalées de {c}.",
+"fd.kind.volume": "Limite de trafic",
+"fd.kind.volume_ok": "De retour dans les limites",
+"fd.k.volume_max": "Le trafic de {who} est resté au-dessus de {limit} (pic {peak})",
+"fd.k.volume_min": "Le trafic de {who} est resté sous {limit} (jusqu'à {low})",
+"fd.k.volume_surge": "Le trafic de {who} dépasse de {pct} % celui du même moment la semaine dernière",
+"fd.k.volume_drop": "Le trafic de {who} est inférieur de {pct} % à celui du même moment la semaine dernière",
+"fd.k.volume_ok": "Le trafic de {who} est de retour dans ses limites",
+"fd.e.vol_for": "pendant {n} min",
+"fd.e.vol_base": "même moment la semaine dernière : {n}",
+"fd.e.vol_vips": "{n} adresses",
+"fd.e.vol_since": "hors limites depuis {t}",
+"fd.e.vol_in": "(entrant)",
+"fd.e.vol_out": "(sortant)"
 }
