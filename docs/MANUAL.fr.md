@@ -65,7 +65,7 @@ macOS : lancez d'abord `xattr -dr com.apple.quarantine .` dans le dossier.
 Ensuite :
 
 - Interface web : `http://<IP du serveur>:8066`. Elle écoute sur toutes les interfaces réseau.
-- Connexion : utilisateur `admin`, mot de passe `traffic66`. La première connexion impose un nouveau mot de passe. Le mot de passe par défaut ne fonctionne que depuis le réseau local. Sur le serveur, lancez : traffic66 passwd
+- Connexion : utilisateur `admin`, mot de passe `traffic66`. La première connexion impose un nouveau mot de passe.
 - Faites envoyer vos équipements vers l'IP du serveur : sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (toutes les interfaces ; chaque port accepte tous les protocoles).
 
 <a id="2-examples"></a>

@@ -1016,6 +1016,5 @@
 "det.retry": "Повторить",
 "range.day": "День",
 "range.prev_day": "Предыдущий день",
-"range.next_day": "Следующий день",
-"login.default_remote": "Пароль по умолчанию работает только из локальной сети. На сервере выполните: traffic66 passwd"
+"range.next_day": "Следующий день"
 }

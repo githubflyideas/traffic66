@@ -64,7 +64,7 @@ echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && 
 
 验证：`sysctl net.core.rmem_max` 必须输出 `16777216`。运行后看 `netstat -su`，`receive buffer errors` 应保持 0；这个数字在涨，说明缓冲还是太小（或设置没有生效）。
 - Web 界面：`http://<服务器IP>:8066`，监听所有网卡。
-- 登录：用户 `admin`，密码 `traffic66`。首次登录必须设置新密码。 默认密码只能在本地网络内使用。请在服务器上运行：traffic66 passwd
+- 登录：用户 `admin`，密码 `traffic66`。首次登录必须设置新密码。
 - 把设备的流量导出指向服务器 IP：sFlow UDP 6343，NetFlow v5/v9 UDP 2055，IPFIX UDP 4739（监听所有网卡；每个端口都接收所有协议）。
 
 <a id="2-examples"></a>

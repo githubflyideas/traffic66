@@ -1016,6 +1016,5 @@
 "det.retry": "Réessayer",
 "range.day": "Jour",
 "range.prev_day": "Jour précédent",
-"range.next_day": "Jour suivant",
-"login.default_remote": "Le mot de passe par défaut ne fonctionne que depuis le réseau local. Sur le serveur, lancez : traffic66 passwd"
+"range.next_day": "Jour suivant"
 }

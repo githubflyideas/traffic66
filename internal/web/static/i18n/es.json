@@ -1016,6 +1016,5 @@
 "det.retry": "Reintentar",
 "range.day": "Día",
 "range.prev_day": "Día anterior",
-"range.next_day": "Día siguiente",
-"login.default_remote": "La contraseña por defecto solo funciona desde la red local. En el servidor, ejecute: traffic66 passwd"
+"range.next_day": "Día siguiente"
 }

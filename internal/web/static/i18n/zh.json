@@ -1016,6 +1016,5 @@
 "det.retry": "重试",
 "range.day": "某一天",
 "range.prev_day": "前一天",
-"range.next_day": "后一天",
-"login.default_remote": "默认密码只能在本地网络内使用。请在服务器上运行：traffic66 passwd"
+"range.next_day": "后一天"
 }

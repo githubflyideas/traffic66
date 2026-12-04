@@ -64,7 +64,7 @@ macOS: antes, execute `xattr -dr com.apple.quarantine .` na pasta.
 Depois:
 
 - Interface web: `http://<IP do servidor>:8066`. Ela escuta em todas as interfaces de rede.
-- Login: usuário `admin`, senha `traffic66`. O primeiro login obriga a definir uma senha nova. A senha padrão só funciona a partir da rede local. No servidor, execute: traffic66 passwd
+- Login: usuário `admin`, senha `traffic66`. O primeiro login obriga a definir uma senha nova.
 - Aponte seus equipamentos para o IP do servidor: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (todas as interfaces; toda porta aceita todos os protocolos).
 
 <a id="2-examples"></a>

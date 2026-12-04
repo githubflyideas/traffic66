@@ -1016,6 +1016,5 @@
 "det.retry": "重試",
 "range.day": "某一天",
 "range.prev_day": "前一天",
-"range.next_day": "後一天",
-"login.default_remote": "預設密碼只能在本機網路內使用。請在伺服器上執行：traffic66 passwd"
+"range.next_day": "後一天"
 }

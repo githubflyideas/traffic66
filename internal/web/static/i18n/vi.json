@@ -1016,6 +1016,5 @@
 "det.retry": "Thử lại",
 "range.day": "Ngày",
 "range.prev_day": "Ngày trước",
-"range.next_day": "Ngày sau",
-"login.default_remote": "Mật khẩu mặc định chỉ dùng được từ mạng cục bộ. Trên máy chủ, hãy chạy: traffic66 passwd"
+"range.next_day": "Ngày sau"
 }

@@ -14,7 +14,6 @@ import (
 	"log"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"os"
 	"regexp"
@@ -536,10 +535,6 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 				writeErr(w, http.StatusUnauthorized, "login", nil)
 				return
 			}
-			if s.defaultFromAfar(p, ip) {
-				writeErr(w, http.StatusForbidden, "default_password_remote", nil)
-				return
-			}
 			s.fails.ok(ip, u)
 			// The forced password change applies to Basic auth as well as
 			// to sessions.
@@ -613,24 +608,6 @@ func (s *Server) mustChangeNow(password string) bool {
 	return !s.Demo && s.Accounts != nil && !s.Accounts.Fixed() && password == auth.DefaultPassword
 }
 
-// defaultFromAfar reports whether the password every installation starts
-// with is being used from outside the local network. Until it is changed,
-// whoever reaches the port first and knows it (it is in the manual) could
-// set a password of their own, so it works from the machine itself and
-// from private and link-local addresses only; the way to a password
-// from anywhere else is `traffic66 passwd` on the server.
-func (s *Server) defaultFromAfar(password, clientIP string) bool {
-	if !s.mustChangeNow(password) {
-		return false
-	}
-	a, err := netip.ParseAddr(clientIP)
-	if err != nil {
-		return true
-	}
-	a = a.Unmap()
-	return !(a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast())
-}
-
 func (s *Server) checkPassword(u, p string) bool {
 	if s.Check != nil {
 		return s.Check(u, p)
@@ -676,11 +653,6 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.audit("login failed user=%s from=%s", in.User, ip)
 		time.Sleep(500 * time.Millisecond)
 		writeErr(w, http.StatusUnauthorized, "bad_credentials", nil)
-		return
-	}
-	if isLocal && s.defaultFromAfar(in.Password, ip) {
-		s.audit("login refused (default password from outside the local network) user=%s from=%s", in.User, ip)
-		writeErr(w, http.StatusForbidden, "default_password_remote", nil)
 		return
 	}
 	s.fails.ok(ip, in.User)
@@ -782,67 +754,66 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 // changes meaning once published. Pages translate by code; a client that
 // only reads the sentence still gets told what happened.
 var errMessages = map[string]string{
-	"account_disabled":        "account disabled",
-	"bad_credentials":         "bad credentials",
-	"bad_exporter":            "invalid exporter",
-	"bad_kind":                "invalid kind",
-	"bad_name":                "invalid name",
-	"bad_range":               "bad range",
-	"month_open":              "the month has not ended yet",
-	"bad_request":             "bad request",
-	"bad_scope":               "invalid scope",
-	"bad_subnet":              "bad subnet",
-	"bad_user":                "invalid user name",
-	"bad_vip":                 "invalid address",
-	"change_password":         "password change required",
-	"brand_invalid":           "the product name or address is not valid",
-	"cross_origin":            "cross-origin request refused",
-	"database":                "database error",
-	"directory_account":       "this account's password is changed in the directory",
-	"directory_unavailable":   "the directory could not be reached",
-	"default":                 "the password must not be the default one",
-	"exists":                  "already exists",
-	"user_limit":              "the account limit of this edition is reached",
-	"file":                    "file error",
-	"file_limit":              "file limit exceeded",
-	"fixed":                   "accounts are fixed by the command line",
-	"last_user":               "this is the only user; add another user first",
-	"ldap_config":             "the directory settings are not valid",
-	"lic_bad_signature":       "the licence signature does not verify",
-	"lic_expired":             "the licence has expired",
-	"lic_invalid":             "the licence is not valid",
-	"lic_key_disabled":        "the licence key is disabled",
-	"lic_no_keys":             "this release carries no licence keys",
-	"lic_not_issued":          "the licence was not issued for this product",
-	"lic_other_install":       "the licence was issued for another installation",
-	"lic_unavailable":         "no licence state on this installation",
-	"lic_unknown_key":         "the licence was signed by an unknown key",
-	"lic_unreadable":          "the licence could not be read",
-	"lic_unsigned":            "the licence is not signed",
-	"login":                   "sign-in failed",
-	"method_not_allowed":      "method not allowed",
-	"no_collector":            "no collector is running",
-	"no_object":               "no billing object given",
-	"no_token":                "no such token",
-	"no_user":                 "no such user",
-	"not_admin":               "administrator only",
-	"not_blocked":             "not blocked",
-	"not_capture":             "not a capture file: use .pcap or .pcapng",
-	"not_found":               "not found",
-	"not_registered":          "not registered",
-	"default_password_remote": "the default password only works from the local network; on the server run: traffic66 passwd",
-	"rate_limited":            "rate limited",
-	"readonly_scope":          "outside this read-only account's scope",
-	"self":                    "you cannot delete your own account",
-	"storage_unhealthy":       "storage unhealthy",
-	"token_invalid":           "invalid token",
-	"token_scope":             "the token's scope does not allow this",
-	"too_big":                 "file too big",
-	"too_many_files":          "too many files",
-	"too_many_logins":         "too many sign-in attempts",
-	"too_short":               "password too short",
-	"unknown_product":         "no such product line",
-	"wrong_old":               "the current password is wrong",
+	"account_disabled":      "account disabled",
+	"bad_credentials":       "bad credentials",
+	"bad_exporter":          "invalid exporter",
+	"bad_kind":              "invalid kind",
+	"bad_name":              "invalid name",
+	"bad_range":             "bad range",
+	"month_open":            "the month has not ended yet",
+	"bad_request":           "bad request",
+	"bad_scope":             "invalid scope",
+	"bad_subnet":            "bad subnet",
+	"bad_user":              "invalid user name",
+	"bad_vip":               "invalid address",
+	"change_password":       "password change required",
+	"brand_invalid":         "the product name or address is not valid",
+	"cross_origin":          "cross-origin request refused",
+	"database":              "database error",
+	"directory_account":     "this account's password is changed in the directory",
+	"directory_unavailable": "the directory could not be reached",
+	"default":               "the password must not be the default one",
+	"exists":                "already exists",
+	"user_limit":            "the account limit of this edition is reached",
+	"file":                  "file error",
+	"file_limit":            "file limit exceeded",
+	"fixed":                 "accounts are fixed by the command line",
+	"last_user":             "this is the only user; add another user first",
+	"ldap_config":           "the directory settings are not valid",
+	"lic_bad_signature":     "the licence signature does not verify",
+	"lic_expired":           "the licence has expired",
+	"lic_invalid":           "the licence is not valid",
+	"lic_key_disabled":      "the licence key is disabled",
+	"lic_no_keys":           "this release carries no licence keys",
+	"lic_not_issued":        "the licence was not issued for this product",
+	"lic_other_install":     "the licence was issued for another installation",
+	"lic_unavailable":       "no licence state on this installation",
+	"lic_unknown_key":       "the licence was signed by an unknown key",
+	"lic_unreadable":        "the licence could not be read",
+	"lic_unsigned":          "the licence is not signed",
+	"login":                 "sign-in failed",
+	"method_not_allowed":    "method not allowed",
+	"no_collector":          "no collector is running",
+	"no_object":             "no billing object given",
+	"no_token":              "no such token",
+	"no_user":               "no such user",
+	"not_admin":             "administrator only",
+	"not_blocked":           "not blocked",
+	"not_capture":           "not a capture file: use .pcap or .pcapng",
+	"not_found":             "not found",
+	"not_registered":        "not registered",
+	"rate_limited":          "rate limited",
+	"readonly_scope":        "outside this read-only account's scope",
+	"self":                  "you cannot delete your own account",
+	"storage_unhealthy":     "storage unhealthy",
+	"token_invalid":         "invalid token",
+	"token_scope":           "the token's scope does not allow this",
+	"too_big":               "file too big",
+	"too_many_files":        "too many files",
+	"too_many_logins":       "too many sign-in attempts",
+	"too_short":             "password too short",
+	"unknown_product":       "no such product line",
+	"wrong_old":             "the current password is wrong",
 }
 
 // writeErr answers with the family's one error shape: {"error", "code"}

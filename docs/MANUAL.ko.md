@@ -57,7 +57,7 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 그다음:
 
 - 웹 UI: `http://<서버 IP>:8066`. 모든 네트워크 인터페이스에서 대기합니다.
-- 로그인: 사용자 `admin`, 비밀번호 `traffic66`. 첫 로그인 때 새 비밀번호를 정해야 합니다. 기본 비밀번호는 로컬 네트워크에서만 사용할 수 있습니다. 서버에서 다음을 실행하세요: traffic66 passwd
+- 로그인: 사용자 `admin`, 비밀번호 `traffic66`. 첫 로그인 때 새 비밀번호를 정해야 합니다.
 - 장비가 서버 IP 로 보내게 하세요: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739(모든 인터페이스, 모든 포트가 모든 프로토콜을 받음).
 
 <a id="2-examples"></a>

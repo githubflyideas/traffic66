@@ -1016,6 +1016,5 @@
 "det.retry": "دوبارہ کوشش کریں",
 "range.day": "دن",
 "range.prev_day": "پچھلا دن",
-"range.next_day": "اگلا دن",
-"login.default_remote": "ڈیفالٹ پاس ورڈ صرف مقامی نیٹ ورک سے کام کرتا ہے۔ سرور پر چلائیں: traffic66 passwd"
+"range.next_day": "اگلا دن"
 }

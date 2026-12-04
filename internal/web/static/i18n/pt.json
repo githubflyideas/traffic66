@@ -1016,6 +1016,5 @@
 "det.retry": "Tentar de novo",
 "range.day": "Dia",
 "range.prev_day": "Dia anterior",
-"range.next_day": "Dia seguinte",
-"login.default_remote": "A senha padrão só funciona a partir da rede local. No servidor, execute: traffic66 passwd"
+"range.next_day": "Dia seguinte"
 }
