@@ -213,15 +213,6 @@ jobs:
       - name: Smoke test (collects, /metrics, bad certificate)
         if: ${{ !matrix.cross }}
         run: .github/scripts/smoke.sh "dist/traffic66-${{ matrix.target }}/traffic66$([[ "${{ runner.os }}" == Windows ]] && echo .exe)"
-      - name: Smoke test (the demo in a browser)
-        if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
-        run: |
-          dist/traffic66-linux-amd64/traffic66 demo -data "$RUNNER_TEMP/demo-ui" -password ci -addr 127.0.0.1:18067 -listen "" &
-          for i in $(seq 1 90); do curl -sf -u admin:ci http://127.0.0.1:18067/api/status >/dev/null && break; sleep 2; done
-          d=$(mktemp -d); cd "$d"; npm init -y >/dev/null; npm install --no-audit --no-fund playwright@1.63.0 >/dev/null
-          npx playwright install --with-deps chromium >/dev/null
-          NODE_PATH="$d/node_modules" node "$GITHUB_WORKSPACE/.github/scripts/browser-smoke.cjs" http://127.0.0.1:18067 ci
-          kill %1 || true
       - name: Package
         run: |
           cd dist
@@ -283,9 +274,27 @@ jobs:
           tar xzf traffic66-linux-amd64.tar.gz
           .github/scripts/proxytest.sh "$PWD/traffic66-linux-amd64/traffic66"
 
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: traffic66-linux-amd64
+      - name: Smoke test (the demo in a browser)
+        run: |
+          tar xzf traffic66-linux-amd64.tar.gz
+          traffic66-linux-amd64/traffic66 demo -data "$RUNNER_TEMP/demo-ui" -password ci -addr 127.0.0.1:18067 -listen "" &
+          for i in $(seq 1 90); do curl -sf -u admin:ci http://127.0.0.1:18067/api/status >/dev/null && break; sleep 2; done
+          d=$(mktemp -d); cd "$d"; npm init -y >/dev/null; npm install --no-audit --no-fund playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          NODE_PATH="$d/node_modules" node "$GITHUB_WORKSPACE/.github/scripts/browser-smoke.cjs" http://127.0.0.1:18067 ci
+          kill %1 || true
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
-    needs: [build, old-linux, proxy]
+    needs: [build, old-linux, proxy, browser]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
