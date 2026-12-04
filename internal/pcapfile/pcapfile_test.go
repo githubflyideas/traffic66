@@ -109,3 +109,44 @@ func TestNotACapture(t *testing.T) {
 		}
 	}
 }
+
+// A capture file is read from an upload: whatever it holds, reading it
+// ends, and no packet is longer than the reader allows.
+func FuzzReader(f *testing.F) {
+	var buf bytes.Buffer
+	w, _ := NewWriter(&buf, LinkEthernet)
+	t0 := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
+	w.Write(t0, []byte{1, 2, 3}, 60)
+	w.Write(t0.Add(time.Second), []byte{4, 5}, 2)
+	f.Add(buf.Bytes())
+	le := binary.LittleEndian
+	var ng bytes.Buffer
+	block := func(typ uint32, body []byte) {
+		for len(body)%4 != 0 {
+			body = append(body, 0)
+		}
+		ng.Write(le.AppendUint32(le.AppendUint32(nil, typ), uint32(12+len(body))))
+		ng.Write(body)
+		ng.Write(le.AppendUint32(nil, uint32(12+len(body))))
+	}
+	block(0x0a0d0d0a, append(le.AppendUint32(nil, 0x1a2b3c4d), 1, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255))
+	block(1, []byte{1, 0, 0, 0, 0, 0, 4, 0})
+	block(6, append(make([]byte, 20), 1, 2, 3, 4))
+	f.Add(ng.Bytes())
+	f.Fuzz(func(t *testing.T, b []byte) {
+		rd, err := NewReader(bytes.NewReader(b))
+		if err != nil {
+			return
+		}
+		var p Packet
+		for i := 0; i < len(b)+2; i++ { // each packet takes at least one byte
+			if err := rd.Next(&p); err != nil {
+				return
+			}
+			if len(p.Data) > maxPacket {
+				t.Fatalf("packet of %d bytes", len(p.Data))
+			}
+		}
+		t.Fatal("the reader does not stop")
+	})
+}

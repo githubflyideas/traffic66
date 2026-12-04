@@ -99,3 +99,22 @@ func TestWrongCommunityTimesOut(t *testing.T) {
 		t.Fatalf("err = %v, want timeout", err)
 	}
 }
+
+// The agent answers whoever sends it a datagram: any bytes are decoded
+// or refused, never a crash.
+func FuzzUnmarshal(f *testing.F) {
+	for _, vb := range [][]VarBind{
+		{{Name: MustOID("1.3.6.1.2.1.1.1.0"), Value: Value{}}},
+		nil,
+	} {
+		p := &packet{community: "public", pduType: 0xa0, requestID: 7, varBinds: vb}
+		if b, err := p.marshal(); err == nil {
+			f.Add(b)
+		}
+	}
+	f.Fuzz(func(t *testing.T, b []byte) {
+		if p, err := unmarshal(b); err == nil {
+			p.marshal() // what was read can be written back
+		}
+	})
+}

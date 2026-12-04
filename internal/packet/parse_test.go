@@ -105,3 +105,22 @@ func TestTruncatedNeverPanics(t *testing.T) {
 		Ethernet(hdr[:i], &r)
 	}
 }
+
+// Frames come from the wire, sampled by a router or read from a capture:
+// any bytes are parsed or refused, never a crash.
+func FuzzEthernet(f *testing.F) {
+	a, b := netip.MustParseAddr("10.1.2.3"), netip.MustParseAddr("198.51.100.7")
+	for _, proto := range []uint8{6, 17, 47, 4, 41} {
+		hdr, _ := encode.Frame(a, b, 50000, 443, proto, 120, 1500, 0x18)
+		f.Add(hdr)
+	}
+	a6, b6 := netip.MustParseAddr("2001:db8::1"), netip.MustParseAddr("2001:db8::2")
+	hdr, _ := encode.Frame(a6, b6, 1, 2, 17, 0, 100, 0)
+	f.Add(hdr)
+	f.Fuzz(func(t *testing.T, b []byte) {
+		var r flow.Record
+		Ethernet(b, &r)
+		var r2 flow.Record
+		IP(b, &r2)
+	})
+}

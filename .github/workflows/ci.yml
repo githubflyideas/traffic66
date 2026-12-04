@@ -114,6 +114,13 @@ jobs:
       - name: Race detector
         if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
         run: go test -race -count=1 ./...
+      - name: Fuzz the parsers of outside input (20 s each)
+        if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
+        run: |
+          for t in ./internal/decode/nf:FuzzDecode ./internal/decode/sflow:FuzzDecode ./internal/pcapfile:FuzzReader ./internal/packet:FuzzEthernet ./internal/snmp:FuzzUnmarshal; do
+            pkg=${t%%:*}; fn=${t##*:}
+            go test -run '^$' -fuzz "^${fn}\$" -fuzztime 20s "$pkg" || exit 1
+          done
       - name: Build
         if: ${{ !cancelled() }}
         run: |
@@ -206,6 +213,15 @@ jobs:
       - name: Smoke test (collects, /metrics, bad certificate)
         if: ${{ !matrix.cross }}
         run: .github/scripts/smoke.sh "dist/traffic66-${{ matrix.target }}/traffic66$([[ "${{ runner.os }}" == Windows ]] && echo .exe)"
+      - name: Smoke test (the demo in a browser)
+        if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
+        run: |
+          dist/traffic66-linux-amd64/traffic66 demo -data "$RUNNER_TEMP/demo-ui" -password ci -addr 127.0.0.1:18067 -listen "" &
+          for i in $(seq 1 90); do curl -sf -u admin:ci http://127.0.0.1:18067/api/status >/dev/null && break; sleep 2; done
+          d=$(mktemp -d); cd "$d"; npm init -y >/dev/null; npm install --no-audit --no-fund playwright@1.63.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          NODE_PATH="$d/node_modules" node "$GITHUB_WORKSPACE/.github/scripts/browser-smoke.cjs" http://127.0.0.1:18067 ci
+          kill %1 || true
       - name: Package
         run: |
           cd dist

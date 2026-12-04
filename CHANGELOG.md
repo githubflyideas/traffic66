@@ -10,6 +10,8 @@ heading is the version number.
 - Traffic statistics: **Monthly statements**. Once a month is over, the hourly figures of every product line are frozen into a file of its own with its SHA-256 (`<data>/statements/YYYY-MM/`), written once and never changed. List, download (JSON, CSV), print or save as PDF, and check against the checksums on the page; an administrator can freeze the last month at once. `GET /api/statements`, `/api/statements/file`, `/api/statements/verify`, `POST /api/statements?month=YYYY-MM` (Enterprise, MSP).
 - The menu of an address offers five sites (BGP / Hurricane Electric, ipinfo, AbuseIPDB, VirusTotal, Shodan), opening on that address; none for private or reserved addresses. traffic66 itself contacts none of them.
 - Details of an address: look at it as the client, as the server, or both; **Top peers** are loaded on a click, so the page runs no more queries than before.
+- Fuzz tests for capture files (pcap, pcapng), frame parsing and SNMP messages join the flow decoders', and CI runs each for 20 seconds. A browser smoke test walks the main pages of the demo in CI.
+- `docs/API.md` states what the HTTP API keeps the same inside version 1.
 
 ## 2.16.3
 
