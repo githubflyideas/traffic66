@@ -1016,5 +1016,7 @@
 "det.retry": "Retry",
 "range.day": "Day",
 "range.prev_day": "Previous day",
-"range.next_day": "Next day"
+"range.next_day": "Next day",
+"partial.title": "Only part of this range.",
+"partial.body": "This answer is read from flow records, which are kept from {d} on; the part of the range before that is not included. Filters by address or port cannot use the hourly summaries."
 }

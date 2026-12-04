@@ -183,6 +183,16 @@ func TestRollupRouteMatchesRecords(t *testing.T) {
 	if ds := s.DetailStart(); !ds.Equal(base.Add(71 * time.Hour)) {
 		t.Fatalf("records start %v, want %v", ds, base.Add(71*time.Hour))
 	}
+	// a query the summaries cannot answer reads the records only, and
+	// says where its answer really begins; one they answer says nothing
+	if got := s.PartialFrom(r); !got.IsZero() {
+		t.Errorf("PartialFrom of a summary query = %v, want zero", got)
+	}
+	byAddr := r
+	byAddr.Filters = append(append([]Filter{}, r.Filters...), Filter{Field: "ip", Value: "10.0.0.1"})
+	if got, want := s.PartialFrom(byAddr), s.DetailStart(); !got.Equal(want) {
+		t.Errorf("PartialFrom by address = %v, want %v", got, want)
+	}
 	for _, dim := range dims {
 		src, sf, st := s.TopSource(r, dim)
 		if src != "rollup" {

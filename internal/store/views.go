@@ -179,6 +179,24 @@ func (s *Store) rollupOK(q Query, hosts bool) bool {
 	return s.startsInRollup(q)
 }
 
+// PartialFrom says where q's answer really begins when that is later
+// than the range asked for: zero when the answer covers the whole
+// range. A query the summaries cannot answer — one with an address
+// or port filter — is read from the flow records, and the records
+// reach back only as far as their retention, so for a range that
+// starts earlier the answer silently covers just the part from
+// DetailStart on. The caller says so next to the answer.
+func (s *Store) PartialFrom(q Query) time.Time {
+	ds := s.DetailStart()
+	if ds.IsZero() || !q.From.Before(ds) {
+		return time.Time{}
+	}
+	if _, ok := q.view(); ok {
+		return time.Time{} // the summaries answer it, whole
+	}
+	return ds
+}
+
 // rollupStart is the earliest moment the summaries reach back to.
 func (s *Store) rollupStart() time.Time {
 	var t sql.NullTime

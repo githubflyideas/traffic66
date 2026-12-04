@@ -1016,5 +1016,7 @@
 "det.retry": "Erneut versuchen",
 "range.day": "Tag",
 "range.prev_day": "Vorheriger Tag",
-"range.next_day": "Nächster Tag"
+"range.next_day": "Nächster Tag",
+"partial.title": "Nur ein Teil des Zeitraums.",
+"partial.body": "Diese Antwort stammt aus den Flow-Datensätzen, die ab {d} vorliegen; der frühere Teil des Zeitraums fehlt. Filter nach Adresse oder Port können die Stundenzusammenfassungen nicht nutzen."
 }

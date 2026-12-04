@@ -1016,5 +1016,7 @@
 "det.retry": "Tentar de novo",
 "range.day": "Dia",
 "range.prev_day": "Dia anterior",
-"range.next_day": "Dia seguinte"
+"range.next_day": "Dia seguinte",
+"partial.title": "Apenas parte do intervalo.",
+"partial.body": "Este resultado vem dos registos de fluxo, mantidos a partir de {d}; a parte anterior do intervalo não está incluída. Filtros por endereço ou porta não podem usar os resumos por hora."
 }

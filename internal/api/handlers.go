@@ -140,6 +140,15 @@ type slicePart struct {
 	Wire uint64 `json:"wire"`
 }
 
+// partialFrom adds partial_from (ms) to an answer that covers only
+// the later part of the range asked for, because it was read from
+// flow records that do not reach back that far.
+func partialFrom(out map[string]any, st *store.Store, q store.Query) {
+	if t := st.PartialFrom(q); !t.IsZero() {
+		out["partial_from"] = t.UnixMilli()
+	}
+}
+
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	q, err := parseQuery(r)
 	if err != nil {
@@ -258,6 +267,7 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	if sv, err := s.Store.TopN(q, "service", 10); err == nil {
 		out["top_services"] = sv
 	}
+	partialFrom(out, s.Store, q)
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -316,6 +326,9 @@ func (s *Server) topn(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{"dim": dim, "rows": rows, "rollup": src != "detail", "source": src}
 	if src != "detail" && (!ef.Equal(q.From) || !et.Equal(q.To)) {
 		out["rolled_from"], out["rolled_to"] = ef.UnixMilli(), et.UnixMilli()
+	}
+	if src == "detail" {
+		partialFrom(out, s.Store, q)
 	}
 	writeJSON(w, http.StatusOK, out)
 }

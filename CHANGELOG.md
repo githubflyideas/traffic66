@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.17.1
+
+- A query the hourly summaries cannot answer — one filtered by address or port — is read from the flow records, which reach back only as far as their retention. For a range that started earlier the answer silently covered just the recent part. The overview and TOP answers now carry `partial_from` (ms) when that happens, and the page shows a note saying from when the answer counts.
+
 ## 2.17.0
 
 - Overview: next to the automatic comparison, a **Compare with** control offers the same time last week and the mean of the same time in the previous four weeks (Enterprise, MSP; ranges up to 7 days). The mean skips weeks without data. `GET /api/overview?base=week|avg4`; the answer carries `basis`, and `base_weeks` for the mean.

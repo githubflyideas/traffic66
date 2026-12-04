@@ -1016,5 +1016,7 @@
 "det.retry": "重试",
 "range.day": "某一天",
 "range.prev_day": "前一天",
-"range.next_day": "后一天"
+"range.next_day": "后一天",
+"partial.title": "只覆盖了范围的一部分。",
+"partial.body": "这个结果读自流记录，而流记录只保留到 {d} 起；范围中更早的部分没有计入。按地址或端口过滤时无法使用小时汇总。"
 }

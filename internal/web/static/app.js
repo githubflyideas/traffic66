@@ -516,7 +516,16 @@ async function api(path, extra = {}, filters = state.f) {
   if (res.status === 403 && me) { const j = await res.clone().json().catch(() => ({})); if (j.code === 'change_password') { me.must_change = true; go('account'); throw new Error('login'); } }
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error(failText(res, j)); e.kind = j.kind; throw e; }
+  // an answer read from flow records that do not reach back to the start of the range
+  if (j.partial_from) partialFrom = Math.max(partialFrom, j.partial_from);
   return j;
+}
+let partialFrom = 0;
+function partialNote(el) {
+  el.querySelector('.partial')?.remove();
+  if (!partialFrom) return;
+  const d = new Intl.DateTimeFormat(LANG, {month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).format(new Date(partialFrom));
+  el.insertAdjacentHTML('afterbegin', `<div class="partial" role="note"><b>${esc(t('partial.title'))}</b> ${esc(t('partial.body', {d}))}</div>`);
 }
 // the sandbox's time range: the whole capture, on whole minutes
 function sbRange() {
@@ -3385,8 +3394,10 @@ async function render(push) {
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + state.v));
   applyMark();
   const el = $('#v-' + state.v), seq = ++loadSeq;
+  partialFrom = 0;
   try {
     await views[state.v](el);
+    if (seq === loadSeq) partialNote(el);
   } catch (e) {
     if (e.message !== 'login' && seq === loadSeq) el.innerHTML = errorBox(e);
   }
