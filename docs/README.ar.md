@@ -8,6 +8,8 @@
 وإلى أين تذهب الحركة، وهل تتطابق الأرقام مع عدّادات الواجهات في الأجهزة
 نفسها، في واجهة ويب وواجهة طرفية.
 
+تبقى بيانات حركة المرور على خادمك أنت: لا قياس عن بُعد، ولا يُرفع شيء إلى أي مكان.
+
 ## بدء سريع
 
 1. نزّل أرشيف نظامك من: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

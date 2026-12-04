@@ -7,6 +7,8 @@ Phân tích luồng sFlow, NetFlow và IPFIX trong một chương trình duy nh�
 diện của chính thiết bị hay không, trên giao diện web và giao diện dòng lệnh
 (terminal).
 
+Dữ liệu lưu lượng nằm trên chính máy chủ của bạn: không có telemetry, không tải lên bất cứ đâu.
+
 ## Bắt đầu nhanh
 
 1. Tải gói cho hệ điều hành của bạn: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

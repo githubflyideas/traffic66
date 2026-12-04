@@ -7,6 +7,8 @@ die Bandbreite nutzt, wohin der Verkehr geht und ob die Zahlen mit den
 Schnittstellenzählern der Geräte selbst übereinstimmen, in einer
 Weboberfläche und einer Terminaloberfläche.
 
+Ihre Verkehrsdaten bleiben auf Ihrem eigenen Server: keine Telemetrie, nichts wird irgendwohin hochgeladen.
+
 ## Schnellstart
 
 1. Archiv für Ihr System herunterladen: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

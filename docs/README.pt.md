@@ -7,6 +7,8 @@ banda, para onde vai o tráfego e se os números batem com os contadores de
 interface dos próprios equipamentos, em uma interface web e em uma
 interface de terminal.
 
+Os seus dados de tráfego ficam no seu próprio servidor: sem telemetria, nada é enviado para lugar nenhum.
+
 ## Início rápido
 
 1. Baixe o arquivo do seu sistema: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

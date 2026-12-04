@@ -13,6 +13,7 @@ bandwidth मॉनिटरिंग (bandwidth monitoring), सबसे ज�
 Elasticsearch, Kafka या अलग database के।
 
 - Windows, Linux और macOS के लिए एक ही executable; कोई database इंस्टॉल नहीं करना, offline भी चलता है।
+- आपका ट्रैफ़िक डेटा आपके अपने सर्वर पर ही रहता है: कोई टेलीमेट्री नहीं, हमें या किसी क्लाउड को कुछ नहीं भेजा जाता। traffic66 केवल वहीं कनेक्ट करता है जहाँ आप सेट करते हैं (आपका DNS रिज़ॉल्वर, आपके उपकरणों से SNMP, आपका syslog या LDAP सर्वर), या जब आप भू-डेटाबेस अपडेट करने के लिए क्लिक करते हैं।
 - किसी भी UDP port पर sFlow v5, NetFlow v5/v9 और IPFIX, या किसी interface से local capture।
 - अपने आँकड़ों को interface counters (sFlow या SNMP) से मिलाकर जाँचता है और बताता है कि फ़र्क़ क्यों है।
 - scans, पासवर्ड का अनुमान, lateral movement, असामान्य uploads, floods और threat list वाला ट्रैफ़िक ढूँढता है, sampling के बावजूद भी।

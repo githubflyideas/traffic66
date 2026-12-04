@@ -7,6 +7,8 @@ memakai bandwidth, ke mana trafik mengalir, dan apakah angkanya cocok dengan
 counter interface di perangkat itu sendiri, lewat antarmuka web maupun
 antarmuka terminal.
 
+Data trafik Anda tetap di server Anda sendiri: tanpa telemetri, tidak ada yang diunggah ke mana pun.
+
 ## Mulai cepat
 
 1. Unduh arsip untuk sistem Anda: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

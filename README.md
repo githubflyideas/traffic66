@@ -5,6 +5,8 @@
 
 A single-binary NetFlow / sFlow / IPFIX collector and traffic analyzer for IPv4 and IPv6, with a web UI and a terminal UI.
 
+Your traffic data stays on your own server: no telemetry, nothing is uploaded anywhere.
+
 <img src="docs/images/overview.png" alt="Overview" width="100%">
 
 Just download and run

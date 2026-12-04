@@ -7,6 +7,8 @@ la bande passante, où va le trafic et si les chiffres concordent avec les
 compteurs d'interface des équipements eux-mêmes, dans une interface web et
 dans une interface terminal.
 
+Vos données de trafic restent sur votre propre serveur : aucune télémétrie, rien n’est envoyé nulle part.
+
 ## Démarrage rapide
 
 1. Téléchargez l'archive de votre système : [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.

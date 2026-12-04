@@ -7,6 +7,7 @@
 可自托管的 ntopng、ElastiFlow、pmacct 加 Grafana，或 PRTG 和 SolarWinds NTA 流量分析模块的替代方案，用于网络监控（network monitoring）、带宽监控（bandwidth monitoring）、流量大户排行（top talkers）、DDoS 与扫描检测以及 pcap 分析，无需 Elasticsearch、Kafka 或单独的数据库。
 
 - Windows、Linux、macOS 都只有一个可执行文件；无需安装数据库，可离线使用。
+- 流量数据只留在你自己的服务器上：没有遥测，不向我们或任何云服务发送数据。traffic66 只连接你自己配置的地方（DNS 解析服务器、用 SNMP 读取的设备、syslog 或 LDAP 服务器），或在你点击更新时下载地理数据库。
 - 任意 UDP 端口均可接收 sFlow v5、NetFlow v5/v9 和 IPFIX，也可在本机网卡上直接抓包。
 - 用接口计数器（sFlow 或 SNMP）校验自己的统计结果，并说明对不上的原因。
 - 找出扫描、暴力破解、横向移动、异常上传、泛洪和威胁情报流量，采样数据同样适用。

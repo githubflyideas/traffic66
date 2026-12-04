@@ -14,6 +14,7 @@ consumidores (top talkers), detecção de DDoS e varreduras e análise de pcap,
 sem Elasticsearch, Kafka nem um banco de dados separado.
 
 - Um único executável para Windows, Linux e macOS; sem banco de dados para instalar, funciona offline.
+- Os seus dados de tráfego ficam no seu próprio servidor: sem telemetria, nada é enviado para nós nem para nenhuma nuvem. O traffic66 só se conecta aonde você configurar (o seu resolvedor DNS, SNMP para os seus equipamentos, o seu servidor syslog ou LDAP) ou quando você clica para atualizar o banco de dados geográfico.
 - sFlow v5, NetFlow v5/v9 e IPFIX em qualquer porta UDP, ou captura local a partir de uma interface.
 - Confere os próprios números com os contadores de interface (sFlow ou SNMP) e explica por que diferem.
 - Encontra varreduras, tentativas de senhas, movimento lateral, envios incomuns, inundações e tráfego de listas de ameaças, inclusive através da amostragem.
