@@ -1013,5 +1013,8 @@
 "det.top_peers": "Principais interlocutores",
 "det.load": "Carregar",
 "det.loading": "Carregando…",
-"det.retry": "Tentar de novo"
+"det.retry": "Tentar de novo",
+"range.day": "Dia",
+"range.prev_day": "Dia anterior",
+"range.next_day": "Dia seguinte"
 }

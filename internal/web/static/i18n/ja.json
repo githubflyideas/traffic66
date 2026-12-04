@@ -1013,5 +1013,8 @@
 "det.top_peers": "通信相手 Top",
 "det.load": "読み込む",
 "det.loading": "読み込み中…",
-"det.retry": "再試行"
+"det.retry": "再試行",
+"range.day": "日付",
+"range.prev_day": "前の日",
+"range.next_day": "次の日"
 }

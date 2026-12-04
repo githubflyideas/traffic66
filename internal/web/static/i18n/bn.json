@@ -1013,5 +1013,8 @@
 "det.top_peers": "শীর্ষ সংযুক্ত পক্ষ",
 "det.load": "লোড করুন",
 "det.loading": "লোড হচ্ছে…",
-"det.retry": "আবার চেষ্টা করুন"
+"det.retry": "আবার চেষ্টা করুন",
+"range.day": "দিন",
+"range.prev_day": "আগের দিন",
+"range.next_day": "পরের দিন"
 }

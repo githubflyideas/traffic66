@@ -1013,5 +1013,8 @@
 "det.top_peers": "शीर्ष साथी",
 "det.load": "लोड करें",
 "det.loading": "लोड हो रहा है…",
-"det.retry": "फिर कोशिश करें"
+"det.retry": "फिर कोशिश करें",
+"range.day": "दिन",
+"range.prev_day": "पिछला दिन",
+"range.next_day": "अगला दिन"
 }

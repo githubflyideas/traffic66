@@ -1013,5 +1013,8 @@
 "det.top_peers": "Đối tác hàng đầu",
 "det.load": "Tải",
 "det.loading": "Đang tải…",
-"det.retry": "Thử lại"
+"det.retry": "Thử lại",
+"range.day": "Ngày",
+"range.prev_day": "Ngày trước",
+"range.next_day": "Ngày sau"
 }

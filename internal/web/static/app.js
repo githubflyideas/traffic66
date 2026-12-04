@@ -537,7 +537,9 @@ function openRangePop(btn) {
   let pop = $('#rangePop');
   if (!pop) { pop = document.createElement('div'); pop.id = 'rangePop'; pop.className = 'rangepop'; document.body.appendChild(pop); }
   const now = Date.now(), to = state.r === 'custom' ? state.ct : now, from = state.r === 'custom' ? state.cf : now - (spanMs() || 864e5);
-  pop.innerHTML = `<label>${t('range.from')}<input type="datetime-local" id="rpFrom" value="${localInput(from)}"></label>
+  const dayVal = ms => localInput(ms).slice(0, 10);
+  pop.innerHTML = `<label>${t('range.day')}<input type="date" id="rpDay" max="${dayVal(now)}"></label>
+    <label>${t('range.from')}<input type="datetime-local" id="rpFrom" value="${localInput(from)}"></label>
     <label>${t('range.to')}<input type="datetime-local" id="rpTo" value="${localInput(to)}"></label>
     <div class="rpmsg" id="rpMsg"></div>
     <div class="rpbtns"><button class="btn" id="rpCancel">${t('range.cancel')}</button><button class="primary" id="rpApply">${t('range.apply')}</button></div>`;
@@ -546,6 +548,12 @@ function openRangePop(btn) {
   pop.style.top = (r.bottom + 6) + 'px';
   pop.style.left = Math.max(8, Math.min(r.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + 'px';
   $('#rpCancel').onclick = () => { pop.hidden = true; };
+  // a day picked: its start and end fill the two boxes (the end is now for today)
+  $('#rpDay').onchange = e => {
+    const [y, m, d] = e.target.value.split('-').map(Number); if (!y) return;
+    const a = new Date(y, m - 1, d).getTime(), z = new Date(y, m - 1, d + 1).getTime();
+    $('#rpFrom').value = localInput(a); $('#rpTo').value = localInput(Math.min(z, Date.now()));
+  };
   $('#rpApply').onclick = () => {
     const f = new Date($('#rpFrom').value).getTime(), tt = new Date($('#rpTo').value).getTime();
     if (!(f > 0) || !(tt > f)) { $('#rpMsg').textContent = t('range.bad'); return; }
@@ -554,10 +562,28 @@ function openRangePop(btn) {
     pop.hidden = true; render(true);
   };
 }
+// a custom range that is exactly one local day can be stepped a day at a time
+function oneDay() {
+  if (state.r !== 'custom') return false;
+  const a = new Date(state.cf);
+  if (a.getHours() !== 0 || a.getMinutes() !== 0) return false;
+  const next = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1).getTime();
+  return Math.abs(state.ct - next) < 12e4 || (next > Date.now() && state.ct >= Date.now() - 12e4);
+}
+function stepDay(dir) {
+  const a = new Date(state.cf), n = new Date(a.getFullYear(), a.getMonth(), a.getDate() + dir);
+  const z = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1).getTime();
+  if (n.getTime() > Date.now()) return;
+  state.cf = n.getTime(); state.ct = Math.min(z, Date.now() + 6e4); render(true);
+}
 function renderRange() {
+  const od = oneDay();
   $('#range').innerHTML = RANGES.map(r => `<button data-r="${r}" title="${esc(t('range.' + r))}" aria-label="${esc(t('range.' + r))}">${rangeShort(r)}</button>`).join('') +
-    `<button data-r="custom" class="custom">${state.r === 'custom' ? esc(customLabel()) : t('range.custom')}</button>`;
-  $('#range').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === state.r));
+    (od ? `<button data-step="-1" class="step" aria-label="${esc(t('range.prev_day'))}" title="${esc(t('range.prev_day'))}">‹</button>` : '') +
+    `<button data-r="custom" class="custom">${state.r === 'custom' ? esc(customLabel()) : t('range.custom')}</button>` +
+    (od ? `<button data-step="1" class="step" aria-label="${esc(t('range.next_day'))}" title="${esc(t('range.next_day'))}">›</button>` : '');
+  $('#range').querySelectorAll('[data-step]').forEach(b => b.onclick = e => { e.stopPropagation(); stepDay(+b.dataset.step); });
+  $('#range').querySelectorAll('button[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === state.r));
 }
 
 // ------------------------------------------------------------ tooltip & charts

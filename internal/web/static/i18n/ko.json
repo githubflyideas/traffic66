@@ -1013,5 +1013,8 @@
 "det.top_peers": "상위 상대",
 "det.load": "불러오기",
 "det.loading": "불러오는 중…",
-"det.retry": "다시 시도"
+"det.retry": "다시 시도",
+"range.day": "날짜",
+"range.prev_day": "이전 날",
+"range.next_day": "다음 날"
 }

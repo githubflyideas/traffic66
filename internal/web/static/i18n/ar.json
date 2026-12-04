@@ -1013,5 +1013,8 @@
 "det.top_peers": "أبرز الأطراف",
 "det.load": "تحميل",
 "det.loading": "جارٍ التحميل…",
-"det.retry": "أعد المحاولة"
+"det.retry": "أعد المحاولة",
+"range.day": "اليوم",
+"range.prev_day": "اليوم السابق",
+"range.next_day": "اليوم التالي"
 }

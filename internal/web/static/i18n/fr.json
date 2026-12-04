@@ -1013,5 +1013,8 @@
 "det.top_peers": "Principaux correspondants",
 "det.load": "Charger",
 "det.loading": "Chargement…",
-"det.retry": "Réessayer"
+"det.retry": "Réessayer",
+"range.day": "Jour",
+"range.prev_day": "Jour précédent",
+"range.next_day": "Jour suivant"
 }

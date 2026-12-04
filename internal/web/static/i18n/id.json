@@ -1013,5 +1013,8 @@
 "det.top_peers": "Lawan bicara teratas",
 "det.load": "Muat",
 "det.loading": "Memuat…",
-"det.retry": "Coba lagi"
+"det.retry": "Coba lagi",
+"range.day": "Hari",
+"range.prev_day": "Hari sebelumnya",
+"range.next_day": "Hari berikutnya"
 }

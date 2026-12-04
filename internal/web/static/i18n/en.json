@@ -1013,5 +1013,8 @@
 "det.top_peers": "Top peers",
 "det.load": "Load",
 "det.loading": "Loading…",
-"det.retry": "Retry"
+"det.retry": "Retry",
+"range.day": "Day",
+"range.prev_day": "Previous day",
+"range.next_day": "Next day"
 }

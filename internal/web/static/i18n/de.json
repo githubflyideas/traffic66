@@ -1013,5 +1013,8 @@
 "det.top_peers": "Top-Gegenstellen",
 "det.load": "Laden",
 "det.loading": "Lädt …",
-"det.retry": "Erneut versuchen"
+"det.retry": "Erneut versuchen",
+"range.day": "Tag",
+"range.prev_day": "Vorheriger Tag",
+"range.next_day": "Nächster Tag"
 }

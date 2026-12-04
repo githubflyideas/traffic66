@@ -1013,5 +1013,8 @@
 "det.top_peers": "سرفہرست ساتھی",
 "det.load": "لوڈ کریں",
 "det.loading": "لوڈ ہو رہا ہے…",
-"det.retry": "دوبارہ کوشش کریں"
+"det.retry": "دوبارہ کوشش کریں",
+"range.day": "دن",
+"range.prev_day": "پچھلا دن",
+"range.next_day": "اگلا دن"
 }

@@ -1013,5 +1013,8 @@
 "det.top_peers": "Топ собеседников",
 "det.load": "Загрузить",
 "det.loading": "Загрузка…",
-"det.retry": "Повторить"
+"det.retry": "Повторить",
+"range.day": "День",
+"range.prev_day": "Предыдущий день",
+"range.next_day": "Следующий день"
 }

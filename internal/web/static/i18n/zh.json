@@ -1013,5 +1013,8 @@
 "det.top_peers": "Top 对端",
 "det.load": "加载",
 "det.loading": "加载中…",
-"det.retry": "重试"
+"det.retry": "重试",
+"range.day": "某一天",
+"range.prev_day": "前一天",
+"range.next_day": "后一天"
 }
