@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/githubflyideas/traffic66/internal/auth"
@@ -83,9 +84,14 @@ type Server struct {
 
 	mu       sync.Mutex
 	sessions map[string]session
-	fails    failLimiter
-	rates    rates
-	src      srcRates
+	// the traffic limits' status is kept for half a minute, and one
+	// trial of a limit runs at a time
+	watchMu    sync.Mutex
+	watchCache map[string]watchCached
+	watchBusy  atomic.Bool
+	fails      failLimiter
+	rates      rates
+	src        srcRates
 	// acctMu serialises changes to the account file, so the user limit
 	// is checked against the same file the write then lands in.
 	acctMu sync.Mutex
@@ -242,6 +248,9 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("POST /api/racks/iface", s.paidOnly("inventory", s.putRackIface))
 	api("GET /api/findings", s.paidOnly("findings", s.data((*Server).findings)))
 	api("POST /api/findings", s.paidOnly("findings", s.data((*Server).setFindings)))
+	api("GET /api/watches", s.paidOnly("findings", s.watches))
+	api("POST /api/watches/test", s.paidOnly("findings", s.watchTest))
+	api("GET /api/watches/suggest", s.paidOnly("findings", s.watchSuggest))
 	api("GET /api/cleanup", s.getCleanup)
 	adminAPI("POST /api/cleanup", s.postCleanup)
 	adminAPI("POST /api/cleanup/exporter", s.postPurgeExporter)
@@ -333,7 +342,8 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"POST", "/api/threats/trusted"}, {"POST", "/api/threats/retro"},
 	{"GET", "/api/geopolicy"}, {"POST", "/api/geopolicy"},
 	{"DELETE", "/api/threats/lists"}, {"POST", "/api/racks/device"}, {"POST", "/api/racks/iface"},
-	{"GET", "/api/findings"}, {"POST", "/api/findings"}, {"GET", "/api/cleanup"},
+	{"GET", "/api/findings"}, {"POST", "/api/findings"},
+	{"GET", "/api/watches"}, {"POST", "/api/watches/test"}, {"GET", "/api/watches/suggest"}, {"GET", "/api/cleanup"},
 	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"GET", "/api/sandbox"},
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},
@@ -761,6 +771,8 @@ var errMessages = map[string]string{
 	"bad_name":              "invalid name",
 	"bad_range":             "bad range",
 	"month_open":            "the month has not ended yet",
+	"busy":                  "another trial is running; try again in a moment",
+	"bad_watch":             "invalid traffic limit",
 	"bad_request":           "bad request",
 	"bad_scope":             "invalid scope",
 	"bad_subnet":            "bad subnet",

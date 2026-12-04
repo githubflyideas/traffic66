@@ -1230,12 +1230,26 @@ function findingEvidence(f) {
       parts.push(esc(t('fd.e.hops', {a: e.in_port, b: e.out_port})));
       break;
     case 'llm': parts.push(esc(t('fd.e.up', {n: fmtBytes(e.bytes)})), esc(t('fd.e.minutes', {n: nf(e.minutes)}))); break;
-    case 'volume':
+    case 'volume': {
       parts.push(esc(t('fd.e.vol_for', {n: nf(e.for)})));
       if (e.base) parts.push(esc(t('fd.e.vol_base', {n: fmtBps(e.base)})));
       if (e.vips_n > 1) parts.push(esc(t('fd.e.vol_vips', {n: nf(e.vips_n)})));
+      // who the traffic was with: those that grew (ceiling, surge) or fell (floor, drop)
+      const up = f.port === 'max' || f.port === 'surge', sg = up ? '+' : '−';
+      const mv = x => `${sg}${esc(fmtBps(Math.abs(up ? x.now - x.was : x.was - x.now)))}`;
+      if ((e.peers || []).length) parts.push(tHtml(up ? 'fd.e.vol_peers_up' : 'fd.e.vol_peers_down', {list: e.peers.map(x => `${ipCell(x.key)}${x.cc ? ' ' + esc(country(x.cc)) : ''} ${mv(x)}`).join(', ')}));
+      if ((e.ports || []).length) parts.push(tHtml(up ? 'fd.e.vol_ports_up' : 'fd.e.vol_ports_down', {list: e.ports.map(x => `${portV(x.key)} ${mv(x)}`).join(', ')}));
       return parts.join(' · ');
-    case 'volume_ok': return esc(t('fd.e.vol_since', {t: new Intl.DateTimeFormat(LANG, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(e.since))}));
+    }
+    case 'volume_ok': {
+      const fmt = new Intl.DateTimeFormat(LANG, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}), m = Math.max(1, Math.round(e.mins || 0));
+      parts.push(esc(t('fd.e.vol_since', {t: fmt.format(new Date(e.since))})));
+      parts.push(esc(t('fd.e.vol_dur', {d: m < 60 ? t('fd.min', {n: nf(m)}) : t('fd.hm', {h: nf(Math.floor(m / 60)), m: nf(m % 60)})})));
+      if (e.peak) parts.push(esc(t('fd.e.vol_peak', {n: fmtBps(e.peak)})));
+      else if (e.short) parts.push(esc(t('fd.e.vol_low', {n: fmtBps(Math.max(0, (e.limit || 0) - e.short))})));
+      else if (e.fall) parts.push(esc(t('fd.e.vol_fall', {n: nf(Math.round(e.fall))})));
+      return parts.join(' · ');
+    }
   }
   parts.push(esc(e.sampling > 1 ? t('fd.e.sampling', {n: nf(e.sampling)}) : t('fd.e.unsampled')));
   return parts.join(' · ');
@@ -1287,7 +1301,14 @@ views.findings = async (el) => {
     <p class="fdnote">${esc(t('fd.note'))}</p></div></div>`;
   el.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { state.fd = b.dataset.fd; render(); });
   bindFindings(el);
+  if (!inSB()) {
+    const box = document.createElement('div');
+    box.className = 'panel c12'; box.id = 'wlPanel';
+    el.querySelector('.grid').appendChild(box);
+    await window.T66.watchPanel?.(box);
+  }
 };
+
 
 // The syslog feed: the findings above, sent on to the customer's SIEM as
 // they are made. Registered installations send; the others see the
@@ -3640,4 +3661,6 @@ function focusableScroll(root) {
 }
 
 init();
+// What limits.js (the traffic limits panel) uses of this file.
+window.T66 = {esc, t, nf, fmtBps, ipCell, adm, failText, get LANG() { return LANG; }, openBilling: (kind, name) => { billObj = {kind, name}; billRange = '1d'; go('billing'); }};
 })();

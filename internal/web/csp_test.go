@@ -36,7 +36,7 @@ func TestCSPFitsIndex(t *testing.T) {
 	if m := regexp.MustCompile(`(?i)\son[a-z]+\s*=`).FindString(html); m != "" {
 		t.Errorf("inline event handler in index.html would be blocked: %q", m)
 	}
-	for _, f := range []string{"app.js", "theme.js", "embed.js"} {
+	for _, f := range []string{"app.js", "limits.js", "theme.js", "embed.js"} {
 		js, err := fs.ReadFile(FS(), f)
 		if err != nil {
 			t.Fatal(err)

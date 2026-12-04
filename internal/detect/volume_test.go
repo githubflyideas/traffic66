@@ -15,6 +15,12 @@ import (
 // volumeFixture stores one VIP's traffic minute by minute: mbps(t) says how
 // fast it ran at each minute, a week ago and now.
 func volumeFixture(t *testing.T, watch string, mbps func(ago time.Duration) float64) (*Detector, time.Time) {
+	return volumeFixtureB(t, watch, mbps, nil, 1)
+}
+
+// volumeFixtureB also sends a second peer's traffic (peerB, Mbit/s by time)
+// and stores weeks earlier weeks of the hours around the same time.
+func volumeFixtureB(t *testing.T, watch string, mbps, peerB func(ago time.Duration) float64, weeks int) (*Detector, time.Time) {
 	t.Helper()
 	st, err := store.Open(store.Options{Dir: t.TempDir(), RawDays: 30})
 	if err != nil {
@@ -34,19 +40,32 @@ func volumeFixture(t *testing.T, watch string, mbps func(ago time.Duration) floa
 	vip, peer := netip.MustParseAddr("203.0.113.50"), netip.MustParseAddr("198.51.100.9")
 	exp := netip.MustParseAddr("192.0.2.1")
 	week := 7 * 24 * time.Hour
+	peer2 := netip.MustParseAddr("198.51.100.77")
 	feed := func(from, to time.Time) {
 		var recs []flow.Record
+		one := func(m time.Time, src netip.Addr, port uint16, r float64) {
+			if r <= 0 {
+				return
+			}
+			b := uint64(r * 1e6 / 8 * 60)
+			recs = append(recs, flow.Record{Start: m, End: m.Add(59 * time.Second), Src: src, Dst: vip,
+				SrcPort: uint16(30000+int(m.Unix()/60)%20000) + port, DstPort: 443, Proto: 6, Bytes: b, Packets: b/1000 + 1,
+				Mult: 1, SamplingKnown: true, Exporter: exp, Source: flow.SrcNetFlow9})
+		}
 		for m := from; m.Before(to); m = m.Add(time.Minute) {
 			ago := now.Sub(m)
-			b := uint64(mbps(ago) * 1e6 / 8 * 60)
-			recs = append(recs, flow.Record{Start: m, End: m.Add(59 * time.Second), Src: peer, Dst: vip,
-				SrcPort: uint16(30000 + int(m.Unix()/60)%20000), DstPort: 443, Proto: 6, Bytes: b, Packets: b/1000 + 1,
-				Mult: 1, SamplingKnown: true, Exporter: exp, Source: flow.SrcNetFlow9})
+			one(m, peer, 0, mbps(ago))
+			if peerB != nil {
+				one(m, peer2, 7, peerB(ago))
+			}
 		}
 		p.Ingest(recs)
 		p.FlushRows()
 	}
-	feed(now.Add(-week-150*time.Minute), now.Add(-week+10*time.Minute)) // the same hours a week ago
+	for k := 1; k <= weeks; k++ { // the same hours in earlier weeks
+		w := time.Duration(k) * week
+		feed(now.Add(-w-150*time.Minute), now.Add(-w+10*time.Minute))
+	}
 	feed(now.Add(-150*time.Minute), now.Add(-time.Minute))
 	p.FlushRollups()
 	d := New(st, inv, Config{})
@@ -159,5 +178,196 @@ func TestVolumeRules(t *testing.T) {
 	}
 	if got := volumeFindings(t, d3, now3); len(got) != 0 {
 		t.Errorf("an unregistered installation got volume findings: %v", got)
+	}
+}
+
+// who the traffic was with comes with the finding; a rate that hovers at
+// the line neither closes it nor opens it again; and what recovered is
+// not reopened within the cooldown.
+func TestVolumeCausesHoldAndCooldown(t *testing.T) {
+	if testing.Short() {
+		t.Skip("stores a week-old hour")
+	}
+	// peer A sends 10 Mbit/s all along; peer B adds 20 from 60 to 45
+	// minutes ago (30 in all, a surge), 9 from 45 to 30 (19 in all: under
+	// the ceiling, but not clear of it), nothing from 30 to 12, and 20
+	// again from 12 minutes ago
+	a := func(time.Duration) float64 { return 10 }
+	b := func(ago time.Duration) float64 {
+		switch {
+		case ago <= 60*time.Minute && ago > 45*time.Minute:
+			return 20
+		case ago <= 45*time.Minute && ago > 30*time.Minute:
+			return 9
+		case ago <= 12*time.Minute:
+			return 20
+		}
+		return 0
+	}
+	d, now := volumeFixtureB(t, "watch Shop max=20M for=5m\n", func(ago time.Duration) float64 { return a(ago) }, b, 1)
+	var sent []store.Finding
+	d.OnFinding = func(f store.Finding) { sent = append(sent, f) }
+
+	if _, err := d.Run(now.Add(-50 * time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	got := volumeFindings(t, d, now)
+	f := got["volume/max"]
+	if f.Status != store.FindingOpen {
+		t.Fatalf("the ceiling is not reported: %v", got)
+	}
+	peers, _ := f.Ev["peers"].([]any)
+	if len(peers) == 0 {
+		t.Fatalf("no causes in the evidence: %v", f.Ev)
+	}
+	top, _ := peers[0].(map[string]any)
+	if top["key"] != "198.51.100.77" {
+		t.Errorf("top cause %v, want the peer that added the traffic", top)
+	}
+	if n, _ := top["now"].(float64); n < 19e6 || n > 21e6 {
+		t.Errorf("top cause now %v, want about 20 Mbit/s", top["now"])
+	}
+	if w, _ := top["was"].(float64); w != 0 {
+		t.Errorf("top cause was %v, want 0 a week ago", top["was"])
+	}
+	if ports, _ := f.Ev["ports"].([]any); len(ports) == 0 {
+		t.Errorf("no service in the evidence: %v", f.Ev)
+	}
+
+	// 19 Mbit/s: under the ceiling but inside the margin — still open
+	if _, err := d.Run(now.Add(-35 * time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if got := volumeFindings(t, d, now); got["volume/max"].Status != store.FindingOpen || got["volume_ok/max"].ID != 0 {
+		t.Fatalf("a rate at the line closed the finding: %v", got)
+	}
+
+	// 10 Mbit/s: clear — closed, with how long and how bad
+	if _, err := d.Run(now.Add(-20 * time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	got = volumeFindings(t, d, now)
+	if got["volume/max"].Status != store.FindingDone || got["volume_ok/max"].ID == 0 {
+		t.Fatalf("the recovery is not reported: %v", got)
+	}
+	ok := got["volume_ok/max"]
+	if m, _ := ok.Ev["mins"].(float64); m < 20 || m > 40 {
+		t.Errorf("recovery says %v minutes, want about 30", ok.Ev["mins"])
+	}
+	if p, _ := ok.Ev["peak"].(float64); p < 29e6 {
+		t.Errorf("recovery peak %v, want about 30 Mbit/s", ok.Ev["peak"])
+	}
+
+	// 30 Mbit/s again: inside the cooldown, so not opened again
+	n := len(sent)
+	if _, err := d.Run(now.Add(-3 * time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if got := volumeFindings(t, d, now); got["volume/max"].Status == store.FindingOpen || len(sent) != n {
+		t.Fatalf("a limit that had just recovered was opened again: %v", got)
+	}
+}
+
+// the usual rate is the middle of the earlier weeks, so one odd week does
+// not spoil it; a ceiling rests on enough sampled flows.
+func TestVolumeUsualRateAndSamples(t *testing.T) {
+	if testing.Short() {
+		t.Skip("stores weeks")
+	}
+	rate := func(ago time.Duration) float64 {
+		switch {
+		case ago > 20*24*time.Hour: // three weeks back: an odd week
+			return 100
+		}
+		return 10
+	}
+	d, now := volumeFixtureB(t, "watch Shop surge=100% max=1G for=5m\n", rate, nil, 3)
+	w := d.Inv.Watches()[0]
+	vs, err := d.Judge(w, now.Add(-30*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range vs {
+		if v.Rule == "surge" {
+			if v.Weeks != 3 || v.Base < 9e6 || v.Base > 11e6 {
+				t.Errorf("usual rate %v from %d weeks, want 10 Mbit/s from 3", v.Base, v.Weeks)
+			}
+			if v.Status != "ok" {
+				t.Errorf("surge status %q, want ok", v.Status)
+			}
+		}
+	}
+
+	// a ceiling is not judged on four sampled flows (five minutes of one
+	// peer are five rows; with ten needed)
+	d2, now2 := volumeFixtureB(t, "watch Shop max=1M for=5m\n", func(time.Duration) float64 { return 30 }, nil, 1)
+	vs, err = d2.Judge(d2.Inv.Watches()[0], now2.Add(-30*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vs) != 1 || vs[0].Status != "unknown" || vs[0].Reason != ReasonFewSamples {
+		t.Errorf("verdict %+v, want unknown (few samples)", vs)
+	}
+}
+
+// A limit can be tried on the last days before it is written down: the
+// same verdicts, played back, name each stretch it would have spoken in —
+// once, not once per window.
+func TestVolumeBacktestAndSuggest(t *testing.T) {
+	if testing.Short() {
+		t.Skip("stores a week-old hour")
+	}
+	rate := func(ago time.Duration) float64 {
+		switch {
+		case ago > 6*24*time.Hour:
+			return 10
+		case ago <= 40*time.Minute && ago > 25*time.Minute:
+			return 30
+		case ago <= 100*time.Minute && ago > 80*time.Minute:
+			return 2
+		}
+		return 10
+	}
+	d, now := volumeFixture(t, "watch Shop max=20M min=3M surge=100% drop=50% for=10m\n", rate)
+	res, err := d.Backtest(d.Inv.Watches()[0], 1, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]Episode{}
+	for _, e := range res.Episodes {
+		got[e.Rule] = append(got[e.Rule], e)
+	}
+	for _, r := range []string{"max", "min", "surge", "drop"} {
+		if len(got[r]) != 1 {
+			t.Fatalf("%s: %d episodes, want 1 (%+v)", r, len(got[r]), res.Episodes)
+		}
+	}
+	if x := got["max"][0].Extreme; x < 29e6 || x > 31e6 {
+		t.Errorf("max episode peak %v, want about 30 Mbit/s", x)
+	}
+	if x := got["min"][0].Extreme; x < 1.9e6 || x > 2.1e6 {
+		t.Errorf("min episode low %v, want about 2 Mbit/s", x)
+	}
+	if res.Judged == 0 || res.Judged >= res.Windows {
+		t.Errorf("judged %d of %d windows; only the hours with data can be judged", res.Judged, res.Windows)
+	}
+
+	// nothing stored means nothing to say, and it says so
+	d2, now2 := volumeFixture(t, "watch Shop max=20M\n", rate)
+	res, err = d2.Backtest(d2.Inv.Watches()[0], 1, now2.Add(-30*24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Episodes) != 0 || res.Note != "no_history" {
+		t.Errorf("an empty past gave %+v", res)
+	}
+
+	// the suggestion rests on hours; too few and it proposes nothing
+	sg, err := d.Suggest(d.Inv.Watches()[0], 7, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sg.Max != 0 {
+		t.Errorf("suggested %v from %d hours, want nothing from so few", sg.Max, sg.Hours)
 	}
 }

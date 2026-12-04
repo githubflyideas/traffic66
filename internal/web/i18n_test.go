@@ -63,7 +63,7 @@ func TestTranslationsUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	used := regexp.MustCompile(`\bt\('([a-z0-9_]+\.[a-z0-9_.]*[a-z0-9])'\s*[,)]`)
-	for _, f := range []string{"app.js", "embed.js"} {
+	for _, f := range []string{"app.js", "limits.js", "embed.js"} {
 		js, err := fs.ReadFile(FS(), f)
 		if err != nil {
 			t.Fatal(err)

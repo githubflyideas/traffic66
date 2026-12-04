@@ -118,3 +118,12 @@ func FuzzUnmarshal(f *testing.F) {
 		}
 	})
 }
+
+// The OID constants of the client are well formed.
+func TestOIDConstantsParse(t *testing.T) {
+	for _, o := range []OID{OIDIfName, OIDIfHCInOctets, OIDIfHCInUcastPkt, OIDIfHCOutOctets, OIDIfHCOutUcastPkt, OIDIfHighSpeed, OIDIfAlias} {
+		if len(o) < 2 {
+			t.Fatalf("bad OID constant: %v", o)
+		}
+	}
+}

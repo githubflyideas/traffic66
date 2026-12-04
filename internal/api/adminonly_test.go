@@ -28,6 +28,7 @@ var openWrites = map[string]string{
 	"POST /api/findings":       "marking an alert handled is the everyday work, not administration",
 	"POST /api/sandbox/files":  "offline analysis: uploading a capture to look at",
 	"POST /api/sandbox/active": "choosing which uploaded capture to look at",
+	"POST /api/watches/test":   "a trial run of a limit over past data; stores nothing, one at a time",
 }
 
 // TestEveryWriteIsDecided reads the route table and fails on a writing

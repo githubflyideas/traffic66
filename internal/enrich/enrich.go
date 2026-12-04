@@ -1195,3 +1195,63 @@ func parseSpeed(v string) (uint64, error) {
 	}
 	return n * mul, nil
 }
+
+// ParseWatchLine reads one "watch" line, without the keyword, against the
+// product lines the inventory holds now, and applies nothing: it is how a
+// limit is tried before it is written down.
+func (inv *Inventory) ParseWatchLine(fields string) (Watch, error) {
+	w, err := parseWatch(strings.Fields(fields))
+	if err != nil {
+		return w, err
+	}
+	if p, ok := inv.Product(w.Target); ok {
+		w.Product, w.Addrs = p.Name, p.VIPs
+	} else {
+		a, err := netip.ParseAddr(w.Target)
+		if err != nil {
+			return w, fmt.Errorf("%s is neither a product line nor an address", w.Target)
+		}
+		w.Addrs = []netip.Addr{a.Unmap()}
+	}
+	if len(w.Addrs) > WatchMaxAddrs {
+		return w, fmt.Errorf("%s has more than %d addresses", w.Target, WatchMaxAddrs)
+	}
+	return w, nil
+}
+
+// FormatRate writes bits per second the way a watch line does: 20M, 1.5G.
+func FormatRate(v float64) string {
+	switch {
+	case v >= 1e9:
+		return fmt.Sprintf("%gG", math.Round(v/1e7)/100)
+	case v >= 1e6:
+		return fmt.Sprintf("%gM", math.Round(v/1e4)/100)
+	case v >= 1e3:
+		return fmt.Sprintf("%gk", math.Round(v/10)/100)
+	}
+	return fmt.Sprintf("%g", math.Round(v))
+}
+
+// Line writes the watch as it is written in the inventory.
+func (w Watch) Line() string {
+	s := "watch " + w.Target
+	if w.Dir != "" && w.Dir != "total" {
+		s += " dir=" + w.Dir
+	}
+	if w.Max > 0 {
+		s += " max=" + FormatRate(w.Max)
+	}
+	if w.Min > 0 {
+		s += " min=" + FormatRate(w.Min)
+	}
+	if w.Surge > 0 {
+		s += fmt.Sprintf(" surge=%g%%", math.Round(w.Surge*1000)/10)
+	}
+	if w.Drop > 0 {
+		s += fmt.Sprintf(" drop=%g%%", math.Round(w.Drop*1000)/10)
+	}
+	if w.For != 0 && w.For != 10*time.Minute {
+		s += fmt.Sprintf(" for=%dm", int(w.For/time.Minute))
+	}
+	return s
+}

@@ -264,10 +264,7 @@ func (d *Detector) Run(end time.Time) (int, error) {
 			all = append(all, fs...)
 		}
 	}
-	vf, vstate, err := d.volume(end)
-	if err != nil {
-		return 0, d.fail(err)
-	}
+	vf, vstate := d.volume(end)
 	all = append(all, vf...)
 	created := 0
 	for _, f := range all {

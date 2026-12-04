@@ -634,3 +634,7 @@ table.talk tr.shade{background:linear-gradient(to right,color-mix(in srgb,var(--
    registration line name the product, so only administrators see them. */
 body.white:not(.wadmin) #lic, body.white:not(.wadmin) #brandMeta{display:none}
 .partial{margin:0 0 12px;padding:8px 12px;border:1px solid var(--warn);border-radius:6px;color:var(--warn-ink);font-size:var(--fs-2,13px)}
+.wchip{display:inline-block;padding:1px 8px;border-radius:10px;border:1px solid currentColor;font-size:var(--fs-3,12px);margin:1px 0}
+.wchip.ok{color:var(--good)}.wchip.warn{color:var(--warn-ink)}.wchip.bad{color:var(--crit)}.wchip.muted{color:var(--muted,#8a8f98)}
+.wlform label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-3,12px)}
+table.wl{width:100%;border-collapse:collapse}table.wl td,table.wl th{padding:6px 8px;text-align:start;vertical-align:top}table.wl td.num,table.wl th.num{text-align:end}
