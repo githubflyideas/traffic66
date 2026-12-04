@@ -1,6 +1,7 @@
 package detect
 
 import (
+	"math"
 	"net/netip"
 	"strings"
 	"testing"
@@ -369,5 +370,54 @@ func TestVolumeBacktestAndSuggest(t *testing.T) {
 	}
 	if sg.Max != 0 {
 		t.Errorf("suggested %v from %d hours, want nothing from so few", sg.Max, sg.Hours)
+	}
+}
+
+// The figure an alert states is the figure the billing page shows for the
+// same window: the mean of the billing series' buckets in it, and (for
+// traffic that is all one direction through the product) the bytes of the
+// window as bits per second.
+func TestVolumeAlertMatchesBillingPage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("stores a few hours of flows")
+	}
+	rate := func(ago time.Duration) float64 {
+		if ago <= 40*time.Minute && ago > 25*time.Minute {
+			return 30
+		}
+		return 10
+	}
+	d, now := volumeFixture(t, "watch Shop max=20M for=10m\n", rate)
+	w := d.Inv.Watches()[0]
+	end := now.Add(-25 * time.Minute) // the window lies wholly in the 30 Mbit/s stretch
+	vs, err := d.Judge(w, end)
+	if err != nil || len(vs) != 1 || vs[0].Finding == nil {
+		t.Fatalf("verdicts: %v %+v", err, vs)
+	}
+	q := store.Query{From: end.Add(-w.For), To: end}
+	b, err := d.St.Billing(q, w.Addrs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sum float64
+	var n int
+	for i, ts := range b.Times {
+		if tm := time.UnixMilli(ts); !tm.Before(q.From) && tm.Before(q.To) {
+			sum += b.Total[i]
+			n++
+		}
+	}
+	if n == 0 {
+		t.Fatal("the billing series has no bucket in the window")
+	}
+	if page, alert := sum/float64(n), vs[0].Cur; math.Abs(page-alert) > 1 {
+		t.Errorf("billing page %.0f bit/s, alert %.0f bit/s", page, alert)
+	}
+	tot, err := d.St.Totals(q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bps := float64(tot.Wire) * 8 / w.For.Seconds(); math.Abs(bps-30e6) > 0.02*30e6 || math.Abs(vs[0].Cur-30e6) > 0.02*30e6 {
+		t.Errorf("30 Mbit/s were sent: totals say %.0f, alert says %.0f", bps, vs[0].Cur)
 	}
 }

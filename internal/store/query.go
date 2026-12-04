@@ -853,6 +853,9 @@ type Series struct {
 	// and how many distinct values there were
 	Totals   []float64 `json:"totals,omitempty"`
 	Distinct int       `json:"distinct,omitempty"`
+	// PartialFrom (ms) is set by the API when only the later part of the
+	// range could be answered, because the flow records do not reach back.
+	PartialFrom int64 `json:"partial_from,omitempty"`
 	// SettledTo is the moment up to which the data is complete, in
 	// milliseconds. Buckets after it are drawn, because leaving the newest
 	// data off a live chart is its own kind of lie, but they are still

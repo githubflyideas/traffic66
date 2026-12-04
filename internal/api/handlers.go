@@ -857,6 +857,9 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
+	if t := s.Store.PartialFrom(q); !t.IsZero() {
+		se.PartialFrom = t.UnixMilli()
+	}
 	writeJSON(w, http.StatusOK, se)
 }
 
