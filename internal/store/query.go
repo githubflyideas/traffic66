@@ -359,8 +359,8 @@ type dimDef struct {
 }
 
 var dims = map[string]dimDef{
-	"client":   {expr: "client", rollup: "host:1", peers: "server", intCol: "bool_or(cli_int)"},
-	"server":   {expr: "server", extra: "any_value(peer_cc)", rollup: "host:2", peers: "client", intCol: "bool_or(srv_int)"},
+	"client": {expr: "client", rollup: "host:1", peers: "server", intCol: "bool_or(cli_int)"},
+	"server": {expr: "server", extra: "any_value(peer_cc)", rollup: "host:2", peers: "client", intCol: "bool_or(srv_int)"},
 	// the same two lists with the remote side's country and network
 	// (country|AS number|name) next to each address, for the peers table
 	"peer_srv": {expr: "server", extra: "concat(any_value(peer_cc), '|', any_value(peer_asn), '|', any_value(peer_org))", peers: "client", intCol: "bool_or(srv_int)"},
