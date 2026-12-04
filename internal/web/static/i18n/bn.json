@@ -1016,5 +1016,6 @@
 "det.retry": "আবার চেষ্টা করুন",
 "range.day": "দিন",
 "range.prev_day": "আগের দিন",
-"range.next_day": "পরের দিন"
+"range.next_day": "পরের দিন",
+"login.default_remote": "ডিফল্ট পাসওয়ার্ড শুধু স্থানীয় নেটওয়ার্ক থেকে কাজ করে। সার্ভারে চালান: traffic66 passwd"
 }

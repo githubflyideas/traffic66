@@ -1016,5 +1016,6 @@
 "det.retry": "再試行",
 "range.day": "日付",
 "range.prev_day": "前の日",
-"range.next_day": "次の日"
+"range.next_day": "次の日",
+"login.default_remote": "初期パスワードはローカルネットワークからのみ使えます。サーバーで次を実行してください：traffic66 passwd"
 }

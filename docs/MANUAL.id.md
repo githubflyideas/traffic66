@@ -63,7 +63,7 @@ macOS: jalankan dulu `xattr -dr com.apple.quarantine .` di folder itu.
 Lalu:
 
 - Antarmuka web: `http://<IP server>:8066`. Mendengarkan di semua antarmuka jaringan.
-- Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru.
+- Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru. Kata sandi bawaan hanya berfungsi dari jaringan lokal. Di server, jalankan: traffic66 passwd
 - Arahkan perangkat ke IP server: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (semua antarmuka; setiap port menerima semua protokol).
 
 <a id="2-examples"></a>

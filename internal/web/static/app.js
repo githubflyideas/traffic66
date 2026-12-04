@@ -327,6 +327,7 @@ async function loginError(res) {
   const j = await res.json().catch(() => ({}));
   if (res.status === 403 && j.code === 'cross_origin') return t('err.cross_origin');
   if (res.status === 429) return t('login.too_many');
+  if (j.code === 'default_password_remote') return t('login.default_remote');
   if (j.code === 'directory_unavailable') return t('login.dir_down');
   if (res.status >= 500) return failText(res, j);
   return t('login.bad');

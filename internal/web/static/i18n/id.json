@@ -1016,5 +1016,6 @@
 "det.retry": "Coba lagi",
 "range.day": "Hari",
 "range.prev_day": "Hari sebelumnya",
-"range.next_day": "Hari berikutnya"
+"range.next_day": "Hari berikutnya",
+"login.default_remote": "Kata sandi bawaan hanya berfungsi dari jaringan lokal. Di server, jalankan: traffic66 passwd"
 }

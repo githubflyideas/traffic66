@@ -1016,5 +1016,6 @@
 "det.retry": "أعد المحاولة",
 "range.day": "اليوم",
 "range.prev_day": "اليوم السابق",
-"range.next_day": "اليوم التالي"
+"range.next_day": "اليوم التالي",
+"login.default_remote": "كلمة المرور الافتراضية تعمل من الشبكة المحلية فقط. على الخادم نفّذ: traffic66 passwd"
 }

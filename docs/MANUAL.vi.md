@@ -63,7 +63,7 @@ macOS: trước tiên chạy `xattr -dr com.apple.quarantine .` trong thư mục
 Sau đó:
 
 - Giao diện web: `http://<IP máy chủ>:8066`. Lắng nghe trên mọi card mạng.
-- Đăng nhập: người dùng `admin`, mật khẩu `traffic66`. Lần đăng nhập đầu bắt buộc đặt mật khẩu mới.
+- Đăng nhập: người dùng `admin`, mật khẩu `traffic66`. Lần đăng nhập đầu bắt buộc đặt mật khẩu mới. Mật khẩu mặc định chỉ dùng được từ mạng cục bộ. Trên máy chủ, hãy chạy: traffic66 passwd
 - Cho thiết bị gửi về IP máy chủ: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (mọi card mạng; mỗi cổng nhận mọi giao thức).
 
 <a id="2-examples"></a>

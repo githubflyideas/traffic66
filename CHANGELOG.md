@@ -12,6 +12,8 @@ heading is the version number.
 - Details of an address: look at it as the client, as the server, or both; **Top peers** are loaded on a click, so the page runs no more queries than before.
 - Fuzz tests for capture files (pcap, pcapng), frame parsing and SNMP messages join the flow decoders', and CI runs each for 20 seconds. A browser smoke test walks the main pages of the demo in CI.
 - `docs/API.md` states what the HTTP API keeps the same inside version 1.
+- The range bar can pick a day and step a day at a time (‹ ›), so the days before yesterday are one click away.
+- The password every installation starts with works from the machine itself and from private and link-local addresses only; from anywhere else the sign-in is refused with `default_password_remote` (403) until the password is set on the server with `traffic66 passwd`. Before this, whoever reached the port first could set the password.
 
 ## 2.16.3
 

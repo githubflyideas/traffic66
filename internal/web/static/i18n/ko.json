@@ -1016,5 +1016,6 @@
 "det.retry": "다시 시도",
 "range.day": "날짜",
 "range.prev_day": "이전 날",
-"range.next_day": "다음 날"
+"range.next_day": "다음 날",
+"login.default_remote": "기본 비밀번호는 로컬 네트워크에서만 사용할 수 있습니다. 서버에서 다음을 실행하세요: traffic66 passwd"
 }

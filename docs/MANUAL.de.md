@@ -62,7 +62,7 @@ macOS: zuerst im Ordner `xattr -dr com.apple.quarantine .` ausführen.
 Dann:
 
 - Weboberfläche: `http://<Server-IP>:8066`. Sie lauscht auf allen Netzwerkschnittstellen.
-- Anmelden: Benutzer `admin`, Passwort `traffic66`. Bei der ersten Anmeldung setzen Sie ein neues Passwort.
+- Anmelden: Benutzer `admin`, Passwort `traffic66`. Bei der ersten Anmeldung setzen Sie ein neues Passwort. Das Standardpasswort gilt nur im lokalen Netz. Auf dem Server ausführen: traffic66 passwd
 - Geräte an die Server-IP senden lassen: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (alle Schnittstellen; jeder Port nimmt jedes Protokoll).
 
 <a id="2-examples"></a>

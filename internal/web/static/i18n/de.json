@@ -1016,5 +1016,6 @@
 "det.retry": "Erneut versuchen",
 "range.day": "Tag",
 "range.prev_day": "Vorheriger Tag",
-"range.next_day": "Nächster Tag"
+"range.next_day": "Nächster Tag",
+"login.default_remote": "Das Standardpasswort gilt nur im lokalen Netz. Auf dem Server ausführen: traffic66 passwd"
 }

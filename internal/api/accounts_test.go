@@ -27,7 +27,7 @@ func TestAccounts(t *testing.T) {
 	}
 	call := func(method, path, body, cookie string) (*httptest.ResponseRecorder, string) {
 		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.RemoteAddr = "192.0.2.1:1"
+		r.RemoteAddr = "10.0.0.1:1"
 		if cookie != "" {
 			r.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
 		}

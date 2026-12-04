@@ -1016,5 +1016,6 @@
 "det.retry": "फिर कोशिश करें",
 "range.day": "दिन",
 "range.prev_day": "पिछला दिन",
-"range.next_day": "अगला दिन"
+"range.next_day": "अगला दिन",
+"login.default_remote": "डिफ़ॉल्ट पासवर्ड केवल स्थानीय नेटवर्क से काम करता है। सर्वर पर चलाएँ: traffic66 passwd"
 }

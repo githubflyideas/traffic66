@@ -62,7 +62,7 @@ echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && 
 
 Verify with `sysctl net.core.rmem_max` — it must print `16777216`. Later, `netstat -su` should keep showing `0 receive buffer errors`; a growing number there means the buffer is still too small (or was not applied).
 - Web UI: `http://<server IP>:8066`. It listens on all network interfaces.
-- Sign in: user `admin`, password `traffic66`. The first sign-in makes you set a new password.
+- Sign in: user `admin`, password `traffic66`. The first sign-in makes you set a new password. The default password only works from the local network. On the server, run: traffic66 passwd
 - Point your devices at the server IP: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (all interfaces; every port accepts every protocol).
 
 ## 2. Examples
