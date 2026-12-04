@@ -232,7 +232,7 @@
 "issue.assumed_unsampled": "Cet équipement n'a pas déclaré son taux d'échantillonnage : ses flux comptent 1:1. S'il échantillonne, faites-lui exporter les options de l'échantillonneur (l'intervalle d'échantillonnage). S'il exporte chaque paquet, ajoutez unsampled à sa ligne device dans l'inventaire.",
 "issue.loss": "{p} des paquets exportés ont été perdus en route (trous dans les numéros de séquence). Les totaux sont compensés, pas le détail par hôte. Si « netstat -su » sur cette machine montre des receive buffer errors en hausse, augmentez net.core.rmem_max ; sinon, vérifiez le chemin réseau.",
 "issue.no_template": "Des données arrivent mais pas encore leur modèle. Elles sont conservées et décodées dès l'arrivée du modèle.",
-"issue.clock_skew": "L'horloge de l'équipement est décalée de {s}. Les heures ont été corrigées sur l'heure de réception.",
+"issue.clock_skew": "L'horloge de l'équipement est décalée de {s}. Si le décalage est stable, ses heures sont corrigées de cette valeur ; sinon elles sont remplacées par l'heure d'arrivée.",
 "issue.decode_errors": "Certains datagrammes n'ont pas pu être décodés. Vérifiez le port et le protocole d'envoi.",
 "empty.nodata": "Aucune donnée sur cette période.",
 "empty.first": "Rien reçu pour l'instant. Envoyez le sFlow sur le port UDP 6343, le NetFlow sur 2055 ou l'IPFIX sur 4739 de cette machine.",

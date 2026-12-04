@@ -272,8 +272,20 @@ func (c *Collector) fixTimes(recs []flow.Record, now time.Time) {
 	if !c.Live {
 		return
 	}
+	fix := map[netip.Addr]time.Duration{}
 	for i := range recs {
 		r := &recs[i]
+		// A device whose clock is off by a steady amount has it taken
+		// off first; what is still implausible after that, or was not
+		// steady, goes to the arrival time below.
+		f, ok := fix[r.Exporter]
+		if !ok {
+			f = c.NF.Correction(r.Exporter)
+			fix[r.Exporter] = f
+		}
+		if f != 0 {
+			r.Start, r.End = r.Start.Add(f), r.End.Add(f)
+		}
 		if r.End.After(now.Add(2*time.Minute)) || r.End.Before(now.Add(-3*time.Hour)) {
 			// Move the record to receive time and keep its duration. Times
 			// centuries off (microseconds in a millisecond field) cannot be
@@ -533,6 +545,9 @@ type SourceInfo struct {
 	// "sampling"; empty when nothing is held.
 	WaitStep  string        `json:"wait_step,omitempty"`
 	ClockSkew time.Duration `json:"clock_skew_ns"`
+	// ClockFix is the shift applied to this device's record times to
+	// make up for a clock that is off by a steady amount.
+	ClockFix time.Duration `json:"clock_fix_ns,omitempty"`
 	// NetFlow/IPFIX: the templates received (id and field ids), shown when
 	// the sampling rate is not declared
 	TemplateInfo []string `json:"template_info,omitempty"`
@@ -578,7 +593,7 @@ func (c *Collector) Sources() []SourceInfo {
 			Exporter: s.Exporter.Unmap().String(), Proto: s.Source.String(), Domain: s.Domain,
 			Packets: s.Packets, Records: s.Records, LostPct: lost, LostRecords: s.LostRecords, TransitPct: lost,
 			Sampling: samp, SamplingState: s.SamplingState, Pending: s.Pending, NoTemplate: s.NoTemplate,
-			Templates: s.Templates, LastSeen: s.LastSeen, ClockSkew: s.ClockSkew, LossComp: s.LossComp,
+			Templates: s.Templates, LastSeen: s.LastSeen, ClockSkew: s.ClockSkew, ClockFix: s.ClockFix, LossComp: s.LossComp,
 			TemplateInfo: s.TemplateInfo, DirField: s.DirField, FirstSeen: s.FirstSeen,
 			WaitStep: WaitStep(s.Templates, s.NoTemplate, s.SamplingState),
 		})

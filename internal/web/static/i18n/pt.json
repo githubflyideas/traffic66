@@ -232,7 +232,7 @@
 "issue.assumed_unsampled": "Este equipamento não declarou sua taxa de amostragem, então seus fluxos contam 1:1. Se ele amostra, faça-o exportar as opções do sampler (o intervalo de amostragem). Se exporta todos os pacotes, adicione unsampled à linha device dele no inventário.",
 "issue.loss": "{p} dos pacotes exportados se perderam no caminho (lacunas nos números de sequência). Os totais são compensados; o detalhe por host, não. Se “netstat -su” nesta máquina mostrar receive buffer errors aumentando, aumente net.core.rmem_max; senão, verifique o caminho de rede.",
 "issue.no_template": "Os dados estão chegando, mas o modelo ainda não. Eles ficam retidos e são decodificados assim que o modelo chegar.",
-"issue.clock_skew": "O relógio do equipamento está {s} fora. Os horários foram corrigidos para a hora de chegada.",
+"issue.clock_skew": "O relógio do dispositivo está desfasado {s}. Se o desvio for estável, as horas são corrigidas dessa quantidade; caso contrário, usa-se a hora de chegada.",
 "issue.decode_errors": "Alguns datagramas não puderam ser decodificados. Confira a porta e o protocolo de envio.",
 "empty.nodata": "Não há dados neste período.",
 "empty.first": "Nada recebido ainda. Envie sFlow para a porta UDP 6343, NetFlow para 2055 ou IPFIX para 4739 desta máquina.",

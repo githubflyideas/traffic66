@@ -44,6 +44,11 @@ type Stats struct {
 	// page can say how long it has been waiting for a template or a rate.
 	FirstSeen time.Time
 	ClockSkew time.Duration
+	// ClockFix is the shift applied to this device's record times, or
+	// zero: its clock is off by a steady amount, so its times are moved
+	// back by that amount rather than each one by its own distance from
+	// the arrival time. See Decoder.Correction.
+	ClockFix time.Duration
 }
 
 type key struct {
@@ -86,6 +91,8 @@ type samplerRef struct {
 }
 
 type session struct {
+	skewEst   time.Duration // smoothed export-time minus arrival-time
+	skewN     int           // datagrams in a row within clockTol of skewEst
 	stats     Stats
 	templates map[uint16]*template
 	held      map[uint16][]heldSet
@@ -206,6 +213,7 @@ func (d *Decoder) Stats() []Stats {
 	out := make([]Stats, 0, len(d.sessions))
 	for _, s := range d.sessions {
 		st := s.stats
+		st.ClockFix = s.fix()
 		st.Pending = len(s.pending)
 		st.Templates = len(s.templates)
 		for _, v := range s.tmplDesc {
@@ -485,8 +493,64 @@ func (s *session) touch(now time.Time, exportTime time.Time) {
 		s.stats.FirstSeen = now
 	}
 	if !exportTime.IsZero() {
-		s.stats.ClockSkew = exportTime.Sub(now)
+		sk := exportTime.Sub(now)
+		s.stats.ClockSkew = sk
+		s.noteSkew(sk)
 	}
+}
+
+// Clock correction. A device whose clock is off by a steady amount — a
+// time zone set as if it were UTC, a clock set by hand — stamps every
+// export with the same error, so the error can be measured on the
+// export headers and taken off the records. The offset is taken as
+// steady after clockSteady datagrams within clockTol of each other; a
+// jump starts the count again. Below clockMin the clock is called right
+// (network delay and a second's rounding are not a fault); above
+// clockMax it is not a time zone or a drift but a clock that was never
+// set, and the records take the arrival time instead.
+const (
+	clockSteady = 5
+	clockTol    = 30 * time.Second
+	clockMin    = 2 * time.Minute
+	clockMax    = 366 * 24 * time.Hour
+)
+
+func (s *session) noteSkew(sk time.Duration) {
+	d := sk - s.skewEst
+	if s.skewN == 0 || d > clockTol || d < -clockTol {
+		s.skewEst, s.skewN = sk, 1
+		return
+	}
+	s.skewEst += d / 8
+	if s.skewN < clockSteady {
+		s.skewN++
+	}
+}
+
+// fix is how far this session's record times are to be moved: minus the
+// steady offset, in whole seconds, or zero.
+func (s *session) fix() time.Duration {
+	e := s.skewEst
+	if s.skewN < clockSteady || e > -clockMin && e < clockMin || e > clockMax || e < -clockMax {
+		return 0
+	}
+	return -e.Round(time.Second)
+}
+
+// Correction is the shift to add to the record times of the device at
+// addr (zero: leave them). A device exporting under several observation
+// domains has one clock, so the most recently heard session decides.
+func (d *Decoder) Correction(addr netip.Addr) time.Duration {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	var best time.Time
+	var fix time.Duration
+	for k, s := range d.sessions {
+		if k.addr == addr && s.stats.LastSeen.After(best) {
+			best, fix = s.stats.LastSeen, s.fix()
+		}
+	}
+	return fix
 }
 
 // SetUnsampled replaces the list of exporters known to export every packet.

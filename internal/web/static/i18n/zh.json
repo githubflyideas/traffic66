@@ -232,7 +232,7 @@
 "issue.assumed_unsampled": "这台设备一直没有声明采样率，它的流按 1:1 计算。如果它开了采样，请让它导出采样器选项（采样间隔）。如果它不采样，在「台账」里它的设备行加上 unsampled。",
 "issue.loss": "导出包在路上丢了 {p}（序号有缺口）。总量已经补偿，但每台主机的明细无法找回。如果本机 “netstat -su” 里的 receive buffer errors 在增长，请调大 net.core.rmem_max；否则请检查网络链路。",
 "issue.no_template": "数据在进来，但模板还没到。数据已暂存，模板一到就解码。",
-"issue.clock_skew": "设备时钟偏差 {s}，时间已按收到的时刻校正。",
+"issue.clock_skew": "设备时钟偏差 {s}。偏差稳定时，该设备的时间会按此偏差整体校正；否则按收到的时刻处理。",
 "issue.decode_errors": "有部分报文解不开，请检查设备发送的端口和协议。",
 "empty.nodata": "这段时间没有数据。",
 "empty.first": "尚未收到任何数据。请将 sFlow 发送至本机 UDP 6343，NetFlow 至 2055，IPFIX 至 4739。",

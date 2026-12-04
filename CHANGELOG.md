@@ -6,6 +6,7 @@ heading is the version number.
 ## 2.17.1
 
 - A query the hourly summaries cannot answer — one filtered by address or port — is read from the flow records, which reach back only as far as their retention. For a range that started earlier the answer silently covered just the recent part. The overview and TOP answers now carry `partial_from` (ms) when that happens, and the page shows a note saying from when the answer counts.
+- A NetFlow/IPFIX device whose clock is off by a steady amount — a time zone set as if it were UTC, a clock set by hand — now has that offset taken off its record times, measured on its export headers (after five datagrams within 30 s of each other; offsets from 2 minutes to a year). Before, an error under three hours was shown as it was, putting traffic in the wrong hour and, for a flow two devices both saw, defeating the duplicate check. A clock that jumps about, or was never set, still has its records set to the arrival time. The source list carries `clock_fix_ns`.
 
 ## 2.17.0
 

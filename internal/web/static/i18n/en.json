@@ -232,7 +232,7 @@
 "issue.assumed_unsampled": "This device has not declared its sampling rate, so its flows count 1:1. If it samples, have it export its sampler options (the sampling interval). If it exports every packet, add unsampled to its device line in the Inventory.",
 "issue.loss": "{p} of the export packets were lost on the way here (gaps in their sequence numbers). Totals are compensated; per-host detail cannot be. If “netstat -su” on this machine shows receive buffer errors rising, raise net.core.rmem_max; otherwise check the network path.",
 "issue.no_template": "Data is arriving but its template has not. It is held and decoded as soon as the template arrives.",
-"issue.clock_skew": "The device clock is off by {s}. Times were corrected to arrival time.",
+"issue.clock_skew": "The device clock is off by {s}. If the offset is steady, its times are shifted back by that amount; otherwise they are set to the arrival time.",
 "issue.decode_errors": "Some datagrams could not be decoded. Check that the device sends to the right port and protocol.",
 "empty.nodata": "No data in this period.",
 "empty.first": "No data has been received yet. Direct sFlow to UDP 6343, NetFlow to 2055 or IPFIX to 4739 on this machine.",
