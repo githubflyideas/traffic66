@@ -2,6 +2,8 @@
 
 # traffic66 — colector y analizador de tráfico NetFlow, sFlow e IPFIX
 
+**▶ [Demo en línea (solo lectura, datos de ejemplo)](https://githubflyideas.github.io/traffic66/demo/)**
+
 Análisis de flujos sFlow, NetFlow e IPFIX en un solo programa: quién consume
 el ancho de banda, adónde va el tráfico y si las cifras cuadran con los
 contadores de interfaz de los propios equipos, en una interfaz web y en una

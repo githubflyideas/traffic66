@@ -2,6 +2,8 @@
 
 # traffic66 — kolektor dan penganalisis trafik NetFlow, sFlow, dan IPFIX
 
+**▶ [Demo langsung (hanya baca, data contoh)](https://githubflyideas.github.io/traffic66/demo/)**
+
 Analitik flow untuk sFlow, NetFlow, dan IPFIX dalam satu program: siapa yang
 memakai bandwidth, ke mana trafik mengalir, dan apakah angkanya cocok dengan
 counter interface di perangkat itu sendiri, lewat antarmuka web maupun

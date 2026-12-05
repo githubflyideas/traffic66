@@ -2,6 +2,8 @@
 
 # traffic66 — NetFlow、sFlow 和 IPFIX 采集器与流量分析器
 
+**▶ [在线演示（只读，示例数据）](https://githubflyideas.github.io/traffic66/demo/)**
+
 一个程序搞定 sFlow、NetFlow 和 IPFIX 流量分析（IPv4 与 IPv6）：谁在占用带宽、流量去了哪里、统计结果与设备自身的接口计数器是否对得上，在 Web 界面和终端界面中展示。
 
 流量数据只留在你自己的服务器上：没有遥测，不向任何地方上传。

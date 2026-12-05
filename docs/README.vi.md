@@ -2,6 +2,8 @@
 
 # traffic66 — Bộ thu thập và phân tích lưu lượng NetFlow, sFlow và IPFIX
 
+**▶ [Bản demo trực tuyến (chỉ đọc, dữ liệu mẫu)](https://githubflyideas.github.io/traffic66/demo/)**
+
 Phân tích luồng sFlow, NetFlow và IPFIX trong một chương trình duy nhất: ai
 đang dùng băng thông, lưu lượng đi đâu, và số liệu có khớp với bộ đếm giao
 diện của chính thiết bị hay không, trên giao diện web và giao diện dòng lệnh

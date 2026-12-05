@@ -2,6 +2,8 @@
 
 # traffic66 — NetFlow, sFlow ও IPFIX কালেক্টর এবং ট্রাফিক অ্যানালাইজার
 
+**▶ [লাইভ ডেমো (শুধু পড়ার জন্য, নমুনা ডেটা)](https://githubflyideas.github.io/traffic66/demo/)**
+
 sFlow, NetFlow ও IPFIX-এর জন্য flow analytics, একটিমাত্র প্রোগ্রামে: কে
 bandwidth ব্যবহার করছে, ট্রাফিক কোথায় যাচ্ছে, আর সংখ্যাগুলো ডিভাইসের নিজের
 interface counter-এর সাথে মেলে কি না — web UI ও terminal UI-তে।
