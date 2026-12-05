@@ -96,6 +96,8 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           "$(go env GOPATH)/bin/govulncheck" ./...
       - name: Test
+        env:
+          T66_EVAL_OUT: ${{ runner.temp }}
         run: |
           set -o pipefail
           # failing tests become annotations, readable without downloading logs
@@ -111,6 +113,9 @@ jobs:
             { echo '### Failed tests'; echo '```'; grep -vE '^(ok|\?) ' test.log | tail -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           }
+      - name: Detection eval scorecard
+        if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
+        run: if [ -f "$RUNNER_TEMP/scorecard.md" ]; then cat "$RUNNER_TEMP/scorecard.md" >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Race detector
         if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
         run: go test -race -count=1 ./...

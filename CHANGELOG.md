@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## Unreleased
+
+- **Detection eval.** A labelled evaluation set of our own (`internal/eval`): 41 events (25 attacks of ten kinds at several strengths, 8 attacks just below a rule's threshold, and 8 kinds of normal traffic that resemble an attack) mixed into six hours of the demo network and seen unsampled, at 1:1000 and at 1:4096. Every test run scores the detector against the labels and fails on any false finding or on an attack the recorded baseline found and this run did not. CI adds the scorecard to the job summary.
+
 ## 2.19.0
 
 - **Licence.** traffic66 now uses two standard licences and no terms of its own: PolyForm Noncommercial 1.0.0 for noncommercial use (personal use, schools, charities, research, government), and PolyForm Free Trial 1.0.0 for a company's evaluation of less than 32 days. Every other use, production use by a company included, needs a commercial licence; see `LICENSING.md`. The Additional Use Grant is withdrawn. Nothing in the program changes: an unregistered installation keeps working, with its mark and limits. Releases up to 2.18.0 stay under the terms they shipped with.
