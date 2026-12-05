@@ -87,9 +87,9 @@ Dann:
 
 In der Weboberfläche: **Hilfe** im Menü. Auf GitHub: [MANUAL.de.md](MANUAL.de.md)
 
-16 Sprachen. Kostenlos zur Evaluierung, für Schulen und für nichtkommerzielle Nutzung; andere Organisationen: 30 Tage Produktivbetrieb, danach Registrierung ([Lizenz](../LICENSE.md)).
+16 Sprachen. Kostenlos für nichtkommerzielle Nutzung; Unternehmen können weniger als 32 Tage evaluieren, danach ist eine kommerzielle Lizenz nötig ([Lizenz](../LICENSING.md)).
 
-- **Kostenlos**: Evaluierung, Tests und Demos für jede Organisation ohne Zeitlimit; Produktivbetrieb für Schulen und andere nichtkommerzielle Organisationen sowie für private nichtkommerzielle Nutzung. Andere Organisationen: 30 Tage Produktivbetrieb, danach Registrierung. Details: [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
+- **Kostenlos**: nichtkommerzielle Nutzung (privat, Schulen, gemeinnützige Organisationen, Forschung, Behörden) und die Evaluierung durch ein Unternehmen für weniger als 32 Tage. Jede andere Nutzung erfordert eine kommerzielle Lizenz. Details: [LICENSING.md](../LICENSING.md).
 
 | | Kostenlos | Standard | Enterprise | MSP |
 |---|---|---|---|---|

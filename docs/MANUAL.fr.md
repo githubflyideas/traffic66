@@ -20,7 +20,7 @@ Kafka ni base de données séparée.
 - Vérifie ses chiffres par rapport aux compteurs d'interface (sFlow ou SNMP) et explique pourquoi ils diffèrent.
 - Repère les scans, les essais de mots de passe, les mouvements latéraux, les envois inhabituels, les inondations et le trafic des listes de menaces, y compris à travers l'échantillonnage.
 - `traffic66 capture.pcap` analyse des captures de paquets sans rien configurer.
-- 16 langues. Gratuit pour l'évaluation, les établissements d'enseignement et l'usage non commercial ; les autres organisations : 30 jours en production, puis enregistrement ([licence](#licence)).
+- 16 langues. Gratuit pour un usage non commercial ; une entreprise peut l'évaluer moins de 32 jours, puis il lui faut une licence commerciale ([licence](#licence)).
 
 ![Vue d'ensemble : détections ouvertes, bande passante par application comparée à la même heure hier, principaux clients et services](images/overview.png)
 
@@ -580,7 +580,7 @@ Un onglet de la page d’inventaire. Une image de l’origine des flux : pour ch
 
 ### Licence
 
-Source disponible sous la [PolyForm Noncommercial License 1.0.0](../LICENSE.md) et le [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (le texte anglais fait foi) : gratuit pour l'évaluation, les établissements d'enseignement et l'usage non commercial ; les autres organisations s'enregistrent après 30 jours d'utilisation en production ; la vente, l'hébergement pour des tiers ou les produits concurrents nécessitent une licence commerciale. Rien n'est jamais désactivé. Le bas de chaque page affiche le numéro d'installation ; envoyez-le à l'auteur et placez le `license.json` reçu en retour dans le répertoire de données. Contact : <route66traffic66@gmail.com>.
+Source disponible sous deux licences standard ([LICENSING.md](../LICENSING.md)) : la [PolyForm Noncommercial License 1.0.0](../LICENSE.md) pour un usage non commercial (personnel, établissements d'enseignement, associations, recherche, administrations) et la [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md) pour l'évaluation par une entreprise pendant moins de 32 jours. Tout autre usage, y compris l'utilisation en production par une entreprise, nécessite une licence commerciale. Rien n'est jamais désactivé. Le bas de chaque page affiche le numéro d'installation ; envoyez-le à l'auteur et placez le `license.json` reçu en retour dans le répertoire de données. Contact : <route66traffic66@gmail.com>.
 
 Un administrateur peut aussi l'installer depuis la page : **Paramètres →
 Enregistrement et achat**, collez le contenu de `license.json` ou choisissez

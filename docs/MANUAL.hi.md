@@ -18,7 +18,7 @@ Elasticsearch, Kafka या अलग database के।
 - अपने आँकड़ों को interface counters (sFlow या SNMP) से मिलाकर जाँचता है और बताता है कि फ़र्क़ क्यों है।
 - scans, पासवर्ड का अनुमान, lateral movement, असामान्य uploads, floods और threat list वाला ट्रैफ़िक ढूँढता है, sampling के बावजूद भी।
 - `traffic66 capture.pcap` बिना किसी सेटअप के पैकेट कैप्चर का विश्लेषण करता है।
-- 16 भाषाएँ। मूल्यांकन, स्कूलों और गैर-व्यावसायिक उपयोग के लिए मुफ़्त; अन्य संगठनों के लिए 30 दिन प्रोडक्शन उपयोग, फिर पंजीकरण ([लाइसेंस](#licence))।
+- 16 भाषाएँ। गैर-व्यावसायिक उपयोग मुफ़्त; कंपनी 32 दिन से कम मूल्यांकन कर सकती है, उसके बाद commercial licence चाहिए ([लाइसेंस](#licence))।
 
 ![सारांश: खुली संदिग्ध गतिविधियाँ, कल इसी समय की तुलना में application के हिसाब से bandwidth, top clients और services](images/overview.png)
 
@@ -559,7 +559,7 @@ data directory में `raw/` (detail, हर घंटे की एक फ�
 
 ### लाइसेंस
 
-[PolyForm Noncommercial License 1.0.0](../LICENSE.md) और [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) के तहत source available (अंग्रेज़ी पाठ ही बाध्यकारी है): evaluation, स्कूलों और गैर-व्यावसायिक उपयोग के लिए मुफ़्त; अन्य संगठन production use के 30 दिन बाद रजिस्टर करते हैं; बेचने, दूसरों के लिए host करने या प्रतिस्पर्धी products के लिए commercial licence चाहिए। कभी कुछ बंद नहीं होता। हर पेज के नीचे installation number दिखता है; उसे लेखक को भेजें, और जो `license.json` वापस मिले उसे data directory में रखें। संपर्क: <route66traffic66@gmail.com>।
+दो मानक licences के तहत source available ([LICENSING.md](../LICENSING.md)): गैर-व्यावसायिक उपयोग (निजी, स्कूल, धर्मार्थ संस्थाएँ, शोध, सरकार) के लिए [PolyForm Noncommercial License 1.0.0](../LICENSE.md), और कंपनी द्वारा 32 दिन से कम के मूल्यांकन के लिए [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md)। कंपनी के production use सहित अन्य किसी भी उपयोग के लिए commercial licence चाहिए। कभी कुछ बंद नहीं होता। हर पेज के नीचे installation number दिखता है; उसे लेखक को भेजें, और जो `license.json` वापस मिले उसे data directory में रखें। संपर्क: <route66traffic66@gmail.com>।
 
 एडमिन इसे पेज से भी स्थापित कर सकता है: **सेटिंग्स → पंजीकरण और ख़रीद**,
 `license.json` की सामग्री चिपकाएँ या फ़ाइल चुनें, फिर **स्थापित करें**। कुछ भी

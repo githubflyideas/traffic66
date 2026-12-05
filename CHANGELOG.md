@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.19.0
+
+- **Licence.** traffic66 now uses two standard licences and no terms of its own: PolyForm Noncommercial 1.0.0 for noncommercial use (personal use, schools, charities, research, government), and PolyForm Free Trial 1.0.0 for a company's evaluation of less than 32 days. Every other use, production use by a company included, needs a commercial licence; see `LICENSING.md`. The Additional Use Grant is withdrawn. Nothing in the program changes: an unregistered installation keeps working, with its mark and limits. Releases up to 2.18.0 stay under the terms they shipped with.
+
 ## 2.18.0
 
 - **Licence.** Additional Use Grant 1.3 removes the free production use for small organizations. Evaluation, testing, development and demonstration stay free without time limit; schools, the other noncommercial organizations the base licence covers, and personal noncommercial use stay free; every other organization may run traffic66 in production for 30 days, and after that a Registration License is needed. A Registration License can be free of charge where the licensor chooses so (ask). Releases up to 2.17.1 stay under the grant they shipped with. The change lets the project plan its maintenance and support around the installations it knows about.

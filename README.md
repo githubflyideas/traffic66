@@ -75,7 +75,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 
 ## Licence
 
-- **Free**: evaluation, testing and demos for any organization, without time limit; production use by schools and other noncommercial organizations, and personal noncommercial use. Other organizations: 30 days of production use, then registration. Details: [LICENSE.md](LICENSE.md), [Additional Use Grant](ADDITIONAL-USE-GRANT.md).
+- **Free**: noncommercial use (personal, schools, charities, research, government), and a company's evaluation of less than 32 days. Every other use needs a commercial licence. Details: [LICENSING.md](LICENSING.md).
 
 | | Free | Standard | Enterprise | MSP |
 |---|---|---|---|---|

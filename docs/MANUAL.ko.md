@@ -12,7 +12,7 @@ ntopng, ElastiFlow, pmacct와 Grafana 조합, 또는 PRTG와 SolarWinds NTA의 �
 - 자체 수치를 인터페이스 카운터(sFlow 또는 SNMP)와 대조하고, 차이가 나는 이유를 알려 줍니다.
 - 스캔, 비밀번호 대입, 내부 확산, 비정상 업로드, 플러드, 위협 목록 트래픽을 샘플링을 거쳐서도 찾아냅니다.
 - `traffic66 capture.pcap`은 설정할 것 없이 패킷 캡처를 분석합니다.
-- 16개 언어 지원. 평가 용도, 학교, 비상업적 용도는 무료이며, 그 밖의 조직은 운영 사용 30일 후 등록이 필요합니다([라이선스](#licence)).
+- 16개 언어 지원. 비상업적 사용은 무료이며, 기업은 32일 미만 평가가 무료이고 그 후에는 상용 라이선스가 필요합니다([라이선스](#licence)).
 
 ![개요: 미처리 탐지, 어제 같은 시각과 비교한 애플리케이션별 대역폭, 상위 클라이언트와 서비스](images/overview.png)
 
@@ -478,7 +478,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 
 ### 라이선스
 
-[PolyForm Noncommercial License 1.0.0](../LICENSE.md)과 [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md)(영문이 구속력을 가짐)에 따른 소스 공개: 평가 용도, 학교, 비상업적 용도는 무료이고, 그 밖의 조직은 운영 사용 30일 뒤 등록합니다. 판매, 타인을 위한 호스팅, 경쟁 제품에는 상용 라이선스가 필요합니다. 꺼지는 기능은 전혀 없습니다. 모든 페이지 하단에 설치 번호가 표시되니 작성자에게 보내고, 돌려받은 `license.json`을 데이터 디렉터리에 넣으십시오. 연락처: <route66traffic66@gmail.com>.
+두 가지 표준 라이선스에 따른 소스 공개([LICENSING.md](../LICENSING.md)): 비상업적 사용(개인, 학교, 자선 단체, 연구 기관, 정부)에는 [PolyForm Noncommercial License 1.0.0](../LICENSE.md), 기업의 32일 미만 평가에는 [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md)가 적용됩니다. 기업의 운영 사용을 포함한 그 밖의 사용에는 상용 라이선스가 필요합니다. 꺼지는 기능은 전혀 없습니다. 모든 페이지 하단에 설치 번호가 표시되니 작성자에게 보내고, 돌려받은 `license.json`을 데이터 디렉터리에 넣으십시오. 연락처: <route66traffic66@gmail.com>.
 
 관리자는 화면에서 설치할 수도 있습니다. **설정 → 등록 및 구매**에서 `license.json` 내용을 붙여 넣거나 파일을 고른 뒤 **설치**를 누릅니다. 쓰기 전에 먼저 확인하며, 거부되면 이유를 알려 줍니다.
 

@@ -12,7 +12,7 @@
 - 用接口计数器（sFlow 或 SNMP）校验自己的统计结果，并说明对不上的原因。
 - 找出扫描、暴力破解、横向移动、异常上传、泛洪和威胁情报流量，采样数据同样适用。
 - `traffic66 capture.pcap` 直接分析抓包文件，无需任何配置。
-- 支持 16 种语言。评估、学校和非商业用途免费；其他组织生产使用 30 天后需要注册（[许可](#licence)）。
+- 支持 16 种语言。非商业使用免费；公司可免费评估不超过 32 天，之后需要商业许可（[许可](#licence)）。
 
 ![概览：未处理的发现、按应用划分的带宽与昨天同一时间对比、主要客户端和服务](images/overview.png)
 
@@ -504,7 +504,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 
 ### 许可
 
-以 [PolyForm Noncommercial License 1.0.0](../LICENSE.md) 和 [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) 公开源码（以英文文本为准）：评估、学校和非商业用途免费；其他组织在生产使用 30 天后需注册；销售、为他人托管或提供竞争性产品需要商业许可。任何功能都不会被关闭。每个页面底部显示安装编号；把它发给作者，并把收到的 `license.json` 放进数据目录。联系方式：<route66traffic66@gmail.com>。
+以两份标准许可公开源码（[LICENSING.md](../LICENSING.md)）：非商业使用（个人、学校、慈善、科研、政府）适用 [PolyForm Noncommercial License 1.0.0](../LICENSE.md)；公司评估不超过 32 天适用 [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md)。其他用途，包括公司的生产使用，都需要商业许可。任何功能都不会被关闭。每个页面底部显示安装编号；把它发给作者，并把收到的 `license.json` 放进数据目录。联系方式：<route66traffic66@gmail.com>。
 
 管理员也可以在页面上安装：**设定 → 注册与购买**，粘贴 `license.json` 的内容或选择该文件，然后点 **安装**。写入之前会先校验；被拒绝时会说明原因。
 

@@ -19,7 +19,7 @@ sem Elasticsearch, Kafka nem um banco de dados separado.
 - Confere os próprios números com os contadores de interface (sFlow ou SNMP) e explica por que diferem.
 - Encontra varreduras, tentativas de senhas, movimento lateral, envios incomuns, inundações e tráfego de listas de ameaças, inclusive através da amostragem.
 - `traffic66 capture.pcap` analisa capturas de pacotes sem configurar nada.
-- 16 idiomas. Gratuito para avaliação, escolas e uso não comercial; outras organizações: 30 dias em produção, depois registro ([licença](#licence)).
+- 16 idiomas. Gratuito para uso não comercial; uma empresa pode avaliar por menos de 32 dias e depois precisa de uma licença comercial ([licença](#licence)).
 
 ![Visão geral: detecções abertas, banda por aplicação em comparação com o mesmo horário de ontem, principais clientes e serviços](images/overview.png)
 
@@ -567,7 +567,7 @@ Uma aba da página de inventário. Um retrato de onde vêm os fluxos: para cada 
 
 ### Licença
 
-Código-fonte disponível sob a [PolyForm Noncommercial License 1.0.0](../LICENSE.md) e a [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (o texto em inglês é o que vale): gratuito para avaliação, escolas e uso não comercial; as demais organizações se registram após 30 dias de uso em produção; vender, hospedar para terceiros ou produtos concorrentes exigem uma licença comercial. Nada é desligado, nunca. O rodapé de cada página mostra o número de instalação; envie-o ao autor e coloque o `license.json` que receber de volta no diretório de dados. Contato: <route66traffic66@gmail.com>.
+Código-fonte disponível sob duas licenças padrão ([LICENSING.md](../LICENSING.md)): a [PolyForm Noncommercial License 1.0.0](../LICENSE.md) para uso não comercial (pessoal, escolas, organizações beneficentes, pesquisa, governo) e a [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md) para avaliação por uma empresa durante menos de 32 dias. Qualquer outro uso, incluindo o uso em produção por uma empresa, exige uma licença comercial. Nada é desligado, nunca. O rodapé de cada página mostra o número de instalação; envie-o ao autor e coloque o `license.json` que receber de volta no diretório de dados. Contato: <route66traffic66@gmail.com>.
 
 Um administrador também pode instalá-la pela página: **Configurações →
 Registro e compra**, cole o conteúdo de `license.json` ou escolha o arquivo e

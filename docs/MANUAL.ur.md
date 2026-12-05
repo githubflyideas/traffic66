@@ -20,7 +20,7 @@ Elasticsearch، Kafka یا الگ database کے۔
 - اپنے اعداد کو interface counters (sFlow یا SNMP) سے ملا کر جانچتا ہے اور بتاتا ہے کہ فرق کیوں ہے۔
 - scans، پاس ورڈ کا اندازہ، lateral movement، غیر معمولی uploads، floods اور threat list والی ٹریفک ڈھونڈتا ہے، sampling کے باوجود بھی۔
 - `traffic66 capture.pcap` بغیر کسی سیٹ اپ کے پیکٹ کیپچر کا تجزیہ کرتا ہے۔
-- 16 زبانیں۔ جانچ، اسکولوں اور غیر تجارتی استعمال کے لیے مفت؛ دیگر تنظیموں کے لیے 30 دن پروڈکشن استعمال، پھر رجسٹریشن ([لائسنس](#licence))۔
+- 16 زبانیں۔ غیر تجارتی استعمال مفت؛ کمپنی 32 دن سے کم جانچ کر سکتی ہے، اس کے بعد تجارتی لائسنس درکار ہے ([لائسنس](#licence))۔
 
 ![جائزہ: کھلی مشتبہ سرگرمیاں، کل اسی وقت کے مقابلے میں application کے حساب سے bandwidth، سرفہرست clients اور services](images/overview.png)
 
@@ -561,7 +561,7 @@ data directory میں `raw/` (detail، ہر گھنٹے کی ایک فائل)، `
 
 ### لائسنس
 
-[PolyForm Noncommercial License 1.0.0](../LICENSE.md) اور [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) کے تحت source available (انگریزی متن لازم ہے): جانچ، اسکولوں اور غیر تجارتی استعمال کے لیے مفت؛ دیگر تنظیمیں 30 دن کے production استعمال کے بعد رجسٹر کرتی ہیں؛ بیچنے، دوسروں کے لیے host کرنے یا مقابل مصنوعات کے لیے تجارتی لائسنس چاہیے۔ کچھ بھی کبھی بند نہیں کیا جاتا۔ ہر صفحے کے نیچے installation نمبر دکھتا ہے؛ اسے مصنف کو بھیجیں، اور جو `license.json` واپس ملے اسے data directory میں رکھیں۔ رابطہ: <route66traffic66@gmail.com>۔
+دو معیاری لائسنسوں کے تحت source available ([LICENSING.md](../LICENSING.md)): غیر تجارتی استعمال (ذاتی، اسکول، خیراتی ادارے، تحقیق، حکومت) کے لیے [PolyForm Noncommercial License 1.0.0](../LICENSE.md)، اور کمپنی کی 32 دن سے کم جانچ کے لیے [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md)۔ کمپنی کے production استعمال سمیت کسی بھی دوسرے استعمال کے لیے تجارتی لائسنس درکار ہے۔ کچھ بھی کبھی بند نہیں کیا جاتا۔ ہر صفحے کے نیچے installation نمبر دکھتا ہے؛ اسے مصنف کو بھیجیں، اور جو `license.json` واپس ملے اسے data directory میں رکھیں۔ رابطہ: <route66traffic66@gmail.com>۔
 
 ایڈمن اسے صفحے سے بھی نصب کر سکتا ہے: **ترتیبات ← رجسٹریشن اور خریداری**،
 `license.json` کا مواد چسپاں کریں یا فائل منتخب کریں، پھر **نصب کریں**۔ کچھ

@@ -87,9 +87,9 @@ Ensuite :
 
 Dans l'interface web : **Aide** dans le menu. Sur GitHub : [MANUAL.fr.md](MANUAL.fr.md)
 
-16 langues. Gratuit pour l'évaluation, les établissements d'enseignement et l'usage non commercial ; les autres organisations : 30 jours en production, puis enregistrement ([licence](../LICENSE.md)).
+16 langues. Gratuit pour un usage non commercial ; une entreprise peut l'évaluer moins de 32 jours, puis il lui faut une licence commerciale ([licence](../LICENSING.md)).
 
-- **Gratuit** : évaluation, tests et démonstrations pour toute organisation, sans limite de durée ; utilisation en production pour les établissements d'enseignement, les autres organisations non commerciales et l'usage personnel non commercial. Les autres organisations : 30 jours en production, puis enregistrement. Détails : [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
+- **Gratuit** : usage non commercial (personnel, établissements d'enseignement, associations, recherche, administrations) et évaluation par une entreprise pendant moins de 32 jours. Tout autre usage nécessite une licence commerciale. Détails : [LICENSING.md](../LICENSING.md).
 
 | | Gratuit | Standard | Enterprise | MSP |
 |---|---|---|---|---|

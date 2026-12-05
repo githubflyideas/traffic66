@@ -20,7 +20,7 @@ datos aparte.
 - Contrasta sus cifras con los contadores de interfaz (sFlow o SNMP) y explica por qué difieren.
 - Detecta escaneos, adivinación de contraseñas, movimiento lateral, subidas inusuales, inundaciones y tráfico de listas de amenazas, también a través del muestreo.
 - `traffic66 capture.pcap` analiza capturas de paquetes sin configurar nada.
-- 16 idiomas. Gratis para evaluación, para centros educativos y para uso no comercial; las demás organizaciones: 30 días de uso en producción y después registro ([licencia](#licence)).
+- 16 idiomas. Gratis para uso no comercial; una empresa puede evaluarlo menos de 32 días y después necesita una licencia comercial ([licencia](#licence)).
 
 ![Resumen: hallazgos abiertos, ancho de banda por aplicación frente a la misma hora de ayer, principales clientes y servicios](images/overview.png)
 
@@ -571,7 +571,7 @@ Una pestaña de la página de inventario. Una imagen de dónde vienen los flujos
 
 ### Licencia
 
-Código fuente disponible bajo la [PolyForm Noncommercial License 1.0.0](../LICENSE.md) y la [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (el texto en inglés es el vinculante): gratis para evaluación, para centros educativos y para uso no comercial; las demás organizaciones se registran tras 30 días de uso en producción; vender, alojar para terceros o productos competidores requieren una licencia comercial. Nunca se desactiva nada. El pie de cada página muestra el número de instalación; envíelo al autor y ponga el `license.json` que reciba en el directorio de datos. Contacto: <route66traffic66@gmail.com>.
+Código fuente disponible bajo dos licencias estándar ([LICENSING.md](../LICENSING.md)): la [PolyForm Noncommercial License 1.0.0](../LICENSE.md) para uso no comercial (personal, centros educativos, organizaciones benéficas, investigación, administración pública) y la [PolyForm Free Trial License 1.0.0](../LICENSE-FREE-TRIAL.md) para la evaluación por una empresa durante menos de 32 días. Cualquier otro uso, incluido el uso en producción por una empresa, requiere una licencia comercial. Nunca se desactiva nada. El pie de cada página muestra el número de instalación; envíelo al autor y ponga el `license.json` que reciba en el directorio de datos. Contacto: <route66traffic66@gmail.com>.
 
 Un administrador también puede instalarla desde la página: **Configuración →
 Registro y compra**, pega el contenido de `license.json` o elige el archivo y

@@ -87,9 +87,9 @@ Sau đó:
 
 Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](MANUAL.vi.md)
 
-16 ngôn ngữ. Miễn phí để đánh giá, cho trường học và mục đích phi thương mại; tổ chức khác: dùng thực tế 30 ngày, sau đó cần đăng ký ([giấy phép](../LICENSE.md)).
+16 ngôn ngữ. Miễn phí cho mục đích phi thương mại; doanh nghiệp được đánh giá dưới 32 ngày, sau đó cần giấy phép thương mại ([giấy phép](../LICENSING.md)).
 
-- **Miễn phí**: mọi tổ chức được đánh giá, thử nghiệm và trình diễn không giới hạn thời gian; dùng thực tế miễn phí cho trường học, các tổ chức phi thương mại khác và mục đích cá nhân phi thương mại. Tổ chức khác: dùng thực tế 30 ngày, sau đó cần đăng ký. Chi tiết: [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
+- **Miễn phí**: mục đích phi thương mại (cá nhân, trường học, tổ chức từ thiện, nghiên cứu, cơ quan nhà nước) và doanh nghiệp đánh giá dưới 32 ngày. Mọi mục đích khác cần giấy phép thương mại. Chi tiết: [LICENSING.md](../LICENSING.md).
 
 | | Miễn phí | Standard | Enterprise | MSP |
 |---|---|---|---|---|
