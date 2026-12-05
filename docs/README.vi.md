@@ -89,7 +89,7 @@ Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](
 
 16 ngôn ngữ. Miễn phí để đánh giá, cho trường học và mục đích phi thương mại; tổ chức khác: dùng thực tế 30 ngày, sau đó cần đăng ký ([giấy phép](../LICENSE.md)).
 
-- **Miễn phí**: mọi tổ chức được đánh giá, thử nghiệm và trình diễn không giới hạn thời gian; dùng thực tế miễn phí cho trường học và các tổ chức phi thương mại khác. Tổ chức khác: dùng thực tế 30 ngày, sau đó cần đăng ký. Chi tiết: [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
+- **Miễn phí**: mọi tổ chức được đánh giá, thử nghiệm và trình diễn không giới hạn thời gian; dùng thực tế miễn phí cho trường học, các tổ chức phi thương mại khác và mục đích cá nhân phi thương mại. Tổ chức khác: dùng thực tế 30 ngày, sau đó cần đăng ký. Chi tiết: [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
 
 | | Miễn phí | Standard | Enterprise | MSP |
 |---|---|---|---|---|

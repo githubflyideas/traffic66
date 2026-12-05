@@ -29,7 +29,7 @@ The Base License already permits educational institutions, charitable organizati
 
 ## 4. Service providers
 
-A contractor, consultant or managed service provider may install, configure, operate and modify the Software on behalf of a customer, in a deployment dedicated to that customer, for that customer's internal operations. Whether a Registration License is required is determined by the customer's status under section 2, and the customer is responsible for obtaining it.
+A contractor, consultant or managed service provider may install, configure, operate and modify the Software on behalf of a customer, in a deployment dedicated to that customer, for that customer's internal operations. Whether a Registration License is required is determined by the customer's status under sections 2 and 3, and the customer is responsible for obtaining it.
 
 ## 5. Limits
 
@@ -102,7 +102,7 @@ La Licence de base permet déjà aux établissements d'enseignement, organisatio
 
 ## 4. Prestataires de services
 
-Un sous-traitant, consultant ou fournisseur de services gérés peut installer, configurer, exploiter et modifier le Logiciel pour le compte d'un client, dans un déploiement dédié à ce client et pour les activités internes de ce client. La nécessité d'une Licence d'enregistrement est déterminée par la situation du client au regard de l'article 2, et il incombe au client de l'obtenir.
+Un sous-traitant, consultant ou fournisseur de services gérés peut installer, configurer, exploiter et modifier le Logiciel pour le compte d'un client, dans un déploiement dédié à ce client et pour les activités internes de ce client. La nécessité d'une Licence d'enregistrement est déterminée par la situation du client au regard des articles 2 et 3, et il incombe au client de l'obtenir.
 
 ## 5. Limites
 
@@ -175,7 +175,7 @@ La Licencia base ya permite a las instituciones educativas, organizaciones bené
 
 ## 4. Proveedores de servicios
 
-Un contratista, consultor o proveedor de servicios gestionados puede instalar, configurar, operar y modificar el Software en nombre de un cliente, en un despliegue dedicado a ese cliente y para las operaciones internas de ese cliente. La necesidad de una Licencia de registro se determina según la condición del cliente conforme a la sección 2, y corresponde al cliente obtenerla.
+Un contratista, consultor o proveedor de servicios gestionados puede instalar, configurar, operar y modificar el Software en nombre de un cliente, en un despliegue dedicado a ese cliente y para las operaciones internas de ese cliente. La necesidad de una Licencia de registro se determina según la condición del cliente conforme a las secciones 2 y 3, y corresponde al cliente obtenerla.
 
 ## 5. Límites
 
@@ -248,7 +248,7 @@ Traffic66（"本软件"）以 PolyForm Noncommercial License 1.0.0（"基础许�
 
 ## 4. 服务商
 
-承包商、顾问或托管服务商可代表客户、在专属于该客户的部署中，为该客户的内部运营安装、配置、运行和修改本软件。是否需要注册许可依该客户在第 2 条下的身份判断，由客户负责取得。
+承包商、顾问或托管服务商可代表客户、在专属于该客户的部署中，为该客户的内部运营安装、配置、运行和修改本软件。是否需要注册许可依该客户在第 2、3 条下的身份判断，由客户负责取得。
 
 ## 5. 限制
 
@@ -321,7 +321,7 @@ Traffic66（以下「本ソフトウェア」）は PolyForm Noncommercial Licen
 
 ## 4. サービス提供者
 
-請負業者、コンサルタントまたはマネージドサービス提供者は、顧客の代わりに、その顧客専用の環境において、その顧客の内部業務のために、本ソフトウェアを導入、設定、運用および改変できます。登録ライセンスの要否は第 2 条に基づく顧客の区分によって決まり、その取得は顧客の責任とします。
+請負業者、コンサルタントまたはマネージドサービス提供者は、顧客の代わりに、その顧客専用の環境において、その顧客の内部業務のために、本ソフトウェアを導入、設定、運用および改変できます。登録ライセンスの要否は第 2 条および第 3 条に基づく顧客の区分によって決まり、その取得は顧客の責任とします。
 
 ## 5. 制限
 

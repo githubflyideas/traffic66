@@ -5,7 +5,7 @@ heading is the version number.
 
 ## 2.18.0
 
-- **Licence.** Additional Use Grant 1.3 removes the free production use for small organizations. Evaluation, testing, development and demonstration stay free without time limit; schools and the other noncommercial organizations the base licence covers stay free; every other organization may run traffic66 in production for 30 days, and after that a Registration License is needed. A Registration License can be free of charge where the licensor chooses so (ask). Releases up to 2.17.1 stay under the grant they shipped with. The change lets the project plan its maintenance and support around the installations it knows about.
+- **Licence.** Additional Use Grant 1.3 removes the free production use for small organizations. Evaluation, testing, development and demonstration stay free without time limit; schools, the other noncommercial organizations the base licence covers, and personal noncommercial use stay free; every other organization may run traffic66 in production for 30 days, and after that a Registration License is needed. A Registration License can be free of charge where the licensor chooses so (ask). Releases up to 2.17.1 stay under the grant they shipped with. The change lets the project plan its maintenance and support around the installations it knows about.
 
 ## 2.17.1
 
