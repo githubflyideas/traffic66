@@ -87,9 +87,9 @@ Lalu:
 
 Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)
 
-16 bahasa. Gratis untuk evaluasi dan untuk organisasi kecil dengan kurang dari 100 orang dan pendapatan di bawah 1 juta USD per tahun ([lisensi](../LICENSE.md)).
+16 bahasa. Gratis untuk evaluasi, sekolah, dan penggunaan nonkomersial; organisasi lain: 30 hari penggunaan produksi, lalu registrasi ([lisensi](../LICENSE.md)).
 
-- **Gratis**: evaluasi, pengujian, dan demo untuk organisasi mana pun tanpa batas waktu; penggunaan produksi untuk organisasi kecil dengan kurang dari 100 orang (karyawan dan kontraktor) dan pendapatan di bawah 1 juta USD per tahun dan untuk penggunaan nonkomersial. Organisasi lebih besar: 30 hari penggunaan produksi, lalu registrasi. Rincian: [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
+- **Gratis**: evaluasi, pengujian, dan demo untuk organisasi mana pun tanpa batas waktu; penggunaan produksi untuk sekolah dan organisasi nonkomersial lainnya. Organisasi lain: 30 hari penggunaan produksi, lalu registrasi. Rincian: [LICENSE.md](../LICENSE.md), [Additional Use Grant](../ADDITIONAL-USE-GRANT.md).
 
 | | Gratis | Standard | Enterprise | MSP |
 |---|---|---|---|---|

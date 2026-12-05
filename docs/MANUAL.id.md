@@ -19,7 +19,7 @@ pcap, tanpa Elasticsearch, Kafka, atau database terpisah.
 - Mencocokkan angkanya dengan counter interface (sFlow atau SNMP) dan menjelaskan penyebab selisihnya.
 - Menemukan pemindaian, tebakan kata sandi, pergerakan lateral, unggahan tidak biasa, flood, dan trafik daftar ancaman, juga melalui sampling.
 - `traffic66 capture.pcap` menganalisis tangkapan paket tanpa pengaturan apa pun.
-- 16 bahasa. Gratis untuk evaluasi dan untuk organisasi kecil dengan kurang dari 100 orang dan pendapatan di bawah 1 juta USD per tahun ([lisensi](#licence)).
+- 16 bahasa. Gratis untuk evaluasi, sekolah, dan penggunaan nonkomersial; organisasi lain: 30 hari penggunaan produksi, lalu registrasi ([lisensi](#licence)).
 
 ![Ringkasan: temuan terbuka, bandwidth per aplikasi dibanding waktu yang sama kemarin, klien dan layanan teratas](images/overview.png)
 
@@ -568,14 +568,7 @@ Sebuah tab di halaman inventaris. Gambaran dari mana flow datang: untuk setiap p
 
 ### Lisensi
 
-Kode sumber tersedia di bawah [PolyForm Noncommercial License 1.0.0](../LICENSE.md)
-dan [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (teks bahasa
-Inggris yang mengikat): gratis untuk evaluasi dan untuk organisasi kecil dengan kurang dari 100 orang dan pendapatan di bawah 1 juta USD per tahun; organisasi yang lebih besar mendaftar setelah 30 hari
-penggunaan produksi; menjual, meng-host untuk pihak lain, atau produk pesaing
-memerlukan lisensi komersial. Tidak ada yang pernah dimatikan. Bagian bawah
-setiap halaman menampilkan nomor instalasi; kirim nomor itu kepada
-pembuatnya, lalu letakkan `license.json` yang Anda terima di direktori data.
-Kontak: <route66traffic66@gmail.com>.
+Kode sumber tersedia di bawah [PolyForm Noncommercial License 1.0.0](../LICENSE.md) dan [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (teks bahasa Inggris yang mengikat): gratis untuk evaluasi, sekolah, dan penggunaan nonkomersial; organisasi lain mendaftar setelah 30 hari penggunaan produksi; menjual, meng-host untuk pihak lain, atau produk pesaing memerlukan lisensi komersial. Tidak ada yang pernah dimatikan. Bagian bawah setiap halaman menampilkan nomor instalasi; kirim nomor itu kepada pembuatnya, lalu letakkan `license.json` yang Anda terima di direktori data. Kontak: <route66traffic66@gmail.com>.
 
 Administrator juga dapat memasangnya dari halaman: **Pengaturan → Pendaftaran
 & pembelian**, tempel isi `license.json` atau pilih filenya, lalu **Pasang**.

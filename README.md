@@ -75,7 +75,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 
 ## Licence
 
-- **Free**: evaluation, testing and demos for any organization, without time limit; production use by small organizations — fewer than 100 people (employees plus contractors) and under USD 1 million revenue a year — and noncommercial use. Larger organizations: 30 days of production use, then registration. Details: [LICENSE.md](LICENSE.md), [Additional Use Grant](ADDITIONAL-USE-GRANT.md).
+- **Free**: evaluation, testing and demos for any organization, without time limit; production use by schools and other noncommercial organizations. Other organizations: 30 days of production use, then registration. Details: [LICENSE.md](LICENSE.md), [Additional Use Grant](ADDITIONAL-USE-GRANT.md).
 
 | | Free | Standard | Enterprise | MSP |
 |---|---|---|---|---|

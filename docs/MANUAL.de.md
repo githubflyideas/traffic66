@@ -18,7 +18,7 @@ pcap-Analyse, ohne Elasticsearch, Kafka oder eine separate Datenbank.
 - Prüft seine Zahlen gegen die Schnittstellenzähler (sFlow oder SNMP) und erklärt, warum sie abweichen.
 - Erkennt Scans, Passwortraten, Lateral Movement, ungewöhnliche Uploads, Floods und Verkehr mit Adressen aus Bedrohungslisten, auch durch Sampling hindurch.
 - `traffic66 capture.pcap` analysiert Paketmitschnitte ohne jede Einrichtung.
-- 16 Sprachen. Kostenlos zur Evaluierung und für kleine Organisationen mit weniger als 100 Personen und unter 1 Mio. USD Jahresumsatz ([Lizenz](#licence)).
+- 16 Sprachen. Kostenlos zur Evaluierung, für Schulen und für nichtkommerzielle Nutzung; andere Organisationen: 30 Tage Produktivbetrieb, danach Registrierung ([Lizenz](#licence)).
 
 ![Übersicht: offene Befunde, Bandbreite nach Anwendung im Vergleich zur gleichen Zeit gestern, wichtigste Clients und Dienste](images/overview.png)
 
@@ -575,16 +575,7 @@ Ein Reiter der Inventarseite. Ein Bild davon, woher die Flows kommen: für jedes
 
 ### Lizenz
 
-Source-available unter der [PolyForm Noncommercial License 1.0.0](../LICENSE.md)
-und dem [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (die
-englische Fassung ist verbindlich): kostenlos zur Evaluierung und für
-kleine Organisationen mit weniger als 100 Personen und unter 1 Mio. USD Jahresumsatz; größere Organisationen
-registrieren sich nach 30 Tagen Produktivbetrieb; Verkauf, Hosting für
-Dritte oder konkurrierende Produkte erfordern eine kommerzielle Lizenz. Es
-wird nie etwas abgeschaltet. Am Fuß jeder Seite steht die 8-stellige
-Installationsnummer; senden Sie sie an den Autor und legen Sie die
-zurückgeschickte `license.json` in das Datenverzeichnis. Kontakt:
-<route66traffic66@gmail.com>.
+Source-available unter der [PolyForm Noncommercial License 1.0.0](../LICENSE.md) und dem [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (die englische Fassung ist verbindlich): kostenlos zur Evaluierung, für Schulen und für nichtkommerzielle Nutzung; andere Organisationen registrieren sich nach 30 Tagen Produktivbetrieb; Verkauf, Hosting für Dritte oder konkurrierende Produkte erfordern eine kommerzielle Lizenz. Es wird nie etwas abgeschaltet. Am Fuß jeder Seite steht die 8-stellige Installationsnummer; senden Sie sie an den Autor und legen Sie die zurückgeschickte `license.json` in das Datenverzeichnis. Kontakt: <route66traffic66@gmail.com>.
 
 Ein Administrator kann sie auch in der Oberfläche einspielen: **Einstellungen
 → Registrierung & Kauf**, den Inhalt von `license.json` einfügen oder die

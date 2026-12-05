@@ -19,7 +19,7 @@ Elasticsearch, Kafka hay một cơ sở dữ liệu riêng.
 - Đối chiếu số liệu với bộ đếm giao diện (sFlow hoặc SNMP) và giải thích vì sao chúng chênh lệch.
 - Phát hiện quét mạng, dò mật khẩu, di chuyển ngang (lateral movement), tải lên bất thường, tấn công flood và lưu lượng liên quan đến danh sách mối đe dọa, kể cả khi lấy mẫu.
 - `traffic66 capture.pcap` phân tích file bắt gói tin mà không cần cấu hình gì.
-- 16 ngôn ngữ. Miễn phí để dùng thử và cho tổ chức nhỏ dưới 100 người và doanh thu dưới 1 triệu USD mỗi năm ([giấy phép](#licence)).
+- 16 ngôn ngữ. Miễn phí để đánh giá, cho trường học và mục đích phi thương mại; tổ chức khác: dùng thực tế 30 ngày, sau đó cần đăng ký ([giấy phép](#licence)).
 
 ![Tổng quan: các phát hiện đang mở, băng thông theo ứng dụng so với cùng thời điểm hôm qua, các client và dịch vụ hàng đầu](images/overview.png)
 
@@ -561,14 +561,7 @@ Một thẻ của trang danh mục thiết bị. Bức tranh về nơi các lu�
 
 ### Giấy phép
 
-Mã nguồn công khai theo [PolyForm Noncommercial License 1.0.0](../LICENSE.md)
-và [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (bản tiếng Anh
-có giá trị pháp lý): miễn phí để dùng thử và cho tổ chức nhỏ dưới 100 người và doanh thu dưới 1 triệu USD mỗi năm; tổ
-chức lớn hơn đăng ký sau 30 ngày sử dụng thực tế; bán lại, cung cấp dịch vụ
-lưu trữ cho bên khác hoặc sản phẩm cạnh tranh cần giấy phép thương mại. Không
-có tính năng nào bị khóa. Cuối mỗi trang hiển thị mã cài đặt; gửi mã
-này cho tác giả và đặt file `license.json` nhận được vào thư mục dữ liệu. Liên
-hệ: <route66traffic66@gmail.com>.
+Mã nguồn công khai theo [PolyForm Noncommercial License 1.0.0](../LICENSE.md) và [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (bản tiếng Anh có giá trị pháp lý): miễn phí để đánh giá, cho trường học và mục đích phi thương mại; tổ chức khác đăng ký sau 30 ngày sử dụng thực tế; bán lại, cung cấp dịch vụ lưu trữ cho bên khác hoặc sản phẩm cạnh tranh cần giấy phép thương mại. Không có tính năng nào bị khóa. Cuối mỗi trang hiển thị mã cài đặt; gửi mã này cho tác giả và đặt file `license.json` nhận được vào thư mục dữ liệu. Liên hệ: <route66traffic66@gmail.com>.
 
 Quản trị viên cũng có thể cài trên trang: **Cài đặt → Đăng ký & mua**, dán nội
 dung `license.json` hoặc chọn tệp, rồi bấm **Cài**. Giấy phép được kiểm tra

@@ -18,7 +18,7 @@ Elasticsearch, Kafka या अलग database के।
 - अपने आँकड़ों को interface counters (sFlow या SNMP) से मिलाकर जाँचता है और बताता है कि फ़र्क़ क्यों है।
 - scans, पासवर्ड का अनुमान, lateral movement, असामान्य uploads, floods और threat list वाला ट्रैफ़िक ढूँढता है, sampling के बावजूद भी।
 - `traffic66 capture.pcap` बिना किसी सेटअप के पैकेट कैप्चर का विश्लेषण करता है।
-- 16 भाषाएँ। evaluation के लिए और छोटे संगठनों (100 से कम लोग और सालाना 10 लाख अमेरिकी डॉलर से कम आय) के लिए मुफ़्त ([लाइसेंस](#licence))।
+- 16 भाषाएँ। मूल्यांकन, स्कूलों और गैर-व्यावसायिक उपयोग के लिए मुफ़्त; अन्य संगठनों के लिए 30 दिन प्रोडक्शन उपयोग, फिर पंजीकरण ([लाइसेंस](#licence))।
 
 ![सारांश: खुली संदिग्ध गतिविधियाँ, कल इसी समय की तुलना में application के हिसाब से bandwidth, top clients और services](images/overview.png)
 
@@ -559,14 +559,7 @@ data directory में `raw/` (detail, हर घंटे की एक फ�
 
 ### लाइसेंस
 
-[PolyForm Noncommercial License 1.0.0](../LICENSE.md) और
-[Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) के तहत source
-available (अंग्रेज़ी पाठ ही बाध्यकारी है): evaluation के लिए और छोटे संगठनों (100 से कम लोग और सालाना 10 लाख अमेरिकी डॉलर से कम आय) के लिए मुफ़्त; बड़े संगठन production use के 30 दिन बाद रजिस्टर
-करते हैं; बेचने, दूसरों के लिए host करने या प्रतिस्पर्धी products के लिए
-commercial licence चाहिए। कभी कुछ बंद नहीं होता। हर पेज के नीचे
-installation number दिखता है; उसे लेखक को भेजें, और जो `license.json` वापस
-मिले उसे data directory में रखें। संपर्क:
-<route66traffic66@gmail.com>।
+[PolyForm Noncommercial License 1.0.0](../LICENSE.md) और [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) के तहत source available (अंग्रेज़ी पाठ ही बाध्यकारी है): evaluation, स्कूलों और गैर-व्यावसायिक उपयोग के लिए मुफ़्त; अन्य संगठन production use के 30 दिन बाद रजिस्टर करते हैं; बेचने, दूसरों के लिए host करने या प्रतिस्पर्धी products के लिए commercial licence चाहिए। कभी कुछ बंद नहीं होता। हर पेज के नीचे installation number दिखता है; उसे लेखक को भेजें, और जो `license.json` वापस मिले उसे data directory में रखें। संपर्क: <route66traffic66@gmail.com>।
 
 एडमिन इसे पेज से भी स्थापित कर सकता है: **सेटिंग्स → पंजीकरण और ख़रीद**,
 `license.json` की सामग्री चिपकाएँ या फ़ाइल चुनें, फिर **स्थापित करें**। कुछ भी

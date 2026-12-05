@@ -17,7 +17,7 @@ analysis, without Elasticsearch, Kafka or a separate database.
 - Checks its numbers against interface counters (sFlow or SNMP) and says why they differ.
 - Finds scans, password guessing, lateral movement, unusual uploads, floods and threat list traffic, also through sampling.
 - `traffic66 capture.pcap` analyses packet captures with nothing to set up.
-- 16 languages. Free for evaluation and for small organizations (fewer than 100 people and under USD 1 million revenue a year) ([licence](#licence)).
+- 16 languages. Free for evaluation, for schools and for noncommercial use; other organizations: 30 days of production use, then registration ([licence](#licence)).
 
 ![Overview: open findings, bandwidth by application compared with the same time yesterday, top clients and services](images/overview.png)
 
@@ -605,14 +605,7 @@ administrator edits it.
 
 ### Licence
 
-Source available under the [PolyForm Noncommercial License 1.0.0](../LICENSE.md)
-and the [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (English
-binding): free for evaluation and for small organizations (fewer than 100 people and under USD 1 million revenue a year);
-larger organizations register after 30 days of production use; selling,
-hosting for others or competing products need a commercial licence. The foot
-of each page shows the installation number; send it to the author,
-and put the `license.json` you get back in the data directory. Contact:
-<route66traffic66@gmail.com>.
+Source available under the [PolyForm Noncommercial License 1.0.0](../LICENSE.md) and the [Traffic66 Additional Use Grant](../ADDITIONAL-USE-GRANT.md) (English binding): free for evaluation, for schools and for noncommercial use; other organizations register after 30 days of production use; selling, hosting for others or competing products need a commercial licence. The foot of each page shows the installation number; send it to the author, and put the `license.json` you get back in the data directory. Contact: <route66traffic66@gmail.com>.
 
 An administrator can also install it on the page: **Settings → Registration &
 purchase**, paste the contents of `license.json` or choose the file, then

@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.18.0
+
+- **Licence.** Additional Use Grant 1.3 removes the free production use for small organizations. Evaluation, testing, development and demonstration stay free without time limit; schools and the other noncommercial organizations the base licence covers stay free; every other organization may run traffic66 in production for 30 days, and after that a Registration License is needed. A Registration License can be free of charge where the licensor chooses so (ask). Releases up to 2.17.1 stay under the grant they shipped with. The change lets the project plan its maintenance and support around the installations it knows about.
+
 ## 2.17.1
 
 - A query the hourly summaries cannot answer — one filtered by address or port — is read from the flow records, which reach back only as far as their retention. For a range that started earlier the answer silently covered just the recent part. The overview, TOP and series answers now carry `partial_from` (ms) when that happens, and the page shows a note saying from when the answer counts.
