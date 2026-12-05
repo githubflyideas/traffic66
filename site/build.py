@@ -32,7 +32,7 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..6
 MARK = ('<svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="12" fill="#2a78d6"/>'
         '<path d="M10 40l12-16 10 8 14-20" stroke="#fff" stroke-width="5" stroke-linecap="round" '
         'stroke-linejoin="round" fill="none"/><circle cx="46" cy="12" r="4" fill="#fff"/></svg>')
-NAV = [("home", "", "Home"), ("blog", "blog/", "Blog"),
+NAV = [("home", "", "Home"), ("", "demo/", "Live demo"), ("blog", "blog/", "Blog"),
        ("", "https://github.com/githubflyideas/traffic66/releases", "Download"),
        ("", "https://github.com/githubflyideas/traffic66", "GitHub")]
 # html lang and text direction of each post language
