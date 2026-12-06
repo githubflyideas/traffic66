@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -82,6 +83,10 @@ func TestHelperProcess(t *testing.T) {
 		passwd(args)
 	case "gen-token":
 		genToken(args)
+	case "simulate":
+		simulate(args)
+	case "offline":
+		runOffline(args)
 	case "main-version":
 		os.Args = append([]string{"traffic66"}, args...)
 		main()
@@ -95,7 +100,12 @@ func TestHelperProcess(t *testing.T) {
 
 func startHelper(t *testing.T, kind string, args []string, extraEnv ...string) *exec.Cmd {
 	t.Helper()
-	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperProcess$")
+	cargs := []string{"-test.run=^TestHelperProcess$"}
+	// a child's coverage counts too: it writes where this run writes
+	if f := flag.Lookup("test.gocoverdir"); f != nil && f.Value.String() != "" {
+		cargs = append(cargs, "-test.gocoverdir="+f.Value.String())
+	}
+	cmd := exec.Command(os.Args[0], cargs...)
 	b, err := json.Marshal(args)
 	if err != nil {
 		t.Fatal(err)
