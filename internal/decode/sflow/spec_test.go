@@ -152,10 +152,12 @@ func TestSkipsWhatItDoesNotUse(t *testing.T) {
 	vendor := xdr{}.opaque(9<<12|1, xdr{}.u32(1).u32(2).u32(3)) // an enterprise 9 sample
 	mpls := xdr{}.opaque(1006, xdr{}.u32(1).u32(2).u32(3).u32(4).u32(5))
 	vendorRec := xdr{}.opaque(4413<<12|5, xdr{}.u32(0xdeadbeef))
+	// enterprise 9's record 1001 is not the standard switch record 1001
+	lookAlike := xdr{}.opaque(9<<12|1001, xdr{}.u32(0x123).u32(0).u32(0x123).u32(0))
 	hdr := ipv4Header(hostA, hostB, 40000, 22, 60)
 	d := decode(t, datagram(agent4, vendor,
-		compactFlow(3, 7, 512, 1, 2, mpls, vendorRec, rawHeaderRec(11, 60, hdr), mpls)))
-	if len(d.Flows) != 1 || !d.Flows[0].Decoded || d.Flows[0].Record.DstPort != 22 || d.Flows[0].Rate != 512 {
+		compactFlow(3, 7, 512, 1, 2, mpls, vendorRec, lookAlike, rawHeaderRec(11, 60, hdr), mpls)))
+	if len(d.Flows) != 1 || !d.Flows[0].Decoded || d.Flows[0].Record.DstPort != 22 || d.Flows[0].Rate != 512 || d.Flows[0].Record.VLAN != 0 {
 		t.Fatalf("%+v", d.Flows)
 	}
 }
