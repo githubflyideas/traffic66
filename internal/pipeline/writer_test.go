@@ -66,6 +66,15 @@ func TestRunWritesEverything(t *testing.T) {
 	if w, want := wireOf(t, st, "10.0.0.1", now), uint64(cap(p.in))*1000; w != want {
 		t.Errorf("%d bytes stored, want %d: the records taken in, no more, no less", w, want)
 	}
+	// the flow records too, not only the summaries the totals come from
+	var rows int
+	if err := st.DB.QueryRow(`SELECT count(*) FROM hot`).Scan(&rows); err != nil || rows != cap(p.in) {
+		t.Errorf("%d flow rows stored (%v), want %d", rows, err, cap(p.in))
+	}
+	var sum uint64
+	if err := st.DB.QueryRow(`SELECT coalesce(sum(wire), 0)::UBIGINT FROM r_ts`).Scan(&sum); err != nil || sum != uint64(cap(p.in))*1000 {
+		t.Errorf("minute summaries: %d bytes (%v), want %d", sum, err, cap(p.in)*1000)
+	}
 	if d := p.Dropped.Load(); d != 1 {
 		t.Errorf("dropped %d, want 1", d)
 	}
