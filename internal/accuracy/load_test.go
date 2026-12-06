@@ -4,6 +4,8 @@ package accuracy
 
 import (
 	"context"
+	"fmt"
+	"math"
 	"math/rand/v2"
 	"net"
 	"net/netip"
@@ -249,4 +251,129 @@ func logPeakMemory(t *testing.T) {
 			}
 		}
 	}
+}
+
+// TestLoadSFlow sends sFlow over UDP as Nexus switches do (expanded samples,
+// interface numbers above 2^24) from many agents at once, and checks that
+// every sample is processed and every interface's traffic is stored under
+// it. Run with T66_LOAD=1 (T66_LOAD_RATE samples/s, _SECS, _AGENTS).
+func TestLoadSFlow(t *testing.T) {
+	frac := loadSetup(t)
+	env := func(k string, d int) int {
+		if v, err := strconv.Atoi(os.Getenv(k)); err == nil && v > 0 {
+			return v
+		}
+		return d
+	}
+	rate, secs, agents := env("T66_LOAD_RATE", 5000), env("T66_LOAD_SECS", 60), env("T66_LOAD_AGENTS", 20)
+	st, err := store.Open(store.Options{Dir: t.TempDir(), RawDays: 30, MemoryFraction: frac})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	p := pipeline.New(pipeline.Config{}, st, enrich.NewInventory(), enrich.NewASNDB(), enrich.NewThreats())
+	c := collector.New(p)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ran := make(chan struct{})
+	go func() { p.Run(ctx); close(ran) }()
+	l, err := c.Listen("127.0.0.1:0", "sflow")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go c.Serve(ctx, l)
+	conn, err := net.Dial("udp", l.LocalAddr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 48 Ethernet ports and 4 port-channels a switch, NX-OS numbering
+	var ifs []uint32
+	for i := uint32(0); i < 48; i++ {
+		ifs = append(ifs, 0x1a000000+i<<9)
+	}
+	for i := uint32(0); i < 4; i++ {
+		ifs = append(ifs, 0x16000000+i)
+	}
+	type key struct {
+		agent int
+		index uint32
+	}
+	truth := map[key]float64{}
+	seqs := map[key]uint32{}
+	dseq := make([]uint32, agents)
+	rng := rand.New(rand.NewPCG(11, 12))
+	const perDgram, sampling = 7, 4096
+	agentAddr := func(a int) netip.Addr { return netip.AddrFrom4([4]byte{10, 9, byte(a >> 8), byte(a)}) }
+	cpu0 := cpuTime()
+	start := time.Now()
+	sent, dgrams := 0, 0
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+	for n := 0; n < secs*100; n++ {
+		<-tick.C
+		for want := (n + 1) * rate / 100; sent < want; {
+			a := rng.IntN(agents)
+			samples := make([][]byte, 0, perDgram)
+			for j := 0; j < perDgram; j++ {
+				k := key{a, ifs[rng.IntN(len(ifs))]}
+				ip := 46 + rng.IntN(1500-46+1)
+				truth[k] += float64(ip+18) * sampling
+				seqs[k]++
+				hdr, _ := encode.Frame(clients[rng.IntN(len(clients))], servers[rng.IntN(len(servers))], uint16(1024+rng.IntN(60000)), 443, 6, 0, ip, 0x18)
+				samples = append(samples, nexusSample(seqs[k], k.index, sampling, uint32(ip+18), hdr))
+			}
+			dseq[a]++
+			conn.Write(nexusDatagram(agentAddr(a), dseq[a], samples))
+			sent += perDgram
+			dgrams++
+		}
+	}
+	time.Sleep(3 * time.Second)
+	el := time.Since(start)
+	cpu := cpuTime() - cpu0
+	cancel()
+	<-ran
+	got := p.Records.Load()
+	var lost uint64
+	for _, s := range c.Sources() {
+		lost += s.LostRecords
+	}
+	t.Logf("sent %d samples in %d datagrams from %d agents (%d data sources) in %s (%.0f samples/s); pipeline saw %d, dropped %d, undecoded datagrams %d, lost per sequence %d",
+		sent, dgrams, agents, len(truth), el.Round(time.Second), float64(sent)/el.Seconds(), got, p.Dropped.Load(), l.Undecoded.Load(), lost)
+	t.Logf("CPU %.0f%% of one core (including the sender)", cpu.Seconds()/el.Seconds()*100)
+	logPeakMemory(t)
+	if p.Dropped.Load() > 0 || got < uint64(sent) {
+		t.Errorf("samples were lost: sent %d, processed %d, dropped %d", sent, got, p.Dropped.Load())
+	}
+	rows, err := st.DB.Query(`SELECT val, sum(wire)::DOUBLE FROM r_dim WHERE dim IN ('obsif', 'obsunk') GROUP BY val`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	stored := map[string]float64{}
+	for rows.Next() {
+		var v string
+		var w float64
+		if err := rows.Scan(&v, &w); err != nil {
+			t.Fatal(err)
+		}
+		stored[v] = w
+	}
+	var all, sum, worst float64
+	for k, w := range truth {
+		name := fmt.Sprintf("%s/%d", agentAddr(k.agent), k.index)
+		e := math.Abs(stored[name]-w) / w
+		worst = math.Max(worst, e)
+		if e > 0.05 {
+			t.Errorf("%s: stored %.0f bytes, generated %.0f", name, stored[name], w)
+		}
+		all += w
+		sum += stored[name]
+		delete(stored, name)
+	}
+	t.Logf("per interface: largest error %.3f%%", worst*100)
+	if len(stored) != 0 {
+		t.Errorf("traffic stored under %d interfaces the switches do not have", len(stored))
+	}
+	check(t, "all interfaces", sum, all, 0.01)
 }
