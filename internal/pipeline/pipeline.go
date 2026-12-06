@@ -90,7 +90,7 @@ type dkey struct {
 type origin struct {
 	exporter netip.Addr
 	domain   uint32
-	obs      uint32
+	obs      uint64
 	inIf     uint32
 	outIf    uint32
 	dir      uint8
@@ -600,8 +600,8 @@ func (p *Pipeline) isDup(t time.Time, k dkey, o origin) bool {
 // exporter's flowDirection says; 0 when it cannot be told.
 func observedIf(r *flow.Record) uint32 {
 	switch {
-	case r.Observation != 0 && r.Observation>>24 == 0:
-		return r.Observation & 0xFFFFFF
+	case r.Observation != 0 && r.Observation>>32 == 0:
+		return uint32(r.Observation)
 	case r.Direction == 0:
 		return r.InIf
 	case r.Direction == 1:

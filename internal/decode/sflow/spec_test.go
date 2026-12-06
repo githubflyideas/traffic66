@@ -145,6 +145,39 @@ func TestExpandedSample(t *testing.T) {
 	}
 }
 
+// Two data sources are two sequences of sample numbers: the collector
+// measures losses and the effective rate per source. A source index is 32
+// bits in the expanded sample, and switches number interfaces up there:
+// NX-OS gives Ethernet1/1 0x1a000000, Ethernet1/2 0x1a000200 and
+// port-channel1 0x16000000. The record keeps the whole index, the interface
+// the flow was sampled on.
+func TestExpandedSourcesStayApart(t *testing.T) {
+	hdr := ipv4Header(hostA, hostB, 40000, 443, 1500)
+	d := decode(t, datagram(agent4,
+		expandedFlow(1, 0, 0x1a000000, 1000, 0, 1, 0, 2, rawHeaderRec(11, 1500, hdr)),
+		expandedFlow(1, 0, 0x1a000200, 1000, 0, 1, 0, 2, rawHeaderRec(11, 1500, hdr)),
+		expandedFlow(1, 0, 0x16000000, 1000, 0, 1, 0, 2, rawHeaderRec(11, 1500, hdr)),
+		expandedFlow(1, 1, 0x16000000, 1000, 0, 1, 0, 2, rawHeaderRec(11, 1500, hdr))))
+	seen := map[uint64]bool{}
+	for i, want := range []uint64{0x1a000000, 0x1a000200, 0x16000000, 1<<32 | 0x16000000} {
+		f := d.Flows[i]
+		if f.SourceID != want || f.Record.Observation != want {
+			t.Errorf("sample %d: source %#x, observation %#x, want %#x", i, f.SourceID, f.Record.Observation, want)
+		}
+		if seen[f.SourceID] {
+			t.Errorf("sample %d shares the source id %#x: two sequences would be read as one", i, f.SourceID)
+		}
+		seen[f.SourceID] = true
+	}
+	// the compact sample packs type and index in one word: 8 and 24 bits
+	d = decode(t, datagram(agent4,
+		compactFlow(1, 5, 1000, 5, 6, rawHeaderRec(11, 1500, hdr)),
+		compactFlow(1, 1<<24|5, 1000, 5, 6, rawHeaderRec(11, 1500, hdr))))
+	if a, b := d.Flows[0].Record.Observation, d.Flows[1].Record.Observation; a != 5 || b != 1<<32|5 {
+		t.Errorf("compact sources: %#x %#x, want 0x5 0x100000005", a, b)
+	}
+}
+
 // Vendor samples and records (enterprise not 0) and standard records the
 // decoder does not use are skipped by their length; what follows them is
 // still read.

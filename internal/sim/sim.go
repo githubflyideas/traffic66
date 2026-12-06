@@ -237,7 +237,7 @@ func (s *Sim) Records(t time.Time, dt time.Duration, today bool) ([]flow.Record,
 				}
 				r := flow.Record{Start: se.end.Add(-time.Second), End: se.end.Add(-time.Second), Src: se.client, Dst: se.server, SrcPort: se.cport, DstPort: c.port,
 					Proto: c.proto, Bytes: uint64(float64(obs) * frame), Packets: uint64(obs), L2: true, Sampling: switchRate, Mult: switchRate,
-					SamplingKnown: true, InIf: in, OutIf: out, Exporter: Switch, Source: flow.SrcSFlow, Observation: in, Direction: 255}
+					SamplingKnown: true, InIf: in, OutIf: out, Exporter: Switch, Source: flow.SrcSFlow, Observation: uint64(in), Direction: 255}
 				if dir == 1 {
 					r.Src, r.Dst, r.SrcPort, r.DstPort = se.server, se.client, c.port, se.cport
 				}

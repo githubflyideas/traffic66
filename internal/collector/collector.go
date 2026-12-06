@@ -63,7 +63,7 @@ type Collector struct {
 type sfKey struct {
 	agent    netip.Addr
 	subAgent uint32
-	source   uint32
+	source   uint64
 }
 
 type sfState struct {

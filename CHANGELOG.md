@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## Unreleased
+
+- **sFlow: interface numbers above 2^24.** In an expanded flow sample (format 3) the data source index is a 32-bit word, and some switches number their interfaces up there (Cisco NX-OS: Ethernet1/1 is 0x1a000000, Ethernet1/2 0x1a000200, port-channel1 0x16000000). The index was cut to 24 bits: traffic was put under the wrong interface or under none (Ethernet1/1 and port-channel1 under 0, Ethernet1/2 under 512), and interfaces whose index differed only above bit 24 shared one sequence of sample numbers, so the collector took the other's samples for losses and raised the effective sampling rate. In a test with three Nexus interfaces at 1:1000 the total came out 21 % too high; it now comes out within 0.2 % of the generated traffic, each interface under its own number. Compact samples (format 1), which pack the index in 24 bits, are unchanged.
+
 ## 2.19.1
 
 - **Detection eval.** A labelled evaluation set of our own (`internal/eval`): 41 events (25 attacks of ten kinds at several strengths, 8 attacks just below a rule's threshold, and 8 kinds of normal traffic that resemble an attack) mixed into six hours of the demo network and seen unsampled, at 1:1000 and at 1:4096. Every test run scores the detector against the labels and fails on any false finding or on an attack the recorded baseline found and this run did not. CI adds the scorecard to the job summary.

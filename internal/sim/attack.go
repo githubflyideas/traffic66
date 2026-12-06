@@ -66,7 +66,7 @@ func (s *Sim) switchSample(t time.Time, dt time.Duration, n float64, frame float
 		at := t.Add(time.Duration(s.rng.Int64N(int64(dt))))
 		recs = append(recs, flow.Record{Start: at, End: at, Src: src, Dst: dst, SrcPort: sp, DstPort: dp, Proto: 6, TCPFlags: flags,
 			Bytes: uint64(frame), Packets: 1, L2: true, Sampling: switchRate, Mult: switchRate, SamplingKnown: true,
-			InIf: in, OutIf: out, Exporter: Switch, Source: flow.SrcSFlow, Observation: in, Direction: 255})
+			InIf: in, OutIf: out, Exporter: Switch, Source: flow.SrcSFlow, Observation: uint64(in), Direction: 255})
 	}
 	return recs
 }

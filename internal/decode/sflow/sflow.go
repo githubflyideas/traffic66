@@ -36,7 +36,7 @@ const (
 // FlowSample is one decoded flow sample with the fields needed to measure
 // the effective sampling rate.
 type FlowSample struct {
-	SourceID uint32 // type<<24 | index
+	SourceID uint64 // type<<32 | index
 	Seq      uint32
 	Rate     uint32
 	Pool     uint32
@@ -138,11 +138,14 @@ func (d *Datagram) flowSample(b []byte, expanded bool, now time.Time) error {
 	s := FlowSample{}
 	s.Seq = r.U32()
 	if expanded {
+		// the expanded sample keeps the whole 32-bit index: switches
+		// number interfaces above 2^24 (NX-OS Ethernet1/1 is 0x1a000000)
 		typ := r.U32()
 		idx := r.U32()
-		s.SourceID = typ<<24 | idx&0xFFFFFF
+		s.SourceID = uint64(typ)<<32 | uint64(idx)
 	} else {
-		s.SourceID = r.U32()
+		w := r.U32()
+		s.SourceID = uint64(w>>24)<<32 | uint64(w&0xFFFFFF)
 	}
 	s.Rate = r.U32()
 	s.Pool = r.U32()

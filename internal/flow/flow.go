@@ -102,8 +102,8 @@ type Record struct {
 	// Domain is the NetFlow v9 source ID, IPFIX observation domain or sFlow
 	// sub-agent, so two logical exporters on one address stay apart.
 	Domain uint32
-	// Observation is the sFlow data source (type<<24|index); 0 otherwise.
-	Observation uint32
+	// Observation is the sFlow data source (type<<32|index); 0 otherwise.
+	Observation uint64
 	Source      Source
 }
 
