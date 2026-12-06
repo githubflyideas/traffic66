@@ -45,21 +45,16 @@ func TestForgetReachesQueuedWrites(t *testing.T) {
 	}
 }
 
-// Records that find the queue full are carried by the next records of
-// their exporter, so the exporter's total stays right; an exporter with
-// nothing after them gets nothing from another.
-func TestDroppedRecordsAreCarried(t *testing.T) {
+// Run writes beside the intake; when it stops, everything taken in is
+// written, in full, and nothing is invented or dropped.
+func TestRunWritesEverything(t *testing.T) {
 	p, st := setup(t)
 	now := time.Now().UTC().Truncate(time.Minute)
-	a, b := netip.MustParseAddr("10.0.0.1"), netip.MustParseAddr("10.0.0.2")
+	a := netip.MustParseAddr("10.0.0.1")
 	for range cap(p.in) {
 		p.Submit([]flow.Record{oneFlow(a, now)})
 	}
-	p.Submit([]flow.Record{oneFlow(a, now), oneFlow(a, now), oneFlow(a, now), oneFlow(a, now), oneFlow(a, now)})
-	p.Submit([]flow.Record{oneFlow(b, now)})
-	if d := p.Dropped.Load(); d != 6 {
-		t.Fatalf("dropped %d, want 6", d)
-	}
+	p.Submit([]flow.Record{oneFlow(a, now)}) // the queue is full: dropped and counted
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { p.Run(ctx); close(done) }()
@@ -68,57 +63,10 @@ func TestDroppedRecordsAreCarried(t *testing.T) {
 	}
 	cancel()
 	<-done
-	if w, want := wireOf(t, st, "10.0.0.1", now), uint64(cap(p.in)+5)*1000; w != want {
-		t.Errorf("exporter a: %d bytes stored, want %d (its dropped records carried)", w, want)
+	if w, want := wireOf(t, st, "10.0.0.1", now), uint64(cap(p.in))*1000; w != want {
+		t.Errorf("%d bytes stored, want %d: the records taken in, no more, no less", w, want)
 	}
-	if w := wireOf(t, st, "10.0.0.2", now); w != 0 {
-		t.Errorf("exporter b: %d bytes stored from another exporter's records", w)
-	}
-	if c := p.Carried.Load(); c != 5 {
-		t.Errorf("carried %d, want 5", c)
-	}
-}
-
-// A debt is given up after debtLife: an exporter heard from again much
-// later is not credited with traffic from before.
-func TestOldDebtIsGivenUp(t *testing.T) {
-	p, _ := setup(t)
-	exp := netip.MustParseAddr("10.0.0.1")
-	now := time.Now()
-	p.owe([]flow.Record{oneFlow(exp, now), oneFlow(exp, now)})
-	recs := []flow.Record{oneFlow(exp, now)}
-	p.carry(recs, now.Add(debtLife+time.Second))
-	if recs[0].Mult != 1 || p.Carried.Load() != 0 {
-		t.Errorf("an old debt was carried: mult %v, carried %d", recs[0].Mult, p.Carried.Load())
-	}
-	p.owe([]flow.Record{oneFlow(exp, now)})
-	if p.carry(recs, time.Now()); recs[0].Mult != 2 {
-		t.Errorf("a fresh debt of one: mult %v, want 2", recs[0].Mult)
-	}
-}
-
-// A debt is weight, kept per data source: samples dropped from a port
-// sampled at 1:4096 are carried by later samples of that port, not by a
-// port of the same switch sampled at 1:1000, and in full.
-func TestDebtIsWeightPerSource(t *testing.T) {
-	p, _ := setup(t)
-	sw := netip.MustParseAddr("10.0.0.9")
-	now := time.Now()
-	port := func(obs uint64, mult float64) flow.Record {
-		r := oneFlow(sw, now)
-		r.Observation, r.Mult = obs, mult
-		return r
-	}
-	p.owe([]flow.Record{port(0x1a000000, 4096), port(0x1a000000, 4096)})
-	recs := []flow.Record{port(0x1a000200, 1000), port(0x1a000000, 4096), port(0x1a000000, 4096)}
-	p.carry(recs, now)
-	if recs[0].Mult != 1000 {
-		t.Errorf("another port carried the debt: mult %v", recs[0].Mult)
-	}
-	if got := recs[1].Mult + recs[2].Mult; got != 4*4096 {
-		t.Errorf("the port's next samples stand for %v, want %v", got, 4*4096)
-	}
-	if c := p.Carried.Load(); c != 2 || len(p.debt) != 0 {
-		t.Errorf("carried %d, %d debts left", c, len(p.debt))
+	if d := p.Dropped.Load(); d != 1 {
+		t.Errorf("dropped %d, want 1", d)
 	}
 }

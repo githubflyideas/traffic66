@@ -257,9 +257,6 @@ func logPeakMemory(t *testing.T) {
 // interface numbers above 2^24) from many agents at once, and checks that
 // every sample is processed and every interface's traffic is stored under
 // it. Run with T66_LOAD=1 (T66_LOAD_RATE samples/s, _SECS, _AGENTS).
-// T66_LOAD_TAIL seconds at a tenth of the rate follow, as after a peak:
-// with a rate past what the machine processes, the samples dropped are
-// carried by the ones that come after, and the totals are checked.
 func TestLoadSFlow(t *testing.T) {
 	frac := loadSetup(t)
 	env := func(k string, d int) int {
@@ -269,7 +266,6 @@ func TestLoadSFlow(t *testing.T) {
 		return d
 	}
 	rate, secs, agents := env("T66_LOAD_RATE", 5000), env("T66_LOAD_SECS", 60), env("T66_LOAD_AGENTS", 20)
-	tail, _ := strconv.Atoi(os.Getenv("T66_LOAD_TAIL"))
 	st, err := store.Open(store.Options{Dir: t.TempDir(), RawDays: 30, MemoryFraction: frac})
 	if err != nil {
 		t.Fatal(err)
@@ -313,14 +309,9 @@ func TestLoadSFlow(t *testing.T) {
 	sent, dgrams := 0, 0
 	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
-	for n, want := 0, 0; n < (secs+tail)*100; n++ {
+	for n := 0; n < secs*100; n++ {
 		<-tick.C
-		if n < secs*100 {
-			want += rate / 100
-		} else {
-			want += rate / 1000
-		}
-		for sent < want {
+		for want := (n + 1) * rate / 100; sent < want; {
 			a := rng.IntN(agents)
 			samples := make([][]byte, 0, perDgram)
 			for j := 0; j < perDgram; j++ {
@@ -347,11 +338,11 @@ func TestLoadSFlow(t *testing.T) {
 	for _, s := range c.Sources() {
 		lost += s.LostRecords
 	}
-	t.Logf("sent %d samples in %d datagrams from %d agents (%d data sources) in %s (%.0f samples/s); pipeline saw %d, dropped %d (carried %d), undecoded datagrams %d, lost per sequence %d",
-		sent, dgrams, agents, len(truth), el.Round(time.Second), float64(sent)/el.Seconds(), got, p.Dropped.Load(), p.Carried.Load(), l.Undecoded.Load(), lost)
+	t.Logf("sent %d samples in %d datagrams from %d agents (%d data sources) in %s (%.0f samples/s); pipeline saw %d, dropped %d, undecoded datagrams %d, lost per sequence %d",
+		sent, dgrams, agents, len(truth), el.Round(time.Second), float64(sent)/el.Seconds(), got, p.Dropped.Load(), l.Undecoded.Load(), lost)
 	t.Logf("CPU %.0f%% of one core (including the sender)", cpu.Seconds()/el.Seconds()*100)
 	logPeakMemory(t)
-	if tail == 0 && (p.Dropped.Load() > 0 || got < uint64(sent)) {
+	if p.Dropped.Load() > 0 || got < uint64(sent) {
 		t.Errorf("samples were lost: sent %d, processed %d, dropped %d", sent, got, p.Dropped.Load())
 	}
 	rows, err := st.DB.Query(`SELECT val, sum(wire)::DOUBLE FROM r_dim WHERE dim IN ('obsif', 'obsunk') GROUP BY val`)
@@ -373,7 +364,7 @@ func TestLoadSFlow(t *testing.T) {
 		name := fmt.Sprintf("%s/%d", agentAddr(k.agent), k.index)
 		e := math.Abs(stored[name]-w) / w
 		worst = math.Max(worst, e)
-		if e > 0.05 && tail == 0 {
+		if e > 0.05 {
 			t.Errorf("%s: stored %.0f bytes, generated %.0f", name, stored[name], w)
 		}
 		all += w

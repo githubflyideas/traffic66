@@ -61,11 +61,6 @@ type Pipeline struct {
 	pending []wjob
 	wmu     sync.Mutex
 	wake    chan struct{}
-	// debt counts per data source the records dropped on a full queue,
-	// which its next records carry (see owe).
-	debtMu sync.Mutex
-	debt   map[debtKey]*debt
-	owing  atomic.Bool
 	// slbuf is reused by minuteSlices, which is called once per record and
 	// otherwise allocates a slice each time. Held under p.mu, like the batch.
 	slbuf []slice
@@ -80,9 +75,6 @@ type Pipeline struct {
 	// already held dedupMaxPerMinute flows.
 	DedupFull atomic.Uint64
 	Dropped   atomic.Uint64
-	// Carried counts the dropped records whose weight later records of
-	// the same exporter took on; Dropped less Carried is traffic missing.
-	Carried atomic.Uint64
 	// DroppedCounters counts interface counter snapshots dropped because
 	// the counter queue was full. The flows those counters would be
 	// checked against are still stored, so the gap has to be countable:
@@ -124,7 +116,6 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 		seed:   maphash.MakeSeed(),
 		expStr: map[netip.Addr]string{},
 		wake:   make(chan struct{}, 1),
-		debt:   map[debtKey]*debt{},
 	}
 }
 
@@ -137,7 +128,6 @@ func (p *Pipeline) Submit(recs []flow.Record) {
 	case p.in <- recs:
 	default:
 		p.Dropped.Add(uint64(len(recs)))
-		p.owe(recs)
 	}
 }
 
@@ -203,7 +193,6 @@ func (p *Pipeline) Run(ctx context.Context) {
 		case recs := <-p.in:
 			now := time.Now()
 			p.noteDelay(recs, now)
-			p.carry(recs, now)
 			p.mu.Lock()
 			for i := range recs {
 				p.process(&recs[i])
