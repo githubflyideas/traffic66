@@ -61,10 +61,10 @@ type Pipeline struct {
 	pending []wjob
 	wmu     sync.Mutex
 	wake    chan struct{}
-	// debt counts per exporter the records dropped on a full queue, which
-	// its next records carry (see owe).
+	// debt counts per data source the records dropped on a full queue,
+	// which its next records carry (see owe).
 	debtMu sync.Mutex
-	debt   map[netip.Addr]*debt
+	debt   map[debtKey]*debt
 	owing  atomic.Bool
 	// slbuf is reused by minuteSlices, which is called once per record and
 	// otherwise allocates a slice each time. Held under p.mu, like the batch.
@@ -124,7 +124,7 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 		seed:   maphash.MakeSeed(),
 		expStr: map[netip.Addr]string{},
 		wake:   make(chan struct{}, 1),
-		debt:   map[netip.Addr]*debt{},
+		debt:   map[debtKey]*debt{},
 	}
 }
 

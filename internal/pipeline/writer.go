@@ -1,6 +1,8 @@
 package pipeline
 
 import (
+	"math"
+	"net/netip"
 	"time"
 
 	"github.com/githubflyideas/traffic66/internal/flow"
@@ -24,9 +26,10 @@ type wjob struct {
 	seal time.Time
 }
 
-// maxPending is the number of jobs Run may have waiting before it writes
-// them itself: the database is not keeping up, and records wait on the
-// queue (and past it, are carried; see owe) rather than piling up here.
+// maxPending is the number of jobs Run may have waiting; past it, the
+// database is not keeping up and Run writes the oldest itself, so records
+// wait on the queue (and past it, are carried; see owe) rather than pile up
+// here. One job at a time: writing them all stopped the intake for seconds.
 const maxPending = 16
 
 // queue adds a job; p.mu must be held.
@@ -56,7 +59,7 @@ func (p *Pipeline) submitJobs() {
 	n := len(p.pending)
 	p.mu.Unlock()
 	if n > maxPending {
-		p.drain()
+		p.drainTo(maxPending)
 		return
 	}
 	select {
@@ -66,12 +69,15 @@ func (p *Pipeline) submitJobs() {
 }
 
 // drain writes every job waiting, in order; it returns when none is left.
-func (p *Pipeline) drain() {
+func (p *Pipeline) drain() { p.drainTo(0) }
+
+// drainTo writes the oldest jobs until no more than n are waiting.
+func (p *Pipeline) drainTo(n int) {
 	p.wmu.Lock()
 	defer p.wmu.Unlock()
 	for {
 		p.mu.Lock()
-		if len(p.pending) == 0 {
+		if len(p.pending) <= n {
 			p.mu.Unlock()
 			return
 		}
@@ -112,45 +118,59 @@ func (p *Pipeline) write(j wjob) {
 }
 
 // Records that find the queue full are not processed. So that the totals
-// stay right, they are counted against their exporter, and the next records
-// of that exporter carry them: each stands for itself and up to maxCarry of
-// those, as if the exporter had sampled more coarsely for that moment.
-// The totals stay right on average; what is lost is detail. A debt older
-// than debtLife is given up: the exporter's traffic has changed since.
+// stay right, their weight (what each stands for: its sampling rate) is
+// counted against the data source they came from (exporter, domain and, for
+// sFlow, the interface), and the next records of that source carry it: each
+// up to maxCarry times its own weight, as if the source had sampled more
+// coarsely for that moment. The totals stay right on average, also per
+// interface; what is lost is detail. A debt older than debtLife is given
+// up: the source's traffic has changed since.
 const (
 	maxCarry = 3
 	debtLife = 30 * time.Second
-	// maxDebtors bounds the exporters owed; the addresses come over UDP
-	maxDebtors = 4096
+	// maxDebtors bounds the sources owed; the addresses come over UDP
+	maxDebtors = 1 << 16
 )
 
+type debtKey struct {
+	exporter netip.Addr
+	domain   uint32
+	obs      uint64
+}
+
 type debt struct {
-	n  uint64
+	n  uint64  // records dropped
+	w  float64 // their weight
 	at time.Time
 }
 
-// owe counts dropped records against their exporters.
+func debtOf(r *flow.Record) debtKey {
+	return debtKey{r.Exporter.Unmap(), r.Domain, r.Observation}
+}
+
+// owe counts dropped records against their sources.
 func (p *Pipeline) owe(recs []flow.Record) {
 	now := time.Now()
 	p.debtMu.Lock()
 	defer p.debtMu.Unlock()
 	for i := range recs {
-		e := recs[i].Exporter.Unmap()
-		d := p.debt[e]
+		k := debtOf(&recs[i])
+		d := p.debt[k]
 		if d == nil {
 			if len(p.debt) >= maxDebtors {
 				continue
 			}
 			d = &debt{}
-			p.debt[e] = d
+			p.debt[k] = d
 		}
 		d.n++
+		d.w += max(recs[i].Mult, 1)
 		d.at = now
 	}
 	p.owing.Store(true)
 }
 
-// carry gives records the weight of the ones of their exporter dropped
+// carry gives records the weight of the ones of their source dropped
 // before them.
 func (p *Pipeline) carry(recs []flow.Record, now time.Time) {
 	if !p.owing.Load() {
@@ -160,21 +180,26 @@ func (p *Pipeline) carry(recs []flow.Record, now time.Time) {
 	defer p.debtMu.Unlock()
 	for i := range recs {
 		r := &recs[i]
-		e := r.Exporter.Unmap()
-		d := p.debt[e]
+		k := debtOf(r)
+		d := p.debt[k]
 		if d == nil {
 			continue
 		}
 		if now.Sub(d.at) > debtLife {
-			delete(p.debt, e)
+			delete(p.debt, k)
 			continue
 		}
-		k := min(d.n, maxCarry)
-		r.Mult = max(r.Mult, 1) * float64(1+k)
-		p.Carried.Add(k)
-		if d.n -= k; d.n == 0 {
-			delete(p.debt, e)
+		m := max(r.Mult, 1)
+		take := min(d.w, maxCarry*m)
+		r.Mult = m + take
+		// the records paid for, in proportion to the weight
+		c := min(d.n, uint64(math.Round(take/d.w*float64(d.n))))
+		if d.w -= take; d.w <= 0 {
+			c = d.n
+			delete(p.debt, k)
 		}
+		d.n -= c
+		p.Carried.Add(c)
 	}
 	p.owing.Store(len(p.debt) > 0)
 }

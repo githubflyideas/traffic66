@@ -96,3 +96,29 @@ func TestOldDebtIsGivenUp(t *testing.T) {
 		t.Errorf("a fresh debt of one: mult %v, want 2", recs[0].Mult)
 	}
 }
+
+// A debt is weight, kept per data source: samples dropped from a port
+// sampled at 1:4096 are carried by later samples of that port, not by a
+// port of the same switch sampled at 1:1000, and in full.
+func TestDebtIsWeightPerSource(t *testing.T) {
+	p, _ := setup(t)
+	sw := netip.MustParseAddr("10.0.0.9")
+	now := time.Now()
+	port := func(obs uint64, mult float64) flow.Record {
+		r := oneFlow(sw, now)
+		r.Observation, r.Mult = obs, mult
+		return r
+	}
+	p.owe([]flow.Record{port(0x1a000000, 4096), port(0x1a000000, 4096)})
+	recs := []flow.Record{port(0x1a000200, 1000), port(0x1a000000, 4096), port(0x1a000000, 4096)}
+	p.carry(recs, now)
+	if recs[0].Mult != 1000 {
+		t.Errorf("another port carried the debt: mult %v", recs[0].Mult)
+	}
+	if got := recs[1].Mult + recs[2].Mult; got != 4*4096 {
+		t.Errorf("the port's next samples stand for %v, want %v", got, 4*4096)
+	}
+	if c := p.Carried.Load(); c != 2 || len(p.debt) != 0 {
+		t.Errorf("carried %d, %d debts left", c, len(p.debt))
+	}
+}
