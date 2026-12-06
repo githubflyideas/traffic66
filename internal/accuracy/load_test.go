@@ -338,8 +338,8 @@ func TestLoadSFlow(t *testing.T) {
 	for _, s := range c.Sources() {
 		lost += s.LostRecords
 	}
-	t.Logf("sent %d samples in %d datagrams from %d agents (%d data sources) in %s (%.0f samples/s); pipeline saw %d, dropped %d, undecoded datagrams %d, lost per sequence %d",
-		sent, dgrams, agents, len(truth), el.Round(time.Second), float64(sent)/el.Seconds(), got, p.Dropped.Load(), l.Undecoded.Load(), lost)
+	t.Logf("sent %d samples in %d datagrams from %d agents (%d data sources) in %s (%.0f samples/s); pipeline saw %d, dropped %d (carried %d), undecoded datagrams %d, lost per sequence %d",
+		sent, dgrams, agents, len(truth), el.Round(time.Second), float64(sent)/el.Seconds(), got, p.Dropped.Load(), p.Carried.Load(), l.Undecoded.Load(), lost)
 	t.Logf("CPU %.0f%% of one core (including the sender)", cpu.Seconds()/el.Seconds()*100)
 	logPeakMemory(t)
 	if p.Dropped.Load() > 0 || got < uint64(sent) {

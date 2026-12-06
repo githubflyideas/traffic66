@@ -156,7 +156,7 @@ func TestSimulateSendsEachFormatToItsPort(t *testing.T) {
 func TestDemoSampleOnce(t *testing.T) {
 	dir := t.TempDir()
 	inv := enrich.NewInventory()
-	sb := sandbox.New(filepath.Join(dir, "sandbox"), inv, nil, enrich.NewThreats())
+	sb := sandbox.New(filepath.Join(dir, "sandbox"), inv, enrich.NewASNDB(), enrich.NewThreats())
 	defer sb.Close()
 	demoSample(dir, sb)
 	in := sb.Info()

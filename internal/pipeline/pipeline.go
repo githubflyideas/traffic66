@@ -56,6 +56,16 @@ type Pipeline struct {
 	// of exporters, not millions. Capped so a forged source address cannot
 	// grow it without bound; past the cap the string is formatted as before.
 	expStr map[netip.Addr]string
+	// pending holds the writes not done yet (see writer.go), under p.mu;
+	// wmu is held while they are written.
+	pending []wjob
+	wmu     sync.Mutex
+	wake    chan struct{}
+	// debt counts per exporter the records dropped on a full queue, which
+	// its next records carry (see owe).
+	debtMu sync.Mutex
+	debt   map[netip.Addr]*debt
+	owing  atomic.Bool
 	// slbuf is reused by minuteSlices, which is called once per record and
 	// otherwise allocates a slice each time. Held under p.mu, like the batch.
 	slbuf []slice
@@ -70,6 +80,9 @@ type Pipeline struct {
 	// already held dedupMaxPerMinute flows.
 	DedupFull atomic.Uint64
 	Dropped   atomic.Uint64
+	// Carried counts the dropped records whose weight later records of
+	// the same exporter took on; Dropped less Carried is traffic missing.
+	Carried atomic.Uint64
 	// DroppedCounters counts interface counter snapshots dropped because
 	// the counter queue was full. The flows those counters would be
 	// checked against are still stored, so the gap has to be countable:
@@ -110,6 +123,8 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 		dedup:  map[time.Time]map[uint64]uint32{},
 		seed:   maphash.MakeSeed(),
 		expStr: map[netip.Addr]string{},
+		wake:   make(chan struct{}, 1),
+		debt:   map[netip.Addr]*debt{},
 	}
 }
 
@@ -122,6 +137,7 @@ func (p *Pipeline) Submit(recs []flow.Record) {
 	case p.in <- recs:
 	default:
 		p.Dropped.Add(uint64(len(recs)))
+		p.owe(recs)
 	}
 }
 
@@ -159,8 +175,8 @@ func (p *Pipeline) IngestCounters(cs []flow.IfCounters) {
 	}
 }
 
-// Run processes queued records until ctx ends, flushing rows every second,
-// rollups every minute and sealing hourly.
+// Run processes queued records until ctx ends; the writer beside it writes
+// rows every second, rollups every minute and seals hourly.
 func (p *Pipeline) Run(ctx context.Context) {
 	rowTick := time.NewTicker(time.Second)
 	rollTick := time.NewTicker(time.Minute)
@@ -168,6 +184,16 @@ func (p *Pipeline) Run(ctx context.Context) {
 	defer rowTick.Stop()
 	defer rollTick.Stop()
 	defer sealTick.Stop()
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-p.wake:
+				p.drain()
+			}
+		}
+	}()
 	for {
 		select {
 		case <-ctx.Done():
@@ -175,35 +201,43 @@ func (p *Pipeline) Run(ctx context.Context) {
 			p.FlushRollups()
 			return
 		case recs := <-p.in:
-			p.noteDelay(recs, time.Now())
+			now := time.Now()
+			p.noteDelay(recs, now)
+			p.carry(recs, now)
 			p.mu.Lock()
 			for i := range recs {
 				p.process(&recs[i])
 			}
 			big := len(p.batch) > 50000
+			if big {
+				p.queueRows()
+			}
 			p.mu.Unlock()
 			if big {
-				p.FlushRows()
+				p.submitJobs()
 			}
 		case cs := <-p.ctr:
-			for _, c := range cs {
-				if err := p.st.AppendCounter(c.Time, c.Exporter.Unmap().String(), c.IfIndex, c.Speed, c.InOctets, c.OutOctets, c.InPkts, c.OutPkts); err != nil {
-					p.fail(err)
-				}
-			}
+			p.mu.Lock()
+			p.queue(wjob{ctrs: cs})
+			p.mu.Unlock()
+			p.submitJobs()
 		case <-rowTick.C:
-			p.FlushRows()
+			p.mu.Lock()
+			p.queueRows()
+			p.mu.Unlock()
+			p.submitJobs()
 		case now := <-rollTick.C:
-			p.FlushRollups()
+			p.mu.Lock()
+			p.queueRollups()
+			p.mu.Unlock()
+			p.submitJobs()
 			p.updateSettle(now)
 		case now := <-sealTick.C:
-			p.FlushRows()
-			if err := p.st.Seal(now); err != nil {
-				p.fail(err)
-			}
-			if err := p.st.Retain(now); err != nil {
-				p.fail(err)
-			}
+			p.mu.Lock()
+			p.queueRows()
+			p.queue(wjob{seal: now})
+			p.mu.Unlock()
+			p.submitJobs()
 		}
 	}
 }
@@ -222,20 +256,12 @@ func (p *Pipeline) LastError() string {
 	return ""
 }
 
-// FlushRows writes pending rows.
+// FlushRows writes pending rows, and whatever was queued before them.
 func (p *Pipeline) FlushRows() {
 	p.mu.Lock()
-	b := p.batch
-	p.batch = nil
+	p.queueRows()
 	p.mu.Unlock()
-	if len(b) == 0 {
-		return
-	}
-	if err := p.st.AppendRows(b); err != nil {
-		p.fail(err)
-		return
-	}
-	p.Rows.Add(uint64(len(b)))
+	p.drain()
 }
 
 // Forget drops what is held in memory from before t (everything for a
@@ -243,24 +269,33 @@ func (p *Pipeline) FlushRows() {
 // added up. Deleting data calls it first, or up to a minute of what was
 // deleted would be written back a moment later.
 func (p *Pipeline) Forget(t time.Time) {
+	p.wmu.Lock() // a write under way finishes first
+	defer p.wmu.Unlock()
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	old := func(ts time.Time) bool { return t.IsZero() || ts.Before(t) }
-	p.batch = slices.DeleteFunc(p.batch, func(r store.Row) bool { return old(r.TS) })
-	for k := range p.rTS {
-		if old(k.TS) {
-			delete(p.rTS, k)
+	forget := func(rows []store.Row, ts map[store.TSKey]*store.Counters, host map[store.HostKey]*store.Counters, dim map[store.DimKey]*store.Counters) []store.Row {
+		for k := range ts {
+			if old(k.TS) {
+				delete(ts, k)
+			}
 		}
+		for k := range host {
+			if old(k.TS) {
+				delete(host, k)
+			}
+		}
+		for k := range dim {
+			if old(k.TS) {
+				delete(dim, k)
+			}
+		}
+		return slices.DeleteFunc(rows, func(r store.Row) bool { return old(r.TS) })
 	}
-	for k := range p.rHost {
-		if old(k.TS) {
-			delete(p.rHost, k)
-		}
-	}
-	for k := range p.rDim {
-		if old(k.TS) {
-			delete(p.rDim, k)
-		}
+	p.batch = forget(p.batch, p.rTS, p.rHost, p.rDim)
+	for i := range p.pending {
+		j := &p.pending[i]
+		j.rows = forget(j.rows, j.ts, j.host, j.dim)
 	}
 }
 
@@ -295,18 +330,13 @@ func (p *Pipeline) Stop() {
 	}
 }
 
-// FlushRollups writes accumulated rollup rows.
+// FlushRollups writes accumulated rollup rows, and whatever was queued
+// before them.
 func (p *Pipeline) FlushRollups() {
 	p.mu.Lock()
-	ts, host, dim := p.rTS, p.rHost, p.rDim
-	p.rTS, p.rHost, p.rDim = map[store.TSKey]*store.Counters{}, map[store.HostKey]*store.Counters{}, map[store.DimKey]*store.Counters{}
+	p.queueRollups()
 	p.mu.Unlock()
-	if len(ts)+len(host)+len(dim) == 0 {
-		return
-	}
-	if err := p.st.AppendRollups(ts, host, dim); err != nil {
-		p.fail(err)
-	}
+	p.drain()
 }
 
 func ipv4num(a netip.Addr) uint32 {

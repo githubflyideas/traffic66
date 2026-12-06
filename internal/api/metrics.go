@@ -35,6 +35,7 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 		m("traffic66_records_total", "counter", "Flow records received and processed.", float64(p.Records.Load()))
 		m("traffic66_records_refused_total", "counter", "Records refused for an impossible sampling rate, size or time.", float64(p.Implausible.Load()))
 		m("traffic66_records_dropped_total", "counter", "Records dropped because processing fell behind.", float64(p.Dropped.Load()))
+		m("traffic66_records_carried_total", "counter", "Dropped records whose traffic later records of the same exporter carried.", float64(p.Carried.Load()))
 		m("traffic66_counter_snapshots_dropped_total", "counter", "Interface counter snapshots dropped because processing fell behind.", float64(p.DroppedCounters.Load()))
 		m("traffic66_rows_written_total", "counter", "Rows written to storage (a record has a row per minute it spans).", float64(p.Rows.Load()))
 		m("traffic66_duplicate_rows_total", "counter", "Rows reported by more than one device, counted once.", float64(p.DupRows.Load()))
