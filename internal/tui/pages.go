@@ -302,6 +302,7 @@ type source struct {
 	Issues                                  []string
 	Pending                                 int
 	ClockSkew                               float64 `json:"clock_skew_ns"`
+	NoAddress                               uint64  `json:"no_address"`
 }
 
 func (a *app) loadIfaces(v view, m measure, q func(map[string]string) map[string][]string) page {
@@ -392,7 +393,7 @@ func (a *app) loadIfaces(v view, m measure, q func(map[string]string) map[string
 			}
 			title = append(title, seg{dim, "  · " + s.Proto + " · " + a.t("tui.sampling") + " "}, seg{"", samp}, seg{dim, " · " + a.t("tui.loss") + " "}, seg{st, fmt.Sprintf("%.2f%%", s.LostPct)})
 			for _, is := range s.Issues {
-				title = append(title, seg{st, " ! " + firstSentence(a.t("issue."+is, "n", strconv.Itoa(s.Pending), "p", fmt.Sprintf("%.1f%%", s.LostPct), "s", fmt.Sprintf("%.0f s", math.Abs(s.ClockSkew)/1e9)))})
+				title = append(title, seg{st, " ! " + firstSentence(a.t("issue."+is, "n", strconv.Itoa(s.Pending), "p", fmt.Sprintf("%.1f%%", s.LostPct), "s", fmt.Sprintf("%.0f s", math.Abs(s.ClockSkew)/1e9), "m", strconv.FormatUint(s.NoAddress, 10)))})
 			}
 		}
 		sec := section{title: title, cols: cols}

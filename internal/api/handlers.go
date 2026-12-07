@@ -687,6 +687,13 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 		if si.ClockSkew > clockSkewWarn || si.ClockSkew < -clockSkewWarn {
 			issue("warn", "clock_skew")
 		}
+		// records arrive but none can be counted: the templates carry no
+		// IP addresses, or no data at all has followed them
+		if si.NoAddress > 0 && si.NoAddress*10 > si.Records+si.NoAddress {
+			issue("warn", "no_address")
+		} else if si.Records == 0 && si.Templates > 0 && si.Packets > 20 && now.Sub(si.FirstSeen) > 10*time.Minute {
+			issue("warn", "no_records")
+		}
 		if si.DecodeErrors > 0 && si.DecodeErrors*100 > si.Packets {
 			issue("warn", "decode_errors")
 		}

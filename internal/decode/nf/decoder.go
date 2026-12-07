@@ -25,6 +25,7 @@ type Stats struct {
 	LostRecords   uint64 // estimated from sequence numbers
 	LostPackets   uint64
 	NoTemplate    uint64   // data sets that arrived before their template (held)
+	NoAddress     uint64   // data records without a source and destination address, not counted
 	DroppedSets   uint64   // held data sets discarded because the template never came
 	Pending       int      // records waiting for a sampling rate
 	SamplingState string   // "known", "waiting", "assumed1"

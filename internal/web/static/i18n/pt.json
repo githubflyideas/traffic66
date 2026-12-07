@@ -233,6 +233,8 @@
 "issue.loss": "{p} dos pacotes exportados se perderam no caminho (lacunas nos números de sequência). Os totais são compensados; o detalhe por host, não. Se “netstat -su” nesta máquina mostrar receive buffer errors aumentando, aumente net.core.rmem_max; senão, verifique o caminho de rede.",
 "issue.no_template": "Os dados estão chegando, mas o modelo ainda não. Eles ficam retidos e são decodificados assim que o modelo chegar.",
 "issue.clock_skew": "O relógio do equipamento está defasado em {s}; os horários dos registros são corrigidos nessa medida. Recomenda-se configurar NTP no equipamento.",
+"issue.no_address": "Chegaram {m} registros de fluxo sem endereços IP, que não podem ser contados. Os modelos do equipamento não têm campos de IP de origem e destino (8/12 ou 27/28): talvez exporte só MAC/VLAN ou trechos brutos de pacotes. Use no equipamento um modelo IPFIX com endereços IP e envie os campos de modelo abaixo ao suporte.",
+"issue.no_records": "Chegam pacotes e modelos, mas ainda nenhum registro de fluxo. O equipamento talvez envie só modelos e opções (como a taxa de amostragem), tenha pouco tráfego ou amostre muito pouco (como 1:10240). Verifique a exportação de fluxos do equipamento ou amostre com mais densidade.",
 "ban.clock_fixed": "O relógio de {a} está defasado em {s}; os horários dos registros são corrigidos nessa medida. Recomenda-se configurar NTP no equipamento.",
 "ban.clock_pending": "O relógio de {a} está defasado em {s}; a defasagem está sendo medida e, até lá, os registros usam a hora de chegada. Recomenda-se configurar NTP no equipamento.",
 "ban.clock_more": "(mais {n} equipamentos)",

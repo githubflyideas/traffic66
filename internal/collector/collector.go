@@ -556,7 +556,10 @@ type SourceInfo struct {
 	DecodeErrors  uint64  `json:"decode_errors"`
 	// Untracked counts sFlow samples not counted because the table of
 	// data sources was full (maxSFSources).
-	Untracked uint64    `json:"untracked,omitempty"`
+	Untracked uint64 `json:"untracked,omitempty"`
+	// NoAddress counts NetFlow/IPFIX data records without IP addresses,
+	// which cannot be counted.
+	NoAddress uint64    `json:"no_address,omitempty"`
 	LastSeen  time.Time `json:"last_seen"`
 	FirstSeen time.Time `json:"first_seen,omitempty"`
 	// WaitStep is what this exporter's data is held for: "templates" or
@@ -612,7 +615,7 @@ func (c *Collector) Sources() []SourceInfo {
 			Packets: s.Packets, Records: s.Records, LostPct: lost, LostRecords: s.LostRecords, TransitPct: lost,
 			Sampling: samp, SamplingState: s.SamplingState, Pending: s.Pending, NoTemplate: s.NoTemplate,
 			Templates: s.Templates, LastSeen: s.LastSeen, ClockSkew: s.ClockSkew, ClockFix: s.ClockFix, LossComp: s.LossComp,
-			TemplateInfo: s.TemplateInfo, DirField: s.DirField, FirstSeen: s.FirstSeen,
+			TemplateInfo: s.TemplateInfo, DirField: s.DirField, FirstSeen: s.FirstSeen, NoAddress: s.NoAddress,
 			WaitStep: WaitStep(s.Templates, s.NoTemplate, s.SamplingState),
 		})
 	}

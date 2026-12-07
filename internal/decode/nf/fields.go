@@ -499,6 +499,10 @@ func (s *session) sysInitMs(v int64) { s.initMs = v }
 func (d *Decoder) emit(s *session, a *acc, h msgHeader, addr netip.Addr, domain uint32, now time.Time, out *[]flow.Record) {
 	r := &a.rec
 	if !r.Src.IsValid() || !r.Dst.IsValid() {
+		// a template without IP addresses (MAC or VLAN only, or a packet
+		// section in place of the fields): nothing to count the flow
+		// under, but counted, so the sources page can say why
+		s.stats.NoAddress++
 		return
 	}
 	r.Exporter, r.Domain, r.Source = addr, domain, h.src

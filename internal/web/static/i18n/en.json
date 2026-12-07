@@ -233,6 +233,8 @@
 "issue.loss": "{p} of the export packets were lost on the way here (gaps in their sequence numbers). Totals are compensated; per-host detail cannot be. If “netstat -su” on this machine shows receive buffer errors rising, raise net.core.rmem_max; otherwise check the network path.",
 "issue.no_template": "Data is arriving but its template has not. It is held and decoded as soon as the template arrives.",
 "issue.clock_skew": "The device clock is off by {s}; its record times are corrected by that amount. Setting up NTP on the device is recommended.",
+"issue.no_address": "{m} flow records without IP addresses arrived and cannot be counted. The device's templates carry no source and destination IP fields (8/12 or 27/28): it may export only MAC/VLAN, or raw packet sections. Use an IPFIX template with IP addresses on the device, and send the template fields below to support.",
+"issue.no_records": "Packets and templates arrive, but no flow record yet. The device may send only templates and options (such as the sampling rate), carry little traffic, or sample sparsely (such as 1:10240). Check the flow export settings on the device, or sample more densely.",
 "ban.clock_fixed": "The clock of {a} is off by {s}; its record times are corrected by that amount. Setting up NTP on the device is recommended.",
 "ban.clock_pending": "The clock of {a} is off by {s}; the offset is being measured, and until then records are timed on arrival. Setting up NTP on the device is recommended.",
 "ban.clock_more": "({n} more devices)",

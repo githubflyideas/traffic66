@@ -2945,7 +2945,7 @@ views.sources = async (el) => {
   const ifd = await loadIfaces().catch(() => ({})), sampledIf = new Map();
   (ifd.ifaces || []).filter(f => !f.peer && (f.in_wire || f.out_wire)).forEach(f => { if (!sampledIf.has(f.exporter)) sampledIf.set(f.exporter, []); sampledIf.get(f.exporter).push(ifName(f)); });
   const obsLine = s => { const l = sampledIf.get(s.exporter), dir = s.dir_field ? t('src.dir_' + s.dir_field) : ''; return l || dir ? `<br><span class="muted" style="font-size:var(--fs-3)">${l ? esc(t('src.sampled_if', {v: l.join(', ')})) : ''}${l && dir ? ' · ' : ''}${esc(dir)}</span>` : ''; };
-  const issueText = (code, s) => t('issue.' + code, {a: s.exporter, n: nf(s.pending), p: nf(code === 'agent_drops' ? s.drop_pct : code === 'loss' ? (s.transit_pct ?? s.lost_pct) : s.lost_pct, 1) + '%', s: shiftText(s.clock_skew_ns || 0)});
+  const issueText = (code, s) => t('issue.' + code, {a: s.exporter, n: nf(s.pending), p: nf(code === 'agent_drops' ? s.drop_pct : code === 'loss' ? (s.transit_pct ?? s.lost_pct) : s.lost_pct, 1) + '%', s: shiftText(s.clock_skew_ns || 0), m: nf(s.no_address || 0)});
   const rows = srcs.map(s => {
     const kind = s.status;
     return `<tr class="${s.issues?.length ? 'has-fix' : ''}"><td>${s.name ? esc(s.name) + ' ' : ''}<span class="muted" style="font-size:var(--fs-4)">${esc(s.exporter)}${s.domain ? ' / ' + s.domain : ''}</span>${obsLine(s)}</td>
@@ -2956,7 +2956,7 @@ views.sources = async (el) => {
       ${admOnly(`<td class="nw" style="text-align:end">${s.blocked
         ? `<span class="tag">${esc(t('blk.on'))}</span>`
         : `<button class="btn sm danger" data-block="${esc(s.exporter)}">${esc(t('blk.block'))}</button>`}</td>`)}</tr>
-      ${s.issues?.length ? `<tr><td colspan="${adm() ? 8 : 7}" style="padding-top:0">${s.issues.map(c => `<div class="issue">${esc(issueText(c, s))}</div>`).join('')}${s.clock_fix_ns ? `<div class="issue muted">${esc(t('src.clock_fixed', {c: shiftText(s.clock_fix_ns)}))}</div>` : ''}${['assumed1', 'waiting'].includes(s.sampling_state) && s.template_info?.length ? `<div class="issue muted" style="font-family:var(--mono);font-size:var(--fs-3)">${esc(t('src.templates'))} ${s.template_info.map(esc).join(' · ')}</div>` : ''}</td></tr>` : ''}`;
+      ${s.issues?.length ? `<tr><td colspan="${adm() ? 8 : 7}" style="padding-top:0">${s.issues.map(c => `<div class="issue">${esc(issueText(c, s))}</div>`).join('')}${s.clock_fix_ns ? `<div class="issue muted">${esc(t('src.clock_fixed', {c: shiftText(s.clock_fix_ns)}))}</div>` : ''}${(['assumed1', 'waiting'].includes(s.sampling_state) || s.issues.includes('no_address') || s.issues.includes('no_records')) && s.template_info?.length ? `<div class="issue muted" style="font-family:var(--mono);font-size:var(--fs-3)">${esc(t('src.templates'))} ${s.template_info.map(esc).join(' · ')}</div>` : ''}</td></tr>` : ''}`;
   }).join('');
   const lis = (d.listeners || []).map(l => `<span class="tag">UDP ${esc(l.addr)} · ${esc(l.proto)} · ${nf(l.packets)}</span>`).join(' ');
   const caps = (d.captures || []).map(c => `<span class="tag">${esc(c.iface)} · ${esc(c.method)} · ${nf(c.packets)}${c.error ? ' · ' + esc(c.error) : ''}</span>`).join(' ');

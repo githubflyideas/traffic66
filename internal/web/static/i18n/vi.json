@@ -233,6 +233,8 @@
 "issue.loss": "{p} gói export bị mất trên đường đến đây (số thứ tự bị hụt). Tổng đã được bù; chi tiết theo từng máy thì không bù được. Nếu “netstat -su” trên máy này cho thấy lỗi bộ đệm nhận (receive buffer errors) tăng, hãy tăng net.core.rmem_max; nếu không, hãy kiểm tra đường mạng.",
 "issue.no_template": "Dữ liệu đã đến nhưng template thì chưa. Dữ liệu được giữ lại và sẽ giải mã ngay khi template đến.",
 "issue.clock_skew": "Đồng hồ thiết bị lệch {s}; thời gian bản ghi được hiệu chỉnh đúng mức đó. Nên cấu hình NTP trên thiết bị.",
+"issue.no_address": "Đã nhận {m} bản ghi luồng không có địa chỉ IP, không thể thống kê. Mẫu (template) của thiết bị không có trường IP nguồn và đích (8/12 hoặc 27/28): có thể chỉ xuất MAC/VLAN hoặc đoạn gói thô. Hãy dùng mẫu IPFIX có địa chỉ IP trên thiết bị và gửi các trường mẫu bên dưới cho bộ phận hỗ trợ.",
+"issue.no_records": "Gói và mẫu đang đến nhưng chưa có bản ghi luồng nào. Có thể thiết bị chỉ gửi mẫu và tùy chọn (như tỷ lệ lấy mẫu), lưu lượng ít, hoặc lấy mẫu quá thưa (như 1:10240). Hãy kiểm tra cấu hình xuất luồng trên thiết bị hoặc lấy mẫu dày hơn.",
 "ban.clock_fixed": "Đồng hồ của {a} lệch {s}; thời gian bản ghi được hiệu chỉnh đúng mức đó. Nên cấu hình NTP trên thiết bị.",
 "ban.clock_pending": "Đồng hồ của {a} lệch {s}; độ lệch đang được đo, trong lúc đó bản ghi lấy thời điểm nhận. Nên cấu hình NTP trên thiết bị.",
 "ban.clock_more": "(thêm {n} thiết bị)",

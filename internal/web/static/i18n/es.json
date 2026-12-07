@@ -233,6 +233,8 @@
 "issue.loss": "Se perdió un {p} de los paquetes exportados por el camino (huecos en los números de secuencia). Los totales están compensados; el detalle por equipo no. Si “netstat -su” en esta máquina muestra receive buffer errors en aumento, suba net.core.rmem_max; si no, revise la ruta de red.",
 "issue.no_template": "Llegan datos pero aún no su plantilla. Se guardan y se decodifican en cuanto llegue la plantilla.",
 "issue.clock_skew": "El reloj del equipo está desfasado {s}; las horas de sus registros se corrigen en esa cantidad. Se recomienda configurar NTP en el equipo.",
+"issue.no_address": "Llegaron {m} registros de flujo sin direcciones IP y no se pueden contar. Las plantillas del equipo no tienen campos de IP de origen y destino (8/12 o 27/28): quizá exporta solo MAC/VLAN o fragmentos de paquete. Use en el equipo una plantilla IPFIX con direcciones IP y envíe a soporte los campos de plantilla de abajo.",
+"issue.no_records": "Llegan paquetes y plantillas, pero aún ningún registro de flujo. El equipo quizá envía solo plantillas y opciones (como la tasa de muestreo), tiene poco tráfico o muestrea muy poco (como 1:10240). Revise la exportación de flujos del equipo o muestree con más densidad.",
 "ban.clock_fixed": "El reloj de {a} está desfasado {s}; las horas de sus registros se corrigen en esa cantidad. Se recomienda configurar NTP en el equipo.",
 "ban.clock_pending": "El reloj de {a} está desfasado {s}; se está midiendo el desfase y, hasta entonces, los registros usan la hora de llegada. Se recomienda configurar NTP en el equipo.",
 "ban.clock_more": "({n} equipos más)",

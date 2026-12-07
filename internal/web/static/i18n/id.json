@@ -233,6 +233,8 @@
 "issue.loss": "{p} paket ekspor hilang di jalan (ada celah nomor urut). Total sudah dikompensasi; rincian per host tidak. Jika “netstat -su” di mesin ini menunjukkan receive buffer errors naik, besarkan net.core.rmem_max; jika tidak, periksa jalur jaringan.",
 "issue.no_template": "Data masuk, tetapi template-nya belum. Data ditahan dan didekode begitu template tiba.",
 "issue.clock_skew": "Jam perangkat meleset {s}; waktu rekamannya dikoreksi sebesar itu. Disarankan memasang NTP di perangkat.",
+"issue.no_address": "Masuk {m} catatan flow tanpa alamat IP yang tidak dapat dihitung. Templat perangkat tidak memuat kolom IP sumber dan tujuan (8/12 atau 27/28): mungkin hanya mengekspor MAC/VLAN atau potongan paket mentah. Gunakan templat IPFIX dengan alamat IP di perangkat, dan kirim kolom templat di bawah ke dukungan.",
+"issue.no_records": "Paket dan templat masuk, tetapi belum ada catatan flow. Perangkat mungkin hanya mengirim templat dan opsi (seperti laju sampling), trafiknya sedikit, atau sampling sangat jarang (seperti 1:10240). Periksa pengaturan ekspor flow di perangkat atau rapatkan sampling.",
 "ban.clock_fixed": "Jam {a} meleset {s}; waktu rekamannya dikoreksi sebesar itu. Disarankan memasang NTP di perangkat.",
 "ban.clock_pending": "Jam {a} meleset {s}; selisihnya sedang diukur, dan sampai itu rekaman memakai waktu kedatangan. Disarankan memasang NTP di perangkat.",
 "ban.clock_more": "({n} perangkat lain)",
