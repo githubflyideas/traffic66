@@ -88,9 +88,11 @@ func TestBillingDaysAddUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	// three days back, at 23:30 UTC, and a row each following day: in
-	// UTC+8 the 23:30 rows fall on the next calendar day
-	base := time.Now().UTC().Truncate(24 * time.Hour).Add(-72*time.Hour + 23*time.Hour + 30*time.Minute)
+	// four days back, at 23:30 UTC, and a row each following day: in
+	// UTC+8 the 23:30 rows fall on the next calendar day. The last row is
+	// two days old whatever the time of day, so no part of the data is in
+	// the hour that is still settling.
+	base := time.Now().UTC().Truncate(24 * time.Hour).Add(-96*time.Hour + 23*time.Hour + 30*time.Minute)
 	vip, user := "203.0.113.10", "198.51.100.7"
 	var rows []Row
 	for d := 0; d < 3; d++ {
