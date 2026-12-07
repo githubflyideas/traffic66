@@ -130,6 +130,7 @@ type sfAgent struct {
 	lastSeen  time.Time
 	firstSeen time.Time // the agent's first datagram
 	decodeErr uint64
+	untracked uint64 // samples of a data source beyond maxSFSources, not counted
 }
 
 func New(sink Sink) *Collector {
@@ -236,9 +237,15 @@ func (c *Collector) Handle(b []byte, from netip.Addr, now time.Time) bool {
 // Tick releases records held for a sampling rate; call periodically.
 // maxAgents caps tracked sFlow agents; agentIdle is how long a silent
 // agent is remembered.
+// maxSubAgents caps the sub-agents tracked per agent, and maxSFSources
+// the data sources tracked across all agents: the agent, sub-agent and
+// source numbers come from the datagram itself, so a single sender could
+// otherwise make these tables as large as it likes.
 const (
-	maxAgents = 10000
-	agentIdle = 24 * time.Hour
+	maxAgents    = 10000
+	maxSubAgents = 64
+	maxSFSources = 200000
+	agentIdle    = 24 * time.Hour
 )
 
 func (c *Collector) Tick(now time.Time) {
@@ -331,6 +338,10 @@ func (c *Collector) handleSFlow(b []byte, from netip.Addr, now time.Time) bool {
 	}
 	g := ag.recent[d.SubAgent]
 	if g == nil {
+		if len(ag.recent) >= maxSubAgents {
+			ag.decodeErr++
+			return false
+		}
 		g = &dgSeen{}
 		ag.recent[d.SubAgent] = g
 	}
@@ -364,6 +375,10 @@ func (c *Collector) handleSFlow(b []byte, from netip.Addr, now time.Time) bool {
 		ag.samples++
 		st := c.sf[sfKey{agentAddr, d.SubAgent, s.SourceID}]
 		if st == nil {
+			if len(c.sf) >= maxSFSources {
+				ag.untracked++
+				continue
+			}
 			st = &sfState{evalAt: now}
 			c.sf[sfKey{agentAddr, d.SubAgent, s.SourceID}] = st
 		}
@@ -528,19 +543,22 @@ type SourceInfo struct {
 	LostRecords uint64  `json:"lost_records"`
 	// the loss split by where it happened: on the way (gaps in sequence
 	// numbers) and in the device itself (sFlow's own drop counter)
-	TransitPct    float64   `json:"transit_pct"`
-	DropPct       float64   `json:"drop_pct"`
-	Sampling      string    `json:"sampling"`
-	SamplingState string    `json:"sampling_state"`
-	Effective     float64   `json:"effective,omitempty"`
-	LossComp      float64   `json:"loss_comp,omitempty"`
-	Pending       int       `json:"pending"`
-	NoTemplate    uint64    `json:"no_template"`
-	Templates     int       `json:"templates"`
-	Counters      uint64    `json:"counters"`
-	DecodeErrors  uint64    `json:"decode_errors"`
-	LastSeen      time.Time `json:"last_seen"`
-	FirstSeen     time.Time `json:"first_seen,omitempty"`
+	TransitPct    float64 `json:"transit_pct"`
+	DropPct       float64 `json:"drop_pct"`
+	Sampling      string  `json:"sampling"`
+	SamplingState string  `json:"sampling_state"`
+	Effective     float64 `json:"effective,omitempty"`
+	LossComp      float64 `json:"loss_comp,omitempty"`
+	Pending       int     `json:"pending"`
+	NoTemplate    uint64  `json:"no_template"`
+	Templates     int     `json:"templates"`
+	Counters      uint64  `json:"counters"`
+	DecodeErrors  uint64  `json:"decode_errors"`
+	// Untracked counts sFlow samples not counted because the table of
+	// data sources was full (maxSFSources).
+	Untracked uint64    `json:"untracked,omitempty"`
+	LastSeen  time.Time `json:"last_seen"`
+	FirstSeen time.Time `json:"first_seen,omitempty"`
 	// WaitStep is what this exporter's data is held for: "templates" or
 	// "sampling"; empty when nothing is held.
 	WaitStep  string        `json:"wait_step,omitempty"`
@@ -599,24 +617,38 @@ func (c *Collector) Sources() []SourceInfo {
 		})
 	}
 	c.mu.Lock()
+	// one pass over the data sources, summed per agent: going over all of
+	// them once per agent costs agents times sources
+	type agg struct {
+		lost, drops  uint64
+		rates        map[uint32]bool
+		effSum, effN float64
+	}
+	per := make(map[netip.Addr]*agg, len(c.sfAgents))
+	for k, st := range c.sf {
+		a := per[k.agent]
+		if a == nil {
+			a = &agg{rates: map[uint32]bool{}}
+			per[k.agent] = a
+		}
+		a.lost += st.lost
+		a.drops += st.drops
+		a.rates[st.rate] = true
+		if st.eff > 0 {
+			a.effSum += st.eff
+			a.effN++
+		}
+	}
 	for _, ag := range c.sfAgents {
 		si := SourceInfo{Exporter: ag.addr.String(), Proto: flow.SrcSFlow.String(), Packets: ag.datagrams, Records: ag.samples,
 			Counters: ag.counters, DecodeErrors: ag.decodeErr, LastSeen: ag.lastSeen, FirstSeen: ag.firstSeen, SamplingState: "known"}
 		var lost, drops uint64
 		rates := map[uint32]bool{}
 		var effSum, effN float64
-		for k, st := range c.sf {
-			if k.agent != ag.addr {
-				continue
-			}
-			lost += st.lost
-			drops += st.drops
-			rates[st.rate] = true
-			if st.eff > 0 {
-				effSum += st.eff
-				effN++
-			}
+		if a := per[ag.addr]; a != nil {
+			lost, drops, rates, effSum, effN = a.lost, a.drops, a.rates, a.effSum, a.effN
 		}
+		si.Untracked = ag.untracked
 		si.LostRecords = lost + drops
 		if t := ag.samples + si.LostRecords; t > 0 {
 			si.LostPct = float64(si.LostRecords) / float64(t) * 100
