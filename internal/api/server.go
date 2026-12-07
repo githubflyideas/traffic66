@@ -927,15 +927,20 @@ func (s *Server) sampleRates() {
 	}
 }
 
+// writeErrWindow is how long a failed write keeps the installation
+// unhealthy: a failure that is not repeated for that long has passed.
+const writeErrWindow = 10 * time.Minute
+
 // healthz is for probes and load balancers: no sign-in, no data. 200 while
-// the database answers and nothing failed to be written, 503 otherwise.
+// the database answers and no write failed in the last writeErrWindow, 503
+// otherwise.
 // It is outside /api/, so it sets the version and safety headers itself
 // rather than getting them from the API wrapper.
 func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	utilHeaders(w)
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
-	if s.Store == nil || s.Store.DB.PingContext(ctx) != nil || (s.Pipe != nil && s.Pipe.WriteErrs.Load() != 0) {
+	if s.Store == nil || s.Store.DB.PingContext(ctx) != nil || (s.Pipe != nil && s.Pipe.RecentWriteError(writeErrWindow)) {
 		writeErr(w, http.StatusServiceUnavailable, "storage_unhealthy", nil)
 		return
 	}

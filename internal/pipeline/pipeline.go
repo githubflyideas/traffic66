@@ -83,6 +83,7 @@ type Pipeline struct {
 	DroppedCounters atomic.Uint64
 	ctrDropBatches  atomic.Uint64 // dropped counter batches, for log throttling
 	WriteErrs       atomic.Uint64
+	writeErrAt      atomic.Int64 // unix nanoseconds of the last failed write
 	lastErr         atomic.Value
 }
 
@@ -233,8 +234,17 @@ func (p *Pipeline) Run(ctx context.Context) {
 
 func (p *Pipeline) fail(err error) {
 	p.WriteErrs.Add(1)
+	p.writeErrAt.Store(time.Now().UnixNano())
 	p.lastErr.Store(err.Error())
 	log.Printf("pipeline: %v", err)
+}
+
+// RecentWriteError reports whether a write failed within the last d. A
+// failure that has not happened again for that long no longer makes the
+// installation unhealthy; the count of failures stays in WriteErrs.
+func (p *Pipeline) RecentWriteError(d time.Duration) bool {
+	at := p.writeErrAt.Load()
+	return at != 0 && time.Since(time.Unix(0, at)) < d
 }
 
 // LastError returns the most recent write error text, if any.
