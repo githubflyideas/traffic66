@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.21.1
+
+- **Sources page.** When a device sends NetFlow or IPFIX packets but no flow can be counted, the page says why: its templates carry no IP addresses (and how many records arrived without them), or no flow record has followed the templates at all. In both cases the device's template fields are shown.
+
 ## 2.21.0
 
 - **Device clocks.** A device whose clock is off (a local time sent as UTC, a clock set by hand) has its record times corrected from its first export on, no longer after the offset has held for five exports. A jump of hours (the clock set right, NTP coming up) is followed at once. Every page shows a notice while a device's clock is off, with a button to the sources page; the offset is shown as hours, minutes and seconds.
