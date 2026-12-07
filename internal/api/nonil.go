@@ -33,7 +33,7 @@ func canHoldSlice(t reflect.Type) bool {
 
 func fixNil(v reflect.Value) (reflect.Value, bool) {
 	t := v.Type()
-	if t.Implements(marshalerType) || reflect.PtrTo(t).Implements(marshalerType) {
+	if t.Implements(marshalerType) || reflect.PointerTo(t).Implements(marshalerType) {
 		return v, false // writes itself
 	}
 	switch v.Kind() {
