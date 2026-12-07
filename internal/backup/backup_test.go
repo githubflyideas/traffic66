@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -58,6 +59,22 @@ func flowBytes(t *testing.T, s *store.Store, base time.Time) int64 {
 	return n
 }
 
+// checkOwnerOnly checks the 0600 a snapshot and a restored secret file
+// are written with. That mode is a Unix property: Windows reports 0666
+// for ordinary files whatever mode was asked for, so there the file's
+// existence is what can be checked.
+func checkOwnerOnly(t *testing.T, path, what string) {
+	t.Helper()
+	fi, err := os.Stat(path)
+	if err != nil {
+		t.Errorf("%s: %v", what, err)
+		return
+	}
+	if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf("%s: mode %v, want 0600", what, fi.Mode().Perm())
+	}
+}
+
 func TestBackupRoundTrip(t *testing.T) {
 	dir, wire := dataDir(t)
 	out := filepath.Join(t.TempDir(), "snap.tar.gz")
@@ -88,9 +105,7 @@ func TestBackupRoundTrip(t *testing.T) {
 	if raw != 3 {
 		t.Errorf("%d flow files in the snapshot, want 3", raw)
 	}
-	if fi, err := os.Stat(out); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf("the snapshot's mode: %v %v", fi, err)
-	}
+	checkOwnerOnly(t, out, "the snapshot")
 	if _, err := os.Stat(out + ".part"); !os.IsNotExist(err) {
 		t.Error("the .part file was left")
 	}
@@ -102,9 +117,7 @@ func TestBackupRoundTrip(t *testing.T) {
 	if _, aside, err := Restore(out, dest, false); err != nil || aside != "" {
 		t.Fatalf("restore: %q %v", aside, err)
 	}
-	if fi, err := os.Stat(filepath.Join(dest, "password")); err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf("the password file's mode after restore: %v %v", fi, err)
-	}
+	checkOwnerOnly(t, filepath.Join(dest, "password"), "the password file after restore")
 	s, err := store.Open(store.Options{Dir: dest, Threads: 1, RawDays: 30, RollupDays: 400})
 	if err != nil {
 		t.Fatalf("the restored directory does not open: %v", err)
