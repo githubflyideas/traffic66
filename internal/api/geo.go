@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/geo"
 )
@@ -45,7 +46,7 @@ func (s *Server) putGeo(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		name = rd.Kind() + ".mmdb"
-		if err := writeFileAtomic(filepath.Join(s.DataDir, name), b); err != nil {
+		if err := atomicfile.WriteFile(filepath.Join(s.DataDir, name), b, 0o644); err != nil {
 			fail(w, err)
 			return
 		}
@@ -83,7 +84,7 @@ func (s *Server) putGeo(w http.ResponseWriter, r *http.Request) {
 			gz = buf.Bytes()
 		}
 		name = "asn.tsv.gz"
-		if err := writeFileAtomic(filepath.Join(s.DataDir, name), gz); err != nil {
+		if err := atomicfile.WriteFile(filepath.Join(s.DataDir, name), gz, 0o644); err != nil {
 			fail(w, err)
 			return
 		}
@@ -98,12 +99,4 @@ func (s *Server) putGeo(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("geo: installed %s (%d bytes) from upload", name, len(b))
 	writeJSON(w, http.StatusOK, map[string]any{"installed": name, "sources": s.ASN.Sources()})
-}
-
-func writeFileAtomic(path string, b []byte) error {
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
 }

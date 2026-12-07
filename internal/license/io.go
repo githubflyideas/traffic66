@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 )
 
 // Load reads a licence file.
@@ -33,15 +35,7 @@ func Save(path string, f File) error {
 		return err
 	}
 	b = append(b, '\n')
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return nil
+	return atomicfile.WriteFile(path, b, 0o644)
 }
 
 // InData is the licence path inside a data directory.

@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 )
 
 // FileName is the password file inside the data directory.
@@ -250,27 +252,7 @@ func write(dir string, entries []Entry, admin string) error {
 	for _, e := range entries {
 		fmt.Fprintf(&b, "%s:%s\n", e.User, e.Hash)
 	}
-	// A temporary file of its own, so that a password tool running at the
-	// same time cannot rename this one away half written.
-	f, err := os.CreateTemp(dir, FileName+".*.tmp")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	_, err = f.WriteString(b.String())
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Chmod(tmp, 0o600)
-	}
-	if err == nil {
-		err = os.Rename(tmp, filepath.Join(dir, FileName))
-	}
-	if err != nil {
-		os.Remove(tmp)
-	}
-	return err
+	return atomicfile.WriteFile(filepath.Join(dir, FileName), []byte(b.String()), 0o600)
 }
 
 // Checker verifies logins against fixed passwords or stored hashes. A

@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/geo"
 )
 
@@ -75,7 +76,12 @@ func attrOut(v string) string { return strings.Join(strings.Fields(v), "_") }
 
 // Inventory holds operator-provided names. All fields are optional.
 type Inventory struct {
-	mu        sync.RWMutex
+	mu sync.RWMutex
+	// smu makes a change one step: read what is there, edit it, apply it
+	// and write the file. Without it two edits at once each started from
+	// the same text and the second undid the first, and the file could be
+	// written in the other order than the changes were applied.
+	smu       sync.Mutex
 	networks  []Network // longest prefix first
 	devices   map[netip.Addr]string
 	places    map[netip.Addr]Place
@@ -526,13 +532,20 @@ func (inv *Inventory) Watches() []Watch {
 
 // Save validates, applies and writes the inventory text.
 func (inv *Inventory) Save(text string) error {
+	inv.smu.Lock()
+	defer inv.smu.Unlock()
+	return inv.save(text)
+}
+
+// save is Save with inv.smu held.
+func (inv *Inventory) save(text string) error {
 	if err := inv.Parse(text); err != nil {
 		return err
 	}
 	if inv.path == "" {
 		return nil
 	}
-	return os.WriteFile(inv.path, []byte(text), 0o644)
+	return atomicfile.WriteFile(inv.path, []byte(text), 0o644)
 }
 
 // DefaultIface is the interface marked default, as "exporter/ifindex".
@@ -567,6 +580,8 @@ func (inv *Inventory) SetCircuit(exporter netip.Addr, idx uint32, name, isp, cir
 // editIface rewrites one iface line, in place, from what the line already
 // says changed by edit. A line not there yet is added at the end.
 func (inv *Inventory) editIface(exporter netip.Addr, idx uint32, edit func(*Iface)) error {
+	inv.smu.Lock()
+	defer inv.smu.Unlock()
 	inv.mu.RLock()
 	it := inv.ifaces[fmt.Sprintf("%s/%d", exporter, idx)]
 	inv.mu.RUnlock()
@@ -606,6 +621,8 @@ func (inv *Inventory) editIface(exporter netip.Addr, idx uint32, edit func(*Ifac
 // SetDevice names a device and says which room and rack it stands in,
 // keeping what else its device line says (unsampled).
 func (inv *Inventory) SetDevice(a netip.Addr, name, room, rack string) error {
+	inv.smu.Lock()
+	defer inv.smu.Unlock()
 	inv.mu.RLock()
 	uns := inv.unsampled[a]
 	inv.mu.RUnlock()
@@ -630,7 +647,7 @@ func (inv *Inventory) SetDevice(a netip.Addr, name, room, rack string) error {
 
 // editLine replaces the first line match accepts with line (dropping any
 // further ones) or appends it, passes every other line through other when
-// it is given, and saves.
+// it is given, and saves. inv.smu must be held.
 func (inv *Inventory) editLine(match func([]string) bool, line string, other func([]string, string) string) error {
 	lines := strings.Split(strings.TrimRight(inv.Text(), "\n"), "\n")
 	if len(lines) == 1 && lines[0] == "" {
@@ -658,7 +675,7 @@ func (inv *Inventory) editLine(match func([]string) bool, line string, other fun
 	if at < 0 {
 		out = append(out, line)
 	}
-	return inv.Save(strings.Join(out, "\n") + "\n")
+	return inv.save(strings.Join(out, "\n") + "\n")
 }
 
 func (inv *Inventory) Text() string {

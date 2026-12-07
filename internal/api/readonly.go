@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/auth"
 )
 
@@ -74,11 +75,7 @@ func (s *Server) saveReadonlyLocked(st *roStore) error {
 	if err != nil {
 		return err
 	}
-	tmp := s.roFile() + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, s.roFile()); err != nil {
+	if err := atomicfile.WriteFile(s.roFile(), b, 0o600); err != nil {
 		return err
 	}
 	stamp := ""

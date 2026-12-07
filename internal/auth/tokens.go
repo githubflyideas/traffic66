@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"sync"
 	"time"
+
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 )
 
 // TokensFileName is the API token file inside the data directory.
@@ -99,23 +101,5 @@ func SaveTokens(dir string, toks []Token) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, TokensFileName+".*.tmp")
-	if err != nil {
-		return err
-	}
-	tmp := f.Name()
-	_, err = f.Write(append(b, '\n'))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err == nil {
-		err = os.Chmod(tmp, 0o600)
-	}
-	if err == nil {
-		err = os.Rename(tmp, filepath.Join(dir, TokensFileName))
-	}
-	if err != nil {
-		os.Remove(tmp)
-	}
-	return err
+	return atomicfile.WriteFile(filepath.Join(dir, TokensFileName), append(b, '\n'), 0o600)
 }

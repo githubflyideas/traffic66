@@ -4,7 +4,9 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -75,5 +77,62 @@ func TestBlocklistRejectsAddressesThatCannotSend(t *testing.T) {
 	}
 	if n := len(b.List()); n != 0 {
 		t.Errorf("%d entries, want none", n)
+	}
+}
+
+// Unblocks at the same moment: after a restart the list is the one that
+// was in use. Written after the lock was let go, an older list could reach
+// the disk after a newer one, and a restart then blocked a source again
+// that had been unblocked, or let a blocked one through.
+func TestConcurrentChangesSurviveARestart(t *testing.T) {
+	for round := range 20 {
+		dir := t.TempDir()
+		b, err := NewBlocklist(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var addrs []netip.Addr
+		for i := range 40 {
+			a := netip.AddrFrom4([4]byte{192, 0, 2, byte(i + 1)})
+			addrs = append(addrs, a)
+			if err := b.Add(a, "", time.Now()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for i, a := range addrs {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				var err error
+				if i%2 == 0 {
+					_, err = b.Remove(a)
+				} else {
+					err = b.Add(a, "still blocked", time.Now())
+				}
+				if err != nil {
+					t.Error(err)
+				}
+			}()
+		}
+		close(start)
+		wg.Wait()
+		again, err := NewBlocklist(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list := func(l []Block) string {
+			var s []string
+			for _, e := range l {
+				s = append(s, e.Address+" "+e.Note)
+			}
+			sort.Strings(s)
+			return strings.Join(s, ", ")
+		}
+		if got, want := list(again.List()), list(b.List()); got != want || len(b.List()) != 20 {
+			t.Fatalf("round %d, after a restart: %s\nin use: %s", round, got, want)
+		}
 	}
 }

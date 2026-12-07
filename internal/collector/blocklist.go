@@ -27,6 +27,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 )
 
 // BlockFile is the name of the blocklist inside the data directory. It is
@@ -48,7 +50,12 @@ type Block struct {
 // Has is on the receive path, so it is a map read under a read lock and
 // nothing more.
 type Blocklist struct {
-	mu   sync.RWMutex
+	mu sync.RWMutex
+	// smu is held while a change is made and written, so the file follows
+	// the changes in their order: written after mu was let go, an older
+	// list could land on disk after a newer one, and a restart then
+	// blocked a source again that had been unblocked, or the reverse.
+	smu  sync.Mutex
 	m    map[netip.Addr]*Block
 	path string
 	// Set by Has, cleared by Flush. The drop counts are written back to
@@ -166,6 +173,8 @@ func (b *Blocklist) Add(a netip.Addr, note string, now time.Time) error {
 	if err := blockable(a); err != nil {
 		return err
 	}
+	b.smu.Lock()
+	defer b.smu.Unlock()
 	b.mu.Lock()
 	if b.m[a] == nil {
 		b.m[a] = &Block{Addr: a, Address: a.String(), Note: note, Since: now.UTC()}
@@ -179,6 +188,8 @@ func (b *Blocklist) Add(a netip.Addr, note string, now time.Time) error {
 // Remove unblocks an address, and reports whether it was blocked.
 func (b *Blocklist) Remove(a netip.Addr) (bool, error) {
 	a = a.Unmap()
+	b.smu.Lock()
+	defer b.smu.Unlock()
 	b.mu.Lock()
 	_, had := b.m[a]
 	delete(b.m, a)
@@ -194,6 +205,8 @@ func (b *Blocklist) Remove(a netip.Addr) (bool, error) {
 // start again from zero at every restart, which is exactly when somebody
 // wants to know how much a blocked source has been sending.
 func (b *Blocklist) Flush() error {
+	b.smu.Lock()
+	defer b.smu.Unlock()
 	if !b.dirty.Swap(false) {
 		return nil
 	}
@@ -227,9 +240,8 @@ func (b *Blocklist) save() error {
 		}
 		sb.WriteString(line + "\n")
 	}
-	tmp := b.path + ".tmp"
-	if err := os.WriteFile(tmp, []byte(sb.String()), 0o644); err != nil {
+	if err := atomicfile.WriteFile(b.path, []byte(sb.String()), 0o644); err != nil {
 		return fmt.Errorf("blocklist: %w", err)
 	}
-	return os.Rename(tmp, b.path)
+	return nil
 }

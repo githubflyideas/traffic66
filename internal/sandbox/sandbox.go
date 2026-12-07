@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/detect"
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/flow"
@@ -203,10 +204,7 @@ func (sb *Sandbox) saveActive() {
 func (sb *Sandbox) save() {
 	b, _ := json.MarshalIndent(sb.files, "", " ")
 	os.MkdirAll(sb.Dir, 0o755)
-	tmp := sb.indexPath() + ".tmp"
-	if os.WriteFile(tmp, b, 0o644) == nil {
-		os.Rename(tmp, sb.indexPath())
-	}
+	atomicfile.WriteFile(sb.indexPath(), b, 0o644)
 }
 
 // openDB opens (or creates) one file's database.

@@ -31,6 +31,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 )
 
 // File names inside the data directory.
@@ -180,15 +182,7 @@ func generate(certPath, keyPath string) (tls.Certificate, error) {
 
 func write(path, kind string, der []byte, mode os.FileMode) error {
 	b := pem.EncodeToMemory(&pem.Block{Type: kind, Bytes: der})
-	tmp := path + ".new"
-	if err := os.WriteFile(tmp, b, mode); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	return nil
+	return atomicfile.WriteFile(path, b, mode)
 }
 
 // subject lists what the certificate should be valid for: this machine's

@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 )
 
 // maxLogo bounds an uploaded logo.
@@ -105,7 +107,7 @@ func (s *Server) putLogo(w http.ResponseWriter, r *http.Request) {
 		fail(w, errors.New("not an image: use PNG, SVG, JPEG, WebP or GIF"))
 		return
 	}
-	if err := writeFileAtomic(filepath.Join(s.DataDir, "logo."+ext), b); err != nil {
+	if err := atomicfile.WriteFile(filepath.Join(s.DataDir, "logo."+ext), b, 0o644); err != nil {
 		fail(w, err)
 		return
 	}

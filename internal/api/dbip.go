@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/geo"
 )
@@ -86,7 +87,7 @@ func (s *Server) updateDBIP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for name, b := range map[string][]byte{enrich.DBIPCountryFile: cb, enrich.DBIPASNFile: ab} {
-		if err := writeFileAtomic(filepath.Join(s.DataDir, name), b); err != nil {
+		if err := atomicfile.WriteFile(filepath.Join(s.DataDir, name), b, 0o644); err != nil {
 			fail(w, err)
 			return
 		}

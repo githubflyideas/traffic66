@@ -40,6 +40,14 @@ var extRoutes []func(s *Server, mux *http.ServeMux, api, adminAPI func(string, h
 
 // Server wires the API together.
 type Server struct {
+	// setMu makes each change of a settings file one step: write the file
+	// and apply it. Two at once could otherwise write in one order and
+	// apply in the other, and after a restart the file says something the
+	// running program never did. geoMu does the same for the address
+	// databases, whose update downloads first and should not hold up the
+	// other settings meanwhile.
+	setMu, geoMu sync.Mutex
+
 	Store   *store.Store
 	Pipe    *pipeline.Pipeline
 	Col     *collector.Collector
@@ -200,6 +208,13 @@ func (s *Server) Handler() http.Handler {
 	// then a decision someone makes while writing the route down, instead
 	// of one they can forget to make at all.
 	adminAPI := func(pattern string, h http.HandlerFunc) { api(pattern, s.adminOnly(h)) }
+	setting := func(mu *sync.Mutex, h http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			defer mu.Unlock()
+			h(w, r)
+		}
+	}
 	api("GET /api/status", s.status)
 	api("GET /metrics", s.metrics)
 	api("GET /api/manual", s.manual)
@@ -238,12 +253,12 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("POST /api/iface", s.paidOnly("inventory", s.putIface))
 	api("GET /api/racks", s.getRacks)
 	api("GET /api/threats/lists", s.getThreatLists)
-	adminAPI("POST /api/threats/lists", s.putThreatList)
-	adminAPI("POST /api/threats/trusted", s.putTrusted)
+	adminAPI("POST /api/threats/lists", setting(&s.setMu, s.putThreatList))
+	adminAPI("POST /api/threats/trusted", setting(&s.setMu, s.putTrusted))
 	adminAPI("POST /api/threats/retro", s.paidOnly("retro", s.retroSearch))
 	api("GET /api/geopolicy", s.getGeoPolicy)
-	adminAPI("POST /api/geopolicy", s.paidOnly("geopolicy", s.putGeoPolicy))
-	adminAPI("DELETE /api/threats/lists", s.deleteThreatList)
+	adminAPI("POST /api/geopolicy", s.paidOnly("geopolicy", setting(&s.setMu, s.putGeoPolicy)))
+	adminAPI("DELETE /api/threats/lists", setting(&s.setMu, s.deleteThreatList))
 	adminAPI("POST /api/racks/device", s.paidOnly("inventory", s.putRackDevice))
 	adminAPI("POST /api/racks/iface", s.paidOnly("inventory", s.putRackIface))
 	api("GET /api/findings", s.paidOnly("findings", s.data((*Server).findings)))
@@ -258,13 +273,13 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/sandbox/files", s.putSandboxFile)
 	adminAPI("DELETE /api/sandbox/files", s.deleteSandbox)
 	api("POST /api/sandbox/active", s.putSandboxActive)
-	adminAPI("POST /api/license", s.putLicense)
-	adminAPI("POST /api/logo", s.putLogo)
-	adminAPI("DELETE /api/logo", s.deleteLogo)
+	adminAPI("POST /api/license", setting(&s.setMu, s.putLicense))
+	adminAPI("POST /api/logo", setting(&s.setMu, s.putLogo))
+	adminAPI("DELETE /api/logo", setting(&s.setMu, s.deleteLogo))
 	api("GET /api/geo", s.getGeo)
-	adminAPI("POST /api/geo", s.putGeo)
-	adminAPI("DELETE /api/geo", s.deleteGeo)
-	adminAPI("POST /api/geo/dbip", s.updateDBIP)
+	adminAPI("POST /api/geo", setting(&s.geoMu, s.putGeo))
+	adminAPI("DELETE /api/geo", setting(&s.geoMu, s.deleteGeo))
+	adminAPI("POST /api/geo/dbip", setting(&s.geoMu, s.updateDBIP))
 	api("GET /api/billing", s.billing)
 	api("GET /api/billing/export", s.billingExport)
 	api("GET /api/statements", s.paidOnly("statements", s.getStatements))

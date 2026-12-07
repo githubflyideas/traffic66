@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/detect"
 )
 
@@ -82,7 +83,7 @@ func (s *Server) putGeoPolicy(w http.ResponseWriter, r *http.Request) {
 	if text != "" {
 		text += "\n"
 	}
-	if err := writeFileAtomic(geoPolicyPath(s.DataDir), []byte(text)); err != nil {
+	if err := atomicfile.WriteFile(geoPolicyPath(s.DataDir), []byte(text), 0o644); err != nil {
 		fail(w, err)
 		return
 	}

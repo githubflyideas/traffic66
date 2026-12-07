@@ -1,8 +1,12 @@
 package enrich
 
 import (
+	"fmt"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -82,5 +86,49 @@ func TestPlacesAndCircuits(t *testing.T) {
 		"iface 10.0.0.1 3 WAN speed=1000000000 tag=wan isp=China_Telecom circuit=SH-12345 default\n"
 	if got := inv.Text(); got != want {
 		t.Fatalf("text\n%s\nwant\n%s", got, want)
+	}
+}
+
+// Interfaces named at the same time (two administrators, or one page
+// saving several) all keep their names, and the file says what the
+// running program uses. Each edit reads the text, changes its line and
+// saves; two at once each started from the same text, and the second
+// undid the first.
+func TestConcurrentEditsAllKept(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "inventory.txt")
+	inv, err := LoadInventory(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sw := netip.MustParseAddr("10.0.0.9")
+	const n = 40
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			if err := inv.SetIface(sw, uint32(i+1), fmt.Sprintf("port %d", i+1), "", false); err != nil {
+				t.Error(err)
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			if err := inv.SetDevice(netip.AddrFrom4([4]byte{10, 0, 1, byte(i)}), fmt.Sprintf("switch %d", i), "", ""); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	for i := range n {
+		if got := inv.Iface(sw, uint32(i+1)).Name; got != fmt.Sprintf("port %d", i+1) {
+			t.Errorf("interface %d: %q", i+1, got)
+		}
+	}
+	file, _ := os.ReadFile(path)
+	if string(file) != inv.Text() {
+		t.Errorf("the file differs from what is in use:\n%s\n---\n%s", file, inv.Text())
+	}
+	if lines := strings.Count(string(file), "\n"); lines != 2*n {
+		t.Errorf("%d lines in the file, want %d", lines, 2*n)
 	}
 }

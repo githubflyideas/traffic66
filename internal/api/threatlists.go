@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/enrich"
 )
 
@@ -216,13 +217,13 @@ func (s *Server) putThreatList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if text {
-		if err := writeFileAtomic(filepath.Join(dir, in.Name+".txt"), []byte(in.Text)); err != nil {
+		if err := atomicfile.WriteFile(filepath.Join(dir, in.Name+".txt"), []byte(in.Text), 0o644); err != nil {
 			fail(w, err)
 			return
 		}
 	}
 	mb, _ := json.MarshalIndent(m, "", "  ")
-	if err := writeFileAtomic(metaPath(dir, in.Name), mb); err != nil {
+	if err := atomicfile.WriteFile(metaPath(dir, in.Name), mb, 0o644); err != nil {
 		fail(w, err)
 		return
 	}
@@ -288,7 +289,7 @@ func (s *Server) putTrusted(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	if err := writeFileAtomic(trustedPath(s.DataDir), []byte(in.Text)); err != nil {
+	if err := atomicfile.WriteFile(trustedPath(s.DataDir), []byte(in.Text), 0o644); err != nil {
 		fail(w, err)
 		return
 	}
