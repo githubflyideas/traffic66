@@ -537,10 +537,12 @@ traffic66 を停止し、データディレクトリ全体をコピーし、プ�
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**バックアップ。** traffic66 を停止してから `traffic66 backup` を実行すると、データディレクトリを 1 つの `.tar.gz` にまとめ、各ファイルの SHA-256 を記録し、書き込み後に読み戻して確認してから保存します。`-no-raw` はサイズの大部分を占めるフロー明細を含めません（集計はデータベースに残るため、過去の合計や課金の数値は変わりません）。`traffic66 restore -check ファイル` でいつでもスナップショットを検査でき、`traffic66 restore -data ディレクトリ ファイル` で空のディレクトリに復元します。`-force` を付けると、中身のあるディレクトリは削除せず脇へ移します。スナップショットは別のディスクや別のマシンに保管してください。
 
 ロールバックするには、traffic66 を停止し、古いプログラムとコピーしたデータディレクトリを戻します。新しい形式で書かれたデータを推測で読むことはありません。書いたバージョンを示すメッセージを出して停止します。別の `-data` ディレクトリで起動するか、新しいバージョンに戻してください。データが前回別のバージョンで書かれていた場合、起動時にログに記録されます。
 

@@ -537,10 +537,12 @@ traffic66을 멈추고, 데이터 디렉터리 전체를 복사하고, 프로그
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**백업.** traffic66을 멈춘 뒤 `traffic66 backup`을 실행하면 데이터 디렉터리를 하나의 `.tar.gz`로 만들고 파일마다 SHA-256을 기록하며, 쓴 뒤 다시 읽어 확인한 다음에 보관합니다. `-no-raw`는 용량의 대부분을 차지하는 플로우 상세를 제외합니다(요약은 데이터베이스에 남으므로 과거 합계와 과금 수치는 그대로입니다). `traffic66 restore -check 파일`로 언제든 스냅숏을 검사할 수 있고, `traffic66 restore -data 디렉터리 파일`은 빈 디렉터리에 복원합니다. `-force`를 쓰면 내용이 있는 디렉터리는 삭제하지 않고 옆으로 옮깁니다. 스냅숏은 다른 디스크나 다른 장비에 보관하십시오.
 
 되돌리려면 traffic66을 멈추고 이전 프로그램과 복사해 둔 데이터 디렉터리를 되돌려 놓습니다. 더 새로운 형식으로 기록된 데이터를 추측해서 읽지 않으며, 그 데이터를 기록한 버전을 알려 주고 멈춥니다. 다른 `-data` 디렉터리로 시작하거나 새 버전으로 돌아가세요. 데이터를 마지막으로 다른 버전이 기록했다면 시작할 때 로그에 남깁니다.
 

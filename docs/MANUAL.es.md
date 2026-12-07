@@ -640,10 +640,12 @@ Detenga traffic66, copie todo el directorio de datos, sustituya el programa y vu
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**Copia de seguridad.** Con traffic66 detenido, `traffic66 backup` escribe el directorio de datos como un único `.tar.gz` con un SHA-256 por archivo y lo vuelve a leer antes de conservarlo. `-no-raw` omite el detalle de flujos, que es la mayor parte del tamaño; los resúmenes, y con ellos los totales pasados y las cifras de facturación, quedan en la base de datos. `traffic66 restore -check ARCHIVO` comprueba una copia en cualquier momento. `traffic66 restore -data DIRECTORIO ARCHIVO` la restaura en un directorio vacío; con `-force` un directorio con contenido se aparta, nunca se borra. Guarde las copias en otro disco u otro equipo.
 
 Para volver atrás, detenga traffic66 y reponga el programa anterior y la copia del directorio de datos. Una versión nunca adivina datos escritos en un formato más nuevo: se detiene con un mensaje que nombra la versión que los escribió. Iníciela con otro directorio `-data` o vuelva a la versión más nueva. Cada inicio registra cuando los datos los escribió por última vez otra versión.
 

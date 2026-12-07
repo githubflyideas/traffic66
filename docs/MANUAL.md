@@ -682,10 +682,12 @@ Stop traffic66, copy the whole data directory, replace the program file and star
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**Backup.** With traffic66 stopped, `traffic66 backup` writes the data directory as one `.tar.gz` with a SHA-256 for every file, and reads it back before keeping it. `-no-raw` leaves out the flow detail, which is most of the size; the summaries, and so past totals and billing figures, stay in the database. `traffic66 restore -check FILE` checks a snapshot at any time. `traffic66 restore -data DIR FILE` restores it into an empty directory; with `-force` a directory that holds something is moved aside, never deleted. Keep snapshots on another disk or machine.
 
 To roll back, stop traffic66 and put back the old program and the copied data directory. A version never guesses at data written in a newer format: it stops with a message naming the version that wrote it. Start it with another `-data` directory, or go back to the newer version. Each start logs when the data was last written by another version.
 

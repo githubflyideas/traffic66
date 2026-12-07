@@ -619,10 +619,12 @@ Windows (PowerShell): يطبع `Get-FileHash traffic66-windows-amd64.zip` قيم
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**النسخ الاحتياطي.** والبرنامج متوقف، يكتب `traffic66 backup` مجلد البيانات في ملف `.tar.gz` واحد مع SHA-256 لكل ملف، ثم يقرؤه مرة أخرى قبل الاحتفاظ به. يستثني `-no-raw` تفاصيل التدفقات وهي معظم الحجم؛ وتبقى الملخصات في قاعدة البيانات، ومعها المجاميع السابقة وأرقام الفوترة. يفحص `traffic66 restore -check الملف` لقطةً في أي وقت. ويستعيدها `traffic66 restore -data المجلد الملف` إلى مجلد فارغ؛ ومع `-force` يُنقل المجلد غير الفارغ جانبًا ولا يُحذف أبدًا. احتفظ باللقطات على قرص آخر أو جهاز آخر.
 
 للرجوع، أوقف traffic66 وأعد البرنامج القديم ونسخة مجلد البيانات. لا يخمّن أي إصدار بيانات مكتوبة بصيغة أحدث: بل يتوقف برسالة تذكر الإصدار الذي كتبها. شغّله بمجلد `-data` آخر، أو عد إلى الإصدار الأحدث. يسجّل كل تشغيل إذا كانت البيانات قد كتبها آخر مرة إصدار آخر.
 

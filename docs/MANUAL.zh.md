@@ -563,10 +563,12 @@ Windows（PowerShell）：`Get-FileHash traffic66-windows-amd64.zip` 会输出�
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**备份。** 停止 traffic66 后，`traffic66 backup` 把数据目录打成一个 `.tar.gz`，并为每个文件记下 SHA-256，写完后读回校验才保留。`-no-raw` 不含流明细（占体积的大头），汇总数据仍在数据库里，所以过去的总量和计费数字不受影响。`traffic66 restore -check 文件` 随时可以检查快照；`traffic66 restore -data 目录 文件` 把快照恢复到一个空目录，加 `-force` 则把已有内容移到旁边，不会删除。请把快照放在另一块磁盘或另一台机器上。
 
 回退时，停止 traffic66，放回旧程序和复制的数据目录。旧版本不会去猜测新数据格式写入的数据：它会停止并提示是哪个版本写入的。可以用另一个 `-data` 目录启动它，或换回新版本。每次启动时，如果数据上次是由其他版本写入的，日志会记录下来。
 

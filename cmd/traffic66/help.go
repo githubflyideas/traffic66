@@ -42,6 +42,16 @@ var helps = map[string]cmdHelp{
 		"traffic66 passwd -generate                        # set a random password and print it",
 		"printf 'pw\\npw\\n' | traffic66 passwd -user bob   # from a script",
 	}},
+	"backup": {"traffic66 backup [flags]", "Write a snapshot of the data directory: one .tar.gz with a SHA-256 for every file,\nread back and checked before it is kept. traffic66 must be stopped: a database in\nuse is not copied. The offline-analysis data and scratch files are left out.", []string{
+		"traffic66 backup                                  # traffic66-backup-<date>.tar.gz here",
+		"traffic66 backup -data /opt/traffic66/traffic66-data -out /mnt/usb/t66.tar.gz",
+		"traffic66 backup -no-raw                          # without the flow detail: much smaller, the summaries stay",
+	}},
+	"restore": {"traffic66 restore [flags] FILE", "Check a snapshot against its checksums and put it into a data directory. The files\nare written beside it and moved into place only when everything matches. A directory\nthat holds something is refused unless -force, which moves it aside, never deletes it.\nGive the options before the file.", []string{
+		"traffic66 restore -check t66.tar.gz               # check only",
+		"traffic66 restore -data /opt/traffic66/traffic66-data t66.tar.gz",
+		"traffic66 restore -force -data /opt/traffic66/traffic66-data t66.tar.gz",
+	}},
 	"gen-token": {"traffic66 gen-token [flags]", "Make an API token for a program: it signs in as its user, within its\nscope (read: only look; write: everything the user may do), with the header\nAuthorization: Bearer <token>. Only the token's hash is stored, in\n<data directory>/tokens.json; the secret is printed once.", []string{
 		"traffic66 gen-token -name zabbix                  # a read token for admin",
 		"traffic66 gen-token -name backup -user alice -scope write",

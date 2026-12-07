@@ -112,6 +112,8 @@ Usage:
   traffic66 simulate -to HOST   send simulated exports to another collector
   traffic66 passwd [flags]      set the login password
   traffic66 gen-token [flags]   make an API token for a program
+  traffic66 backup [flags]      snapshot the data directory, with checksums
+  traffic66 restore [flags] FILE  check a snapshot and restore it
   traffic66 interfaces          list interfaces usable for local capture
   traffic66 version
 
@@ -157,6 +159,10 @@ func main() {
 		passwd(args)
 	case "gen-token":
 		genToken(args)
+	case "backup":
+		backupCmd(args)
+	case "restore":
+		restoreCmd(args)
 	case "interfaces":
 		if wantsHelp(args) {
 			printHelp(os.Stdout, "interfaces", nil)
@@ -181,7 +187,7 @@ func main() {
 		if len(args) > 0 {
 			c := strings.ToLower(args[0])
 			switch c {
-			case "serve", "demo", "tui", "simulate", "passwd", "gen-token":
+			case "serve", "demo", "tui", "simulate", "passwd", "gen-token", "backup", "restore":
 				os.Args = []string{os.Args[0], c, "-h"}
 				main()
 				return
@@ -202,7 +208,7 @@ func main() {
 	}
 }
 
-var commands = []string{"serve", "demo", "tui", "simulate", "passwd", "gen-token", "interfaces", "version", "help"}
+var commands = []string{"serve", "demo", "tui", "simulate", "passwd", "gen-token", "backup", "restore", "interfaces", "version", "help"}
 
 // cleanArgs undoes what copying a command from a web page or chat often adds:
 // full-width or non-breaking spaces, quotes around a word, full-width dashes

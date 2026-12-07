@@ -637,10 +637,12 @@ Hentikan traffic66, salin seluruh direktori data, ganti berkas program, lalu jal
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**Cadangan.** Saat traffic66 berhenti, `traffic66 backup` menulis direktori data menjadi satu `.tar.gz` dengan SHA-256 untuk tiap berkas, lalu membacanya kembali sebelum disimpan. `-no-raw` tidak menyertakan rincian flow, bagian terbesar ukurannya; ringkasan, dan dengan itu total masa lalu dan angka tagihan, tetap di basis data. `traffic66 restore -check BERKAS` memeriksa snapshot kapan saja. `traffic66 restore -data DIREKTORI BERKAS` memulihkannya ke direktori kosong; dengan `-force`, direktori yang berisi disisihkan, tidak pernah dihapus. Simpan snapshot di disk atau mesin lain.
 
 Untuk kembali, hentikan traffic66 lalu kembalikan program lama dan salinan direktori data. Sebuah versi tidak pernah menebak data yang ditulis dalam format lebih baru: ia berhenti dengan pesan yang menyebut versi penulisnya. Jalankan dengan direktori `-data` lain, atau kembali ke versi yang lebih baru. Setiap kali mulai, log mencatat bila data terakhir ditulis oleh versi lain.
 

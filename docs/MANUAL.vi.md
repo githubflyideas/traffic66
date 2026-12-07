@@ -629,10 +629,12 @@ Dừng traffic66, sao chép toàn bộ thư mục dữ liệu, thay tệp chươ
 
 ```
 systemctl stop traffic66
-cp -a /opt/traffic66/traffic66-data /opt/traffic66/traffic66-data.bak
+/opt/traffic66/traffic66 backup -data /opt/traffic66/traffic66-data -out /opt/traffic66/backup-before-upgrade.tar.gz
 tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/traffic66/
 systemctl start traffic66
 ```
+
+**Sao lưu.** Khi traffic66 đã dừng, `traffic66 backup` ghi thư mục dữ liệu thành một tệp `.tar.gz` kèm SHA-256 cho từng tệp, rồi đọc lại để kiểm tra trước khi giữ. `-no-raw` bỏ qua chi tiết luồng, phần lớn dung lượng; dữ liệu tổng hợp, và cả tổng số trong quá khứ lẫn số liệu tính cước, vẫn nằm trong cơ sở dữ liệu. `traffic66 restore -check TỆP` kiểm tra một bản sao bất cứ lúc nào. `traffic66 restore -data THƯ_MỤC TỆP` khôi phục vào thư mục trống; với `-force`, thư mục đang có nội dung được dời sang bên, không bao giờ bị xóa. Hãy giữ bản sao trên ổ đĩa hoặc máy khác.
 
 Để quay lại, dừng traffic66 và đặt lại chương trình cũ cùng bản sao thư mục dữ liệu. Một phiên bản không bao giờ đoán dữ liệu ghi theo định dạng mới hơn: nó dừng với thông báo nêu phiên bản đã ghi. Hãy chạy nó với thư mục `-data` khác, hoặc quay về phiên bản mới hơn. Mỗi lần khởi động sẽ ghi nhật ký nếu dữ liệu lần cuối do phiên bản khác ghi.
 
