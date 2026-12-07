@@ -399,16 +399,40 @@ func (s *Store) startViews() {
 	go s.buildViews(ctx)
 }
 
-// stopViews stops a build in progress, waits for it, and reports whether
-// there was one.
-func (s *Store) stopViews() bool {
+// builds says which summary builds (interface views, billing,
+// conversations) are in progress.
+type builds struct{ views, bill, conv bool }
+
+// pauseBuilds stops the summary builds in progress and waits for them. A
+// build reads the flow files without s.wmu, one at a time, so whatever
+// deletes or rewrites records stops them first: a build would otherwise
+// write back what was deleted, or count an hour a rebuild has already
+// counted. All are stopped before waiting, since they share one wait
+// group: stopping one and waiting waited for the others to finish their
+// whole run. s.wmu must not be held, as a build takes it.
+func (s *Store) pauseBuilds() builds {
 	s.vmu.Lock()
-	stop := s.vStop
+	stops := []context.CancelFunc{s.vStop, s.bStop, s.cStop}
 	s.vmu.Unlock()
-	if stop == nil {
-		return false
+	for _, stop := range stops {
+		if stop != nil {
+			stop()
+		}
 	}
-	stop()
 	s.bg.Wait()
-	return true
+	return builds{stops[0] != nil, stops[1] != nil, stops[2] != nil}
+}
+
+// resumeBuilds starts again, from the beginning, the builds that were in
+// progress. s.wmu must not be held.
+func (s *Store) resumeBuilds(b builds) {
+	if b.views {
+		s.startViews()
+	}
+	if b.bill {
+		s.startBill()
+	}
+	if b.conv {
+		s.startConv()
+	}
 }

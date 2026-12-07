@@ -743,9 +743,7 @@ func (s *Store) Usage() Usage {
 func (s *Store) Close() error {
 	s.closing.Store(true)
 	s.stopFold()
-	s.stopConv()
-	s.stopBill()
-	s.stopViews()
+	s.pauseBuilds()
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	for _, a := range []*duckdb.Appender{s.appHot, s.appTS, s.appHost, s.appDim, s.appIfc} {

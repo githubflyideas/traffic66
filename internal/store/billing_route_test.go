@@ -275,3 +275,137 @@ func TestBillingUpgradeKeepsMonth(t *testing.T) {
 	}
 	billFigureEq(t, "single-month", wantSingle, gotSingle, true)
 }
+
+// A rebuild of recent hours (what start-up does after an unclean stop)
+// while the billing summaries are being built in the background: the
+// build reads one flow file at a time without the write lock, and the
+// files it had not reached yet were counted by the rebuild and again by
+// the build. It is stopped for the rebuild and started over afterwards.
+func TestBillingBuildAndRebuildCountOnce(t *testing.T) {
+	dir := t.TempDir()
+	base := time.Now().UTC().Truncate(time.Hour).Add(-60 * 24 * time.Hour)
+	month := Query{From: base, To: base.Add(61 * 24 * time.Hour)}
+	old, err := Open(Options{Dir: dir, Threads: 2, RawDays: 90, RollupDays: 180})
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.stopFold()
+	if err := old.AppendRows(billFixture(base, 60)); err != nil {
+		t.Fatal(err)
+	}
+	for d := 1; d <= 61; d++ {
+		if err := old.Seal(base.Add(time.Duration(d) * 24 * time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := old.Billing(month, billLine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.DB.Exec(`DELETE FROM r_bill`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := old.DB.Exec(`DELETE FROM meta WHERE k = ?`, billKey); err != nil {
+		t.Fatal(err)
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(Options{Dir: dir, Threads: 2, RawDays: 90, RollupDays: 180})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.stopFold()
+	if s.billReady.Load() {
+		t.Fatal("no build started")
+	}
+	if _, err := s.RebuildRecentRollups(time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 1200 && !s.billReady.Load(); i++ {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !s.billReady.Load() {
+		t.Fatal("the build did not finish")
+	}
+	got, err := s.Billing(month, billLine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want.SettledTo = got.SettledTo // the clock moved on while the test ran
+	billFigureEq(t, "after build and rebuild", want, got, true)
+}
+
+// A device deleted while the billing summaries are being built: the
+// bill is what the other devices carried, as if it had never been there.
+// The build stops for the deletion and starts over afterwards; left
+// running, it wrote back the files it had read before they were cut.
+func TestBillingBuildAndPurgeExporter(t *testing.T) {
+	dir := t.TempDir()
+	base := time.Now().UTC().Truncate(time.Hour).Add(-60 * 24 * time.Hour)
+	month := Query{From: base, To: base.Add(61 * 24 * time.Hour)}
+	old, err := Open(Options{Dir: dir, Threads: 2, RawDays: 90, RollupDays: 180})
+	if err != nil {
+		t.Fatal(err)
+	}
+	old.stopFold()
+	rows := billFixture(base, 60)
+	if err := old.AppendRows(rows); err != nil {
+		t.Fatal(err)
+	}
+	seal := func(pass time.Duration) {
+		for d := 1; d <= 61; d++ {
+			if err := old.Seal(base.Add(time.Duration(d)*24*time.Hour + pass)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	seal(0)
+	want, err := old.Billing(month, billLine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// a second device, half an hour later, so its flows are its own
+	other := make([]Row, len(rows))
+	for i, r := range rows {
+		r.TS, r.Exporter = r.TS.Add(30*time.Minute), "10.0.0.2"
+		other[i] = r
+	}
+	if err := old.AppendRows(other); err != nil {
+		t.Fatal(err)
+	}
+	seal(time.Second) // a file name of its own
+	for _, q := range []string{`DELETE FROM r_bill`, `DELETE FROM meta WHERE k = '` + billKey + `'`} {
+		if _, err := old.DB.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := old.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(Options{Dir: dir, Threads: 2, RawDays: 90, RollupDays: 180})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.stopFold()
+	if s.billReady.Load() {
+		t.Fatal("no build started")
+	}
+	if _, err := s.PurgeExporter("10.0.0.2"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 1200 && !s.billReady.Load(); i++ {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !s.billReady.Load() {
+		t.Fatal("the build did not finish")
+	}
+	got, err := s.Billing(month, billLine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want.SettledTo = got.SettledTo // the clock moved on while the test ran
+	billFigureEq(t, "after the deletion", want, got, true)
+}

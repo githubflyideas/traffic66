@@ -77,27 +77,18 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 	// deleted here. It is stopped first and, where something is left to
 	// summarise, started again afterwards; deleting everything leaves
 	// nothing to summarise.
-	building := s.stopViews()
-	billBuilding := s.stopBill()
-	convBuilding := s.stopConv()
+	running := s.pauseBuilds()
 	defer func() {
-		switch {
-		case all:
-			s.SetMeta(viewsDone, time.Now().UTC().Format(time.RFC3339))
-			s.viewsReady.Store(true)
-			s.SetMeta(billKey, time.Now().UTC().Format(time.RFC3339))
-			s.billReady.Store(true)
-			s.SetMeta(convKey, time.Now().UTC().Format(time.RFC3339))
-			s.convReady.Store(true)
-		case building:
-			s.startViews()
+		if !all {
+			s.resumeBuilds(running)
+			return
 		}
-		if !all && billBuilding {
-			s.startBill()
-		}
-		if !all && convBuilding {
-			s.startConv()
-		}
+		s.SetMeta(viewsDone, time.Now().UTC().Format(time.RFC3339))
+		s.viewsReady.Store(true)
+		s.SetMeta(billKey, time.Now().UTC().Format(time.RFC3339))
+		s.billReady.Store(true)
+		s.SetMeta(convKey, time.Now().UTC().Format(time.RFC3339))
+		s.convReady.Store(true)
 	}()
 	s.segMu.RLock()
 	var old []segment

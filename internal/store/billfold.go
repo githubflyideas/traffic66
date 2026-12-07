@@ -154,18 +154,3 @@ func (s *Store) startBill() {
 	s.bg.Add(1)
 	go s.buildBill(ctx)
 }
-
-// stopBill stops a build in progress, waits for it, and reports
-// whether there was one — the way stopViews does, for the same
-// caller: a purge deletes what a build would write back.
-func (s *Store) stopBill() bool {
-	s.vmu.Lock()
-	stop := s.bStop
-	s.vmu.Unlock()
-	if stop == nil {
-		return false
-	}
-	stop()
-	s.bg.Wait()
-	return true
-}

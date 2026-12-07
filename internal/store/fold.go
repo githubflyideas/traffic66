@@ -328,18 +328,3 @@ func (s *Store) startConv() {
 	s.bg.Add(1)
 	go s.buildConv(ctx)
 }
-
-// stopConv stops a build in progress, waits for it, and reports
-// whether there was one — the way stopViews does, for the same
-// caller: a purge deletes what a build would write back.
-func (s *Store) stopConv() bool {
-	s.vmu.Lock()
-	stop := s.cStop
-	s.vmu.Unlock()
-	if stop == nil {
-		return false
-	}
-	stop()
-	s.bg.Wait()
-	return true
-}

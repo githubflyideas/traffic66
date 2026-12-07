@@ -14,6 +14,7 @@ import (
 // that remain. Summaries older than the flow records (beyond -retention-days)
 // cannot be rebuilt and keep its share.
 func (s *Store) PurgeExporter(exporter string) (PurgeSize, error) {
+	defer s.resumeBuilds(s.pauseBuilds())
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	var done PurgeSize
@@ -55,6 +56,11 @@ func (s *Store) PurgeExporter(exporter string) (PurgeSize, error) {
 			if dropped > 0 {
 				done.Files++
 			}
+		}
+		// the files it alone filled are gone: the rebuild below reads
+		// the list of files, and one still listed failed it half way
+		if err := s.loadSegments(); err != nil {
+			return done, err
 		}
 	}
 	// What is keyed by the device itself goes for all time.

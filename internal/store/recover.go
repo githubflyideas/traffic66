@@ -67,6 +67,7 @@ func (s *Store) RebuildRecentRollups(now time.Time) (time.Time, error) {
 		return from, nil
 	}
 	from = from.Truncate(time.Hour)
+	defer s.resumeBuilds(s.pauseBuilds())
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
 	return from, s.rebuildRange(from, now.Add(48*time.Hour))
