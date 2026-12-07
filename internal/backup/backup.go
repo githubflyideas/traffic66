@@ -294,6 +294,12 @@ func read(archive, stage string) (Manifest, error) {
 		}
 		seen[name] = Entry{Path: name, Size: n, Mode: uint32(hd.Mode), SHA256: hex.EncodeToString(h.Sum(nil))}
 	}
+	// the tar ends at its end marker, before the gzip stream does: reading
+	// on to the end is what checks the stream's own checksum and length,
+	// so damage in the last bytes of the file is found too
+	if _, err := io.Copy(io.Discard, gz); err != nil {
+		return m, fmt.Errorf("the snapshot is damaged: %w", err)
+	}
 	if !haveManifest {
 		return m, fmt.Errorf("the snapshot has no manifest; it is incomplete or not made by traffic66 backup")
 	}

@@ -133,39 +133,75 @@ func TestBackupWithoutFlowDetail(t *testing.T) {
 	}
 }
 
-// A snapshot with one byte changed, anywhere, does not verify or restore.
+// A snapshot with a byte changed never restores anything but what was put
+// in. Most changes are found (the stream's own checksum, the file checksums);
+// a few land in bits of the compressed stream that do not change what it
+// decodes to, and such a snapshot restores exactly the original files, which
+// is checked. The gzip trailer is read to its end, so damage there is always
+// found.
 func TestDamagedSnapshotIsRefused(t *testing.T) {
 	dir, _ := dataDir(t)
 	out := filepath.Join(t.TempDir(), "snap.tar.gz")
-	if _, err := Create(Options{Dir: dir, Out: out}); err != nil {
+	orig, err := Create(Options{Dir: dir, Out: out})
+	if err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(out)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, at := range []int{len(b) / 3, len(b) / 2, len(b) - 40} {
+	same := func(m Manifest) bool {
+		if len(m.Files) != len(orig.Files) {
+			return false
+		}
+		for i := range m.Files {
+			if m.Files[i] != orig.Files[i] {
+				return false
+			}
+		}
+		return true
+	}
+	var at []int
+	for i := 1; i <= 40; i++ {
+		at = append(at, len(b)*i/42)
+	}
+	at = append(at, len(b)-40, len(b)-9, len(b)-5, len(b)-1)
+	detected := 0
+	for _, pos := range at {
 		c := append([]byte(nil), b...)
-		c[at] ^= 0xff
+		c[pos] ^= 0xff
 		bad := filepath.Join(t.TempDir(), "bad.tar.gz")
 		os.WriteFile(bad, c, 0o600)
-		if _, err := Verify(bad); err == nil {
-			t.Errorf("a snapshot changed at byte %d verified", at)
-		}
+		got, verr := Verify(bad)
 		dest := filepath.Join(t.TempDir(), "dest")
-		if _, _, err := Restore(bad, dest, false); err == nil {
-			t.Errorf("a snapshot changed at byte %d was restored", at)
+		_, _, rerr := Restore(bad, dest, false)
+		if verr != nil {
+			detected++
+			if rerr == nil {
+				t.Errorf("byte %d: verify refused the snapshot but restore took it", pos)
+			}
+			if _, err := os.Stat(dest); err == nil {
+				t.Errorf("byte %d: a refused restore left %s", pos, dest)
+			}
+			if _, err := os.Stat(dest + ".restoring"); err == nil {
+				t.Errorf("byte %d: a refused restore left its staging directory", pos)
+			}
+			continue
 		}
-		if _, err := os.Stat(dest); err == nil {
-			t.Errorf("a refused restore left %s", dest)
+		if pos >= len(b)-12 {
+			t.Errorf("damage at byte %d, in the gzip trailer, was not found", pos)
 		}
-		if _, err := os.Stat(dest + ".restoring"); err == nil {
-			t.Errorf("a refused restore left its staging directory")
+		if !same(got) || rerr != nil {
+			t.Errorf("byte %d: the snapshot verified but is not the original (%v)", pos, rerr)
 		}
 	}
+	if detected < len(at)*3/4 {
+		t.Errorf("only %d of %d changes were found", detected, len(at))
+	}
 	// truncated
-	os.WriteFile(filepath.Join(filepath.Dir(out), "cut.tar.gz"), b[:len(b)/2], 0o600)
-	if _, err := Verify(filepath.Join(filepath.Dir(out), "cut.tar.gz")); err == nil {
+	cut := filepath.Join(filepath.Dir(out), "cut.tar.gz")
+	os.WriteFile(cut, b[:len(b)/2], 0o600)
+	if _, err := Verify(cut); err == nil {
 		t.Error("a truncated snapshot verified")
 	}
 }
