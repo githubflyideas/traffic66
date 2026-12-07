@@ -638,3 +638,5 @@ body.white:not(.wadmin) #lic, body.white:not(.wadmin) #brandMeta{display:none}
 .wchip.ok{color:var(--good)}.wchip.warn{color:var(--warn-ink)}.wchip.bad{color:var(--crit)}.wchip.muted{color:var(--muted,#8a8f98)}
 .wlform label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-3,12px)}
 table.wl{width:100%;border-collapse:collapse}table.wl td,table.wl th{padding:6px 8px;text-align:start;vertical-align:top}table.wl td.num,table.wl th.num{text-align:end}
+.clockbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 14px}
+.clockbar-act{display:flex;gap:8px}

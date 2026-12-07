@@ -447,6 +447,10 @@ func (s *Server) records(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// clockSkewWarn is how far a device's clock may be off before the pages
+// point it out.
+const clockSkewWarn = 2 * time.Minute
+
 func (s *Server) threats(w http.ResponseWriter, r *http.Request) {
 	q, err := parseQuery(r)
 	if err != nil {
@@ -680,7 +684,7 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request) {
 		if si.NoTemplate > 0 && si.Templates == 0 {
 			issue("warn", "no_template")
 		}
-		if si.ClockSkew > 2*time.Minute || si.ClockSkew < -2*time.Minute {
+		if si.ClockSkew > clockSkewWarn || si.ClockSkew < -clockSkewWarn {
 			issue("warn", "clock_skew")
 		}
 		if si.DecodeErrors > 0 && si.DecodeErrors*100 > si.Packets {
@@ -758,9 +762,20 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	}
 	warn := 0
 	srcs := s.Col.Sources()
+	// devices whose clock is off: the pages say so and lead to the sources
+	type skewed struct {
+		Exporter string        `json:"exporter"`
+		Skew     time.Duration `json:"skew_ns"`
+		Fix      time.Duration `json:"fix_ns,omitempty"`
+	}
+	clocks := []skewed{}
 	for _, si := range srcs {
-		if si.SamplingState == "waiting" || si.LostPct >= 1 || time.Since(si.LastSeen) > 2*time.Minute {
+		off := si.ClockSkew > clockSkewWarn || si.ClockSkew < -clockSkewWarn
+		if si.SamplingState == "waiting" || si.LostPct >= 1 || time.Since(si.LastSeen) > 2*time.Minute || off {
 			warn++
+		}
+		if off && time.Since(si.LastSeen) < time.Hour {
+			clocks = append(clocks, skewed{Exporter: si.Exporter, Skew: si.ClockSkew, Fix: si.ClockFix})
 		}
 	}
 	if s.SNMP != nil {
@@ -781,7 +796,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(),
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries, "asn_ranges": s.ASN.Size(), "threat_lists": s.Thr.Lists(),
-		"waiting": s.waitingOn(), "source_warnings": warn, "offline": s.Offline, "findings_open": s.Store.OpenFindings(2, time.Now().Add(-24*time.Hour)), "hosts": names, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),
+		"waiting": s.waitingOn(), "source_warnings": warn, "clock_skews": clocks, "offline": s.Offline, "findings_open": s.Store.OpenFindings(2, time.Now().Add(-24*time.Hour)), "hosts": names, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),
 		"sources": len(srcs), "listen": s.Listen, "addrs": LocalIPs(),
 	})
 }

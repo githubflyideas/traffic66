@@ -507,6 +507,26 @@ async function renderIfsel() {
   sel.title = sel.selectedOptions[0]?.title || '';
 }
 // a time shift as ±hh:mm:ss, the same in every language
+// clockBar points out devices whose clock is off, with the way to the
+// sources page where the offset and its correction are shown. Closing it
+// hides it for that device and offset.
+function clockBar(list) {
+  let bar = $('#clockBar');
+  const key = c => 't66.clockbar.' + c.exporter + '.' + Math.round(c.skew_ns / 36e11);
+  const shown = list.filter(c => { try { return !localStorage.getItem(key(c)); } catch { return true; } });
+  if (!shown.length || inSB() || offlineMode) { if (bar) bar.remove(); return; }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'clockBar'; bar.className = 'verdict warn clockbar'; bar.setAttribute('role', 'status');
+    $('#main').prepend(bar);
+  }
+  const c = shown[0];
+  const what = t(c.fix_ns ? 'ban.clock_fixed' : 'ban.clock_pending', {a: names.get(c.exporter) || c.exporter, s: shiftText(c.skew_ns)});
+  const more = shown.length > 1 ? ' ' + t('ban.clock_more', {n: nf(shown.length - 1)}) : '';
+  bar.innerHTML = `<span>${esc(what + more)}</span><span class="clockbar-act"><button class="btn sm" data-clockgo>${esc(t('ban.clock_go'))}</button><button class="btn sm" data-clockx aria-label="${esc(t('mark.note_close'))}">×</button></span>`;
+  bar.querySelector('[data-clockgo]').onclick = () => go('sources');
+  bar.querySelector('[data-clockx]').onclick = () => { shown.forEach(x => { try { localStorage.setItem(key(x), '1'); } catch {} }); bar.remove(); };
+}
 function shiftText(ns) {
   const sec = Math.round(Math.abs(ns) / 1e9), p = n => String(n).padStart(2, '0');
   return (ns < 0 ? '−' : '+') + p(Math.floor(sec / 3600)) + ':' + p(Math.floor(sec % 3600 / 60)) + ':' + p(sec % 60);
@@ -3512,6 +3532,7 @@ async function loadStatus() {
     selfStatus = s;
     fillSelf();
     $('#srcBadge').hidden = !s.source_warnings; $('#srcBadge').textContent = s.source_warnings;
+    clockBar(s.clock_skews || []);
     $('#findBadge').hidden = !s.findings_open; $('#findBadge').textContent = s.findings_open;
     paidFlag = !!s.paid;
     markPaidNav();
