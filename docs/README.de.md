@@ -34,7 +34,7 @@ Dann:
 - Anmelden: Benutzer `admin`, Passwort `traffic66`. Bei der ersten Anmeldung setzen Sie ein neues Passwort.
 - Geräte an die Server-IP senden lassen: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (alle Schnittstellen; jeder Port nimmt jedes Protokoll).
 - Direkt nach dem Start ist es normal, dass noch nichts zu sehen ist: Ein Gerät erscheint Sekunden nach seinem ersten Paket unter **Einstellungen**, die Diagramme folgen etwa eine Minute später. NetFlow v9/IPFIX brauchen zuerst das Template des Geräts; Datensätze eines Geräts, das seine Sampling-Rate noch nicht gemeldet hat, werden bis zu 5 Minuten zurückgehalten (`-sampling-wait`) und danach als 1:1 gezählt.
-- Voraussetzungen: Programm etwa 73 MB, nichts zu installieren; Speicher im Leerlauf etwa 0,1 GB, bei 5.000 Flows/s etwa 0,6–0,8 GB, also 1 GB oder mehr einplanen. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS.
+- Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS.
 
 ## Häufige Befehle
 
@@ -76,6 +76,12 @@ Dann:
 
 - `./traffic66 demo`  
   Mit simulierten Geräten ausprobieren. Der erste Start erzeugt zunächst einen Tag simulierter Historie (wenige Sekunden, auf langsamen Datenträgern länger) und öffnet dann die Weboberfläche.
+
+- `./traffic66 backup`  
+  Datenverzeichnis sichern (traffic66 vorher anhalten; geprüfter Snapshot).
+
+- `./traffic66 restore -data VERZEICHNIS DATEI`  
+  Snapshot wiederherstellen (`-check DATEI` prüft nur).
 
 ## Bildschirmfotos
 

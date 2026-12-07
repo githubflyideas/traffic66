@@ -135,7 +135,7 @@
 <tr><td>pcap 离线分析</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>终端界面</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>命令行</small></td><td><i class="m h"></i><small>nfdump 命令行</small></td></tr>
 <tr><td>七层应用识别</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>大规模横向扩展</td><td class="us"><i class="m h"></i><small>单机 5,000 条/秒</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>付费档</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>大规模横向扩展</td><td class="us"><i class="m h"></i><small>单机</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>付费档</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>OSI 开源许可证</td><td class="us"><i class="m"></i><small>源码可用</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>闭源</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -150,7 +150,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>规模</h4><p>traffic66 按单机每秒 5,000 条流设计，DuckDB 内嵌。运营商级别的流量，Kafka 加 ClickHouse 的横向扩展架构才是正解。</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>规模</h4><p>traffic66 单机运行，DuckDB 内嵌。运营商级别的流量，Kafka 加 ClickHouse 的横向扩展架构才是正解。</p></div>
   <div class="card"><div class="who">ntopng</div><h4>深度包检测</h4><p>ntopng 有 nDPI，能识别几百种七层协议。traffic66 只看流，应用靠端口识别，不解析包内容。</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>DDoS 自动处置</h4><p>FastNetMon 检测到攻击能直接发 BGP 黑洞或 FlowSpec。traffic66 只报告洪泛，不动路由。</p></div>
   <div class="card"><div class="who">pmacct</div><h4>路由数据和灵活度</h4><p>pmacct 能同时收 BGP 和 BMP，把路由信息并进流记录，输出到几乎任何地方。traffic66 是成品，不是积木。</p></div>

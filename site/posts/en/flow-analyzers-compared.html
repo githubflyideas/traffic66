@@ -135,7 +135,7 @@
 <tr><td>Offline pcap analysis</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>Terminal UI</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>console client</small></td><td><i class="m h"></i><small>nfdump CLI</small></td></tr>
 <tr><td>Layer-7 application recognition</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Horizontal scale-out</td><td class="us"><i class="m h"></i><small>5,000 records/s, one machine</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>paid tiers</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Horizontal scale-out</td><td class="us"><i class="m h"></i><small>one machine</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>paid tiers</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>OSI open-source licence</td><td class="us"><i class="m"></i><small>source-available</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>closed</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -150,7 +150,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Scale</h4><p>traffic66 is designed for 5,000 flow records per second on one machine with embedded DuckDB. For carrier-scale traffic, a Kafka and ClickHouse architecture that scales out is the right answer.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Scale</h4><p>traffic66 runs on one machine with embedded DuckDB. For carrier-scale traffic, a Kafka and ClickHouse architecture that scales out is the right answer.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>Deep packet inspection</h4><p>ntopng has nDPI and recognizes hundreds of layer-7 protocols. traffic66 works on flows; applications are known by port, packets are not parsed.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>Automatic DDoS mitigation</h4><p>FastNetMon can announce a BGP blackhole or FlowSpec rule as soon as it detects an attack. traffic66 reports floods and leaves routing alone.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>Routing data and flexibility</h4><p>pmacct takes BGP and BMP alongside flows, adds routing information to records and writes to almost anything. traffic66 is a finished product, not a toolkit.</p></div>

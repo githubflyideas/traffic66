@@ -39,7 +39,7 @@ pcap, tanpa Elasticsearch, Kafka, atau database terpisah.
 8. [Memakai antarmuka web](#8-using-the-web-ui)
 9. [Pcap offline, antarmuka terminal, capture lokal](#9-offline-pcap-terminal-ui-local-capture)
 10. [Opsi dan data](#10-options-and-data)
-11. [Keamanan, kebutuhan sumber daya, pemecahan masalah](#11-security-sizing-troubleshooting)
+11. [Keamanan dan pemecahan masalah](#11-security-troubleshooting)
 12. [Instalasi, pembaruan, reverse proxy, pemantauan](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -554,8 +554,8 @@ Tiga hal membuat umpan ini layak dihitung, bukan sekadar dibaca. Jenis peristiwa
 
 Direktori data berisi `raw/` (detail, satu file per jam),
 `traffic66.duckdb` (ringkasan dan counter), `password`, `inventory.txt`,
-`license.json`, logo Anda, dan basis data. Backup dengan menghentikan
-traffic66 lalu menyalinnya; upgrade dengan mengganti file program.
+`license.json`, logo Anda, dan basis data. Backup dengan `traffic66 backup`, pulihkan dengan `traffic66 restore`
+(lihat §12); upgrade dengan mengganti file program.
 **Pembersihan data** menghapus data yang lebih lama dari 7–120 hari, atau
 semuanya.
 
@@ -576,13 +576,13 @@ Administrator juga dapat memasangnya dari halaman: **Pengaturan → Pendaftaran
 Lisensi diperiksa sebelum apa pun ditulis; lisensi yang ditolak menyebutkan
 alasannya.
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **Edisi.** Standard menghapus tanda evaluasi dan membuat penggunaan produksi sah; juga mengizinkan 10 akun. Enterprise menambahkan halaman Temuan, Statistik lalu lintas, Pemeriksaan antarmuka, dan Inventaris, serta akun hanya-baca, grafik tersemat, logo sendiri, keluaran syslog, dan masuk dengan LDAP / AD. MSP menambahkan white label. Akun web lokal: 3 tanpa registrasi, 10 dengan Standard, tanpa batas dengan Enterprise dan MSP; akun hanya-baca dan masuk lewat LDAP / AD tidak dihitung.
 
 **White label.** Dengan lisensi yang mencakupnya (MSP, atau ditambahkan ke lisensi lain), administrator dapat mengatur nama produk dan alamat bantuan pelanggan di **Pendaftaran & pembelian → White label**. Semua orang kecuali administrator lalu melihat nama itu, bukan traffic66 — di halaman, judul browser, grafik tersemat, dan nama file ekspor — dan tidak lagi melihat versi, lisensi, atau manual ini. Program, opsi, file, log, dan nama metrik tetap.
 
-## 11. Keamanan, kebutuhan sumber daya, pemecahan masalah
+## 11. Keamanan dan pemecahan masalah
 
 Di belakang reverse proxy, lihat [Reverse proxy](#reverse-proxy).
 
@@ -591,11 +591,6 @@ Antarmuka web memakai HTTP biasa: di jaringan yang tidak tepercaya, gunakan
 127.0.0.1:8066`) atau tunnel SSH. Izinkan port UDP hanya dari perangkat
 Anda. Community SNMP disimpan sebagai teks biasa; gunakan community
 read-only.
-
-Pada 5.000 flow/detik di 2 core: sekitar 12 GB disk per hari detail
-(360 GB untuk 30 hari), seperenam satu core, memori 0,6–0,8 GB. Ringkasan
-rentang waktu panjang butuh di bawah 0,2 detik; TOP semua percakapan
-selama 1 jam sekitar 9 detik.
 
 | Gejala | Solusi |
 |---|---|
@@ -633,7 +628,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` menampilkan has
 
 ### Memperbarui dan kembali
 
-Hentikan traffic66, salin seluruh direktori data, ganti berkas program, lalu jalankan lagi. Sebagai layanan Linux:
+Hentikan traffic66, buat cadangan direktori data, ganti berkas program, lalu jalankan lagi. Sebagai layanan Linux:
 
 ```
 systemctl stop traffic66
@@ -644,7 +639,7 @@ systemctl start traffic66
 
 **Cadangan.** Saat traffic66 berhenti, `traffic66 backup` menulis direktori data menjadi satu `.tar.gz` dengan SHA-256 untuk tiap berkas, lalu membacanya kembali sebelum disimpan. `-no-raw` tidak menyertakan rincian flow, bagian terbesar ukurannya; ringkasan, dan dengan itu total masa lalu dan angka tagihan, tetap di basis data. `traffic66 restore -check BERKAS` memeriksa snapshot kapan saja. `traffic66 restore -data DIREKTORI BERKAS` memulihkannya ke direktori kosong; dengan `-force`, direktori yang berisi disisihkan, tidak pernah dihapus. Simpan snapshot di disk atau mesin lain.
 
-Untuk kembali, hentikan traffic66 lalu kembalikan program lama dan salinan direktori data. Sebuah versi tidak pernah menebak data yang ditulis dalam format lebih baru: ia berhenti dengan pesan yang menyebut versi penulisnya. Jalankan dengan direktori `-data` lain, atau kembali ke versi yang lebih baru. Setiap kali mulai, log mencatat bila data terakhir ditulis oleh versi lain.
+Untuk kembali, hentikan traffic66 lalu kembalikan program lama dan pulihkan cadangannya. Sebuah versi tidak pernah menebak data yang ditulis dalam format lebih baru: ia berhenti dengan pesan yang menyebut versi penulisnya. Jalankan dengan direktori `-data` lain, atau kembali ke versi yang lebih baru. Setiap kali mulai, log mencatat bila data terakhir ditulis oleh versi lain.
 
 Setelah listrik padam atau `kill -9`, saat mulai berikutnya ringkasan beberapa jam terakhir dibangun ulang dari detail flow, sehingga tampilan 24 jam dan lebih lama tidak kehilangan apa pun, dan hal itu dicatat di log.
 

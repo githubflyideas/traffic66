@@ -35,7 +35,7 @@ analysis, without Elasticsearch, Kafka or a separate database.
 8. [Using the web UI](#8-using-the-web-ui)
 9. [Offline pcap, terminal UI, local capture](#9-offline-pcap-terminal-ui-local-capture)
 10. [Options and data](#10-options-and-data)
-11. [Security, sizing, troubleshooting](#11-security-sizing-troubleshooting)
+11. [Security and troubleshooting](#11-security-and-troubleshooting)
 12. [Install, upgrade, reverse proxy, monitoring](#12-install-upgrade-reverse-proxy-monitoring)
 
 ## 1. Quick start
@@ -584,8 +584,8 @@ knowing that produces a number nobody can defend.
 
 The data directory holds `raw/` (detail, one file per hour),
 `traffic66.duckdb` (summaries and counters), `password`, `inventory.txt`,
-`license.json`, your logo and databases. Back up by stopping traffic66 and
-copying it; upgrade by replacing the program file. **Data cleanup** deletes
+`license.json`, your logo and databases. Back up with `traffic66 backup` and restore with `traffic66 restore`
+(see §12); upgrade by replacing the program file. **Data cleanup** deletes
 data older than 7–120 days, or all of it. It also lists the devices with stored traffic: deleting one removes its
 flow records and rebuilds the summaries of those hours, for a device whose
 traffic should not count (forged or broken exports, a test device). Summaries
@@ -617,7 +617,7 @@ why.
 
 **White label.** With a licence that grants it (MSP, or added to another licence), an administrator can show the installation under the customer's own product name and help address: **Registration & purchase → White label**. Everyone but the administrators then sees that name instead of traffic66 — in the pages, the browser title, embedded charts and exported file names; without an uploaded logo the name is the logo — and no longer sees the version, the licence or this manual. The program, its options, files, log and metric names keep theirs, so scripts and monitoring are unaffected. If the licence ends, traffic66 is shown again; the name is kept for when it returns.
 
-## 11. Security, sizing, troubleshooting
+## 11. Security and troubleshooting
 
 Behind a reverse proxy, see [Reverse proxy](#reverse-proxy).
 
@@ -643,10 +643,6 @@ UI on this machine (`-addr 127.0.0.1:8066`) behind `caddy reverse-proxy
 tunnel. What is worth avoiding is the default: plain HTTP on every
 interface, which sends the password and the session cookie across the
 network in the clear. Allow the UDP ports only from your devices. SNMP communities are stored in clear text; use read-only ones.
-
-At 5,000 flows/s on 2 cores: about 12 GB of disk per day of detail (360 GB
-for 30 days), a sixth of a core, 0.6–0.8 GB of memory. Long-range overviews
-take under 0.2 s; a 1-hour TOP of all conversations about 9 s.
 
 | Symptom | Fix |
 |---|---|
@@ -678,7 +674,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` prints the hash
 
 ### Upgrade and roll back
 
-Stop traffic66, copy the whole data directory, replace the program file and start it again. As a Linux service:
+Stop traffic66, take a backup of the data directory, replace the program file and start it again. As a Linux service:
 
 ```
 systemctl stop traffic66
@@ -689,7 +685,7 @@ systemctl start traffic66
 
 **Backup.** With traffic66 stopped, `traffic66 backup` writes the data directory as one `.tar.gz` with a SHA-256 for every file, and reads it back before keeping it. `-no-raw` leaves out the flow detail, which is most of the size; the summaries, and so past totals and billing figures, stay in the database. `traffic66 restore -check FILE` checks a snapshot at any time. `traffic66 restore -data DIR FILE` restores it into an empty directory; with `-force` a directory that holds something is moved aside, never deleted. Keep snapshots on another disk or machine.
 
-To roll back, stop traffic66 and put back the old program and the copied data directory. A version never guesses at data written in a newer format: it stops with a message naming the version that wrote it. Start it with another `-data` directory, or go back to the newer version. Each start logs when the data was last written by another version.
+To roll back, stop traffic66 and put back the old program and restore the backup. A version never guesses at data written in a newer format: it stops with a message naming the version that wrote it. Start it with another `-data` directory, or go back to the newer version. Each start logs when the data was last written by another version.
 
 After a power cut or `kill -9`, the next start rebuilds the summaries of the last hours from the flow detail, so the 24-hour and longer views lose nothing, and logs that it did.
 

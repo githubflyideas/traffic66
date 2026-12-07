@@ -40,7 +40,7 @@ Kafka ni base de données séparée.
 8. [Utiliser l'interface web](#8-using-the-web-ui)
 9. [Analyse hors ligne de pcap, interface terminal, capture locale](#9-offline-pcap-terminal-ui-local-capture)
 10. [Options et données](#10-options-and-data)
-11. [Sécurité, dimensionnement, dépannage](#11-security-sizing-troubleshooting)
+11. [Sécurité et dépannage](#11-security-troubleshooting)
 12. [Installation, mise à jour, proxy inverse, supervision](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -566,9 +566,8 @@ Trois choses rendent ce flux digne d’être compté et pas seulement lu. Le typ
 
 Le répertoire de données contient `raw/` (détail, un fichier par heure),
 `traffic66.duckdb` (agrégats et compteurs), `password`, `inventory.txt`,
-`license.json`, votre logo et les bases de données. Pour sauvegarder,
-arrêtez traffic66 et copiez-le ; pour mettre à jour, remplacez le fichier
-du programme. **Nettoyage des données** supprime les données de plus de
+`license.json`, votre logo et les bases de données. Pour sauvegarder, utilisez `traffic66 backup`, et pour restaurer
+`traffic66 restore` (voir §12) ; pour mettre à jour, remplacez le fichier du programme. **Nettoyage des données** supprime les données de plus de
 7 à 120 jours, ou toutes.
 
 <a id="device-locations"></a>
@@ -588,13 +587,13 @@ Enregistrement et achat**, collez le contenu de `license.json` ou choisissez
 le fichier, puis **Installer**. Elle est vérifiée avant toute écriture ; une
 licence refusée indique pourquoi.
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **Éditions.** Standard retire la mention d'évaluation et rend l'utilisation en production légale ; elle permet aussi 10 comptes. Enterprise ajoute les pages Détections, Statistiques de trafic, Vérification des interfaces et Inventaire, ainsi que les comptes en lecture seule, les graphiques intégrés, un logo à vous, la sortie syslog et la connexion LDAP / AD. MSP ajoute la marque blanche. Comptes web locaux : 3 sans enregistrement, 10 avec Standard, sans limite avec Enterprise et MSP ; les comptes en lecture seule et les connexions LDAP / AD ne sont pas comptés.
 
 **Marque blanche.** Avec une licence qui l'inclut (MSP, ou ajoutée à une autre), un administrateur peut définir le nom de produit et l'adresse d'aide du client dans **Enregistrement et achat → Marque blanche**. Tous sauf les administrateurs voient alors ce nom au lieu de traffic66 – dans les pages, le titre du navigateur, les graphiques intégrés et les noms des fichiers exportés – et ne voient plus la version, la licence ni ce manuel. Le programme, ses options, fichiers, journal et noms de métriques gardent les leurs.
 
-## 11. Sécurité, dimensionnement, dépannage
+## 11. Sécurité et dépannage
 
 Derrière un proxy inverse, voir [Proxy inverse](#reverse-proxy).
 
@@ -603,11 +602,6 @@ L'interface web est en HTTP simple : sur des réseaux non fiables, utilisez
 127.0.0.1:8066`) ou un tunnel SSH. N'autorisez les ports UDP que depuis vos
 équipements. Les communautés SNMP sont stockées en clair ; utilisez des
 communautés en lecture seule.
-
-À 5 000 flux/s sur 2 cœurs : environ 12 Go de disque par jour de détail
-(360 Go pour 30 jours), un sixième de cœur, 0,6 à 0,8 Go de mémoire. Les
-vues d'ensemble sur de longues plages prennent moins de 0,2 s ; un TOP
-d'une heure de toutes les conversations, environ 9 s.
 
 | Symptôme | Solution |
 |---|---|
@@ -645,7 +639,7 @@ Windows (PowerShell) : `Get-FileHash traffic66-windows-amd64.zip` affiche l’em
 
 ### Mettre à jour et revenir en arrière
 
-Arrêtez traffic66, copiez tout le répertoire de données, remplacez le programme et redémarrez-le. En service Linux :
+Arrêtez traffic66, sauvegardez le répertoire de données, remplacez le programme et redémarrez-le. En service Linux :
 
 ```
 systemctl stop traffic66
@@ -656,7 +650,7 @@ systemctl start traffic66
 
 **Sauvegarde.** Traffic66 étant arrêté, `traffic66 backup` écrit le répertoire de données en un seul `.tar.gz` avec un SHA-256 par fichier, et le relit avant de le garder. `-no-raw` laisse de côté le détail des flux, l’essentiel de la taille ; les synthèses, et donc les totaux passés et les chiffres de facturation, restent dans la base. `traffic66 restore -check FICHIER` vérifie une sauvegarde à tout moment. `traffic66 restore -data RÉPERTOIRE FICHIER` la restaure dans un répertoire vide ; avec `-force`, un répertoire non vide est mis de côté, jamais supprimé. Gardez les sauvegardes sur un autre disque ou une autre machine.
 
-Pour revenir en arrière, arrêtez traffic66 et remettez l’ancien programme et la copie du répertoire de données. Une version ne devine jamais des données écrites dans un format plus récent : elle s’arrête avec un message qui nomme la version qui les a écrites. Démarrez-la avec un autre répertoire `-data`, ou revenez à la version plus récente. Chaque démarrage journalise quand les données ont été écrites en dernier par une autre version.
+Pour revenir en arrière, arrêtez traffic66 et remettez l’ancien programme et restaurez la sauvegarde. Une version ne devine jamais des données écrites dans un format plus récent : elle s’arrête avec un message qui nomme la version qui les a écrites. Démarrez-la avec un autre répertoire `-data`, ou revenez à la version plus récente. Chaque démarrage journalise quand les données ont été écrites en dernier par une autre version.
 
 Après une coupure de courant ou `kill -9`, le démarrage suivant reconstruit les synthèses des dernières heures à partir du détail des flux, si bien que les vues de 24 heures et plus ne perdent rien, et le journalise.
 

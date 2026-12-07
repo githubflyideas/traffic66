@@ -140,7 +140,7 @@
 <tr><td>Offline pcap analysis</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>Terminal UI</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>console client</small></td><td><i class="m h"></i><small>nfdump CLI</small></td></tr>
 <tr><td>Layer-7 application पहचान</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Horizontal scale-out</td><td class="us"><i class="m h"></i><small>5,000 records/s, एक machine</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>paid tiers</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Horizontal scale-out</td><td class="us"><i class="m h"></i><small>एक machine</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>paid tiers</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>OSI open-source licence</td><td class="us"><i class="m"></i><small>source-available</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>closed</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Scale</h4><p>traffic66 एक machine पर embedded DuckDB के साथ 5,000 flow records प्रति सेकंड के लिए बना है। Carrier-scale traffic के लिए Kafka और ClickHouse वाला, scale-out होने वाला architecture सही जवाब है।</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Scale</h4><p>traffic66 एक machine पर embedded DuckDB के साथ चलता है। Carrier-scale traffic के लिए Kafka और ClickHouse वाला, scale-out होने वाला architecture सही जवाब है।</p></div>
   <div class="card"><div class="who">ntopng</div><h4>Deep packet inspection</h4><p>ntopng में nDPI है और यह सैकड़ों layer-7 protocols पहचानता है। traffic66 flows पर काम करता है; applications port से पहचानी जाती हैं, packets parse नहीं होते।</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>अपने-आप DDoS mitigation</h4><p>FastNetMon attack पकड़ते ही BGP blackhole या FlowSpec rule announce कर सकता है। traffic66 floods की रिपोर्ट देता है और routing को नहीं छूता।</p></div>
   <div class="card"><div class="who">pmacct</div><h4>Routing data और लचीलापन</h4><p>pmacct flows के साथ BGP और BMP भी लेता है, records में routing की जानकारी जोड़ता है और लगभग किसी भी जगह लिख सकता है। traffic66 एक तैयार product है, toolkit नहीं।</p></div>

@@ -22,6 +22,8 @@ registers by a test, so it is the reference and this page is the rule.
   do not change (bytes stay bytes, `bps` stays bits per second, times in
   `*_at` and `from`/`to` stay milliseconds since 1970).
 - A query parameter that is accepted is not dropped.
+- A list in an answer is a JSON array; an empty list is `[]`, never
+  `null`.
 - An error keeps its `code`. The `error` sentence is for a person and may be
   reworded; read `code`.
 - A feature that needs a registration answers `403` with the code

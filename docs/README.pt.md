@@ -34,7 +34,7 @@ Depois:
 - Login: usuário `admin`, senha `traffic66`. O primeiro login obriga a definir uma senha nova.
 - Aponte seus equipamentos para o IP do servidor: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (todas as interfaces; toda porta aceita todos os protocolos).
 - Logo após iniciar é normal não haver dados por um momento: um equipamento aparece em **Configurações** segundos após o primeiro pacote e os gráficos ficam cerca de um minuto atrás. NetFlow v9/IPFIX precisam primeiro do template do equipamento; registros de um equipamento que ainda não enviou a taxa de amostragem ficam retidos até 5 minutos (`-sampling-wait`) e depois são contados como 1:1.
-- Requisitos: programa de cerca de 73 MB, nada para instalar; memória de cerca de 0,1 GB ociosa e 0,6–0,8 GB a 5.000 fluxos/s, então reserve 1 GB ou mais. Não exponha a interface web diretamente à internet: use-a na rede interna ou atrás de um proxy reverso com HTTPS.
+- Requisitos: nada para instalar. Não exponha a interface web diretamente à internet: use-a na rede interna ou atrás de um proxy reverso com HTTPS.
 
 ## Comandos comuns
 
@@ -76,6 +76,12 @@ Depois:
 
 - `./traffic66 demo`  
   Experimentar com equipamentos simulados. A primeira execução gera antes um dia de histórico simulado (alguns segundos, mais em discos lentos) e depois abre a interface web.
+
+- `./traffic66 backup`  
+  Cópia de segurança do diretório de dados (pare o traffic66 antes; cópia verificada).
+
+- `./traffic66 restore -data DIRETÓRIO ARQUIVO`  
+  Restaurar uma cópia (`-check ARQUIVO` só verifica).
 
 ## Capturas de tela
 

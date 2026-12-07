@@ -39,7 +39,7 @@ Check the download: `sha256sum -c SHA256SUMS --ignore-missing` (upgrade, roll ba
 
 Devices: send sFlow to UDP 6343, NetFlow v5/v9 to UDP 2055, IPFIX to UDP 4739 on this host.
 
-Needs: a ~73 MB program, nothing to install; about 0.1 GB of memory idle and 0.6–0.8 GB at 5,000 flows/s, so give it 1 GB or more. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet.
+Nothing to install. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet.
 
 ## Screenshots
 
@@ -60,6 +60,8 @@ Needs: a ~73 MB program, nothing to install; about 0.1 GB of memory idle and 0.6
 ./traffic66 passwd                            # set the admin password
 ./traffic66 tui                               # terminal UI (remote: -server http://IP:8066)
 ./traffic66 demo                              # simulated devices; the first start builds sample history (a few seconds, longer on slow disks), then opens the web UI
+./traffic66 backup                            # checked snapshot of the data directory (stop traffic66 first)
+./traffic66 restore -data DIR FILE            # restore a snapshot into DIR (-check FILE only checks it)
 ```
 
 macOS: run `xattr -dr com.apple.quarantine .` in the folder first. PowerShell: use `.\traffic66.exe`.

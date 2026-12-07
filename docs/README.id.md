@@ -34,7 +34,7 @@ Lalu:
 - Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru.
 - Arahkan perangkat ke IP server: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (semua antarmuka; setiap port menerima semua protokol).
 - Tidak ada data sesaat setelah mulai itu wajar: perangkat muncul di **Pengaturan** beberapa detik setelah paket pertamanya, dan grafik tertinggal sekitar satu menit. NetFlow v9/IPFIX perlu template perangkat terlebih dahulu; rekaman dari perangkat yang belum mengirim laju sampling-nya ditahan hingga 5 menit (`-sampling-wait`), lalu dihitung 1:1.
-- Kebutuhan: program sekitar 73 MB, tanpa instalasi tambahan; memori sekitar 0,1 GB saat diam dan 0,6–0,8 GB pada 5.000 flow/detik, jadi sediakan 1 GB atau lebih. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS.
+- Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS.
 
 ## Perintah umum
 
@@ -76,6 +76,12 @@ Lalu:
 
 - `./traffic66 demo`  
   Coba dengan perangkat simulasi. Saat pertama kali dijalankan, program membuat riwayat simulasi satu hari dulu (beberapa detik, lebih lama di disk lambat), lalu membuka antarmuka web.
+
+- `./traffic66 backup`  
+  Cadangkan direktori data (hentikan traffic66 dulu; snapshot terperiksa).
+
+- `./traffic66 restore -data DIREKTORI BERKAS`  
+  Pulihkan snapshot (`-check BERKAS` hanya memeriksa).
 
 ## Tangkapan layar
 

@@ -140,7 +140,7 @@
 <tr><td>Phân tích pcap offline</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>Giao diện terminal</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>client console</small></td><td><i class="m h"></i><small>CLI nfdump</small></td></tr>
 <tr><td>Nhận diện ứng dụng lớp 7</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Mở rộng theo chiều ngang</td><td class="us"><i class="m h"></i><small>5.000 bản ghi/giây, một máy</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>gói trả phí</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Mở rộng theo chiều ngang</td><td class="us"><i class="m h"></i><small>một máy</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>gói trả phí</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>Giấy phép mã nguồn mở được OSI công nhận</td><td class="us"><i class="m"></i><small>source-available</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>mã đóng</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Quy mô</h4><p>traffic66 được thiết kế cho 5.000 bản ghi luồng mỗi giây trên một máy với DuckDB nhúng sẵn. Với lưu lượng cỡ nhà mạng, kiến trúc Kafka và ClickHouse mở rộng theo chiều ngang mới là lựa chọn đúng.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Quy mô</h4><p>traffic66 chạy trên một máy với DuckDB nhúng sẵn. Với lưu lượng cỡ nhà mạng, kiến trúc Kafka và ClickHouse mở rộng theo chiều ngang mới là lựa chọn đúng.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>Phân tích gói sâu</h4><p>ntopng có nDPI và nhận diện hàng trăm giao thức lớp 7. traffic66 làm việc trên luồng; ứng dụng được nhận biết qua cổng, không phân tích nội dung gói.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>Tự động giảm thiểu DDoS</h4><p>FastNetMon có thể quảng bá route BGP blackhole hoặc rule FlowSpec ngay khi phát hiện tấn công. traffic66 báo cáo các đợt flood và không can thiệp vào định tuyến.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>Dữ liệu định tuyến và tính linh hoạt</h4><p>pmacct nhận BGP và BMP song song với luồng, bổ sung thông tin định tuyến vào bản ghi và ghi ra gần như mọi đích. traffic66 là sản phẩm hoàn chỉnh, không phải bộ công cụ.</p></div>

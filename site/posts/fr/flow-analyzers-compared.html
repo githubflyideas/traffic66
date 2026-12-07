@@ -140,7 +140,7 @@
 <tr><td>Analyse de pcap hors ligne</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>Interface terminal</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>client console</small></td><td><i class="m h"></i><small>CLI nfdump</small></td></tr>
 <tr><td>Reconnaissance des applications (couche 7)</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Montée en charge horizontale</td><td class="us"><i class="m h"></i><small>5 000 enregistrements/s, une seule machine</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>offres payantes</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Montée en charge horizontale</td><td class="us"><i class="m h"></i><small>une seule machine</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>offres payantes</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>Licence open source approuvée par l’OSI</td><td class="us"><i class="m"></i><small>à sources disponibles</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>propriétaire</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Montée en charge</h4><p>traffic66 est conçu pour 5 000 enregistrements de flux par seconde sur une seule machine, avec DuckDB intégré. Pour un trafic d’opérateur, une architecture Kafka et ClickHouse capable de monter en charge horizontalement est la bonne réponse.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Montée en charge</h4><p>traffic66 fonctionne sur une seule machine, avec DuckDB intégré. Pour un trafic d’opérateur, une architecture Kafka et ClickHouse capable de monter en charge horizontalement est la bonne réponse.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>Inspection approfondie des paquets</h4><p>ntopng dispose de nDPI et reconnaît des centaines de protocoles de couche 7. traffic66 travaille sur les flux : les applications sont identifiées par le port, les paquets ne sont pas analysés.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>Mitigation DDoS automatique</h4><p>FastNetMon peut annoncer un blackhole BGP ou une règle FlowSpec dès qu’il détecte une attaque. traffic66 signale les inondations et ne touche pas au routage.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>Données de routage et souplesse</h4><p>pmacct reçoit BGP et BMP en plus des flux, ajoute les informations de routage aux enregistrements et écrit vers presque n’importe quelle destination. traffic66 est un produit fini, pas une boîte à outils.</p></div>

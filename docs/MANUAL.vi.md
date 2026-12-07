@@ -39,7 +39,7 @@ Elasticsearch, Kafka hay một cơ sở dữ liệu riêng.
 8. [Sử dụng giao diện web](#8-using-the-web-ui)
 9. [Phân tích pcap ngoại tuyến, giao diện terminal, bắt gói tin cục bộ](#9-offline-pcap-terminal-ui-local-capture)
 10. [Tùy chọn và dữ liệu](#10-options-and-data)
-11. [Bảo mật, định cỡ, xử lý sự cố](#11-security-sizing-troubleshooting)
+11. [Bảo mật và xử lý sự cố](#11-security-troubleshooting)
 12. [Cài đặt, nâng cấp, reverse proxy, giám sát](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -548,8 +548,8 @@ Ba điều khiến luồng này đáng để đếm chứ không chỉ để đ�
 
 Thư mục dữ liệu chứa `raw/` (dữ liệu chi tiết, mỗi giờ một file),
 `traffic66.duckdb` (dữ liệu tổng hợp và bộ đếm), `password`, `inventory.txt`,
-`license.json`, logo và các cơ sở dữ liệu của bạn. Sao lưu bằng cách dừng
-traffic66 rồi sao chép thư mục này; nâng cấp bằng cách thay file chương trình.
+`license.json`, logo và các cơ sở dữ liệu của bạn. Sao lưu bằng `traffic66 backup`, khôi phục bằng `traffic66 restore`
+(xem §12); nâng cấp bằng cách thay file chương trình.
 **Dọn dữ liệu** xóa dữ liệu cũ hơn 7–120 ngày, hoặc xóa toàn bộ.
 
 <a id="device-locations"></a>
@@ -568,13 +568,13 @@ Quản trị viên cũng có thể cài trên trang: **Cài đặt → Đăng k�
 dung `license.json` hoặc chọn tệp, rồi bấm **Cài**. Giấy phép được kiểm tra
 trước khi ghi; nếu bị từ chối sẽ có lý do.
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **Phiên bản.** Standard bỏ dấu dùng thử và cho phép dùng thực tế hợp pháp; đồng thời cho phép 10 tài khoản. Enterprise thêm các trang Phát hiện, Thống kê lưu lượng, Đối chiếu giao diện và Danh mục tài sản, cùng tài khoản chỉ đọc, biểu đồ nhúng, logo riêng, gửi syslog và đăng nhập bằng LDAP / AD. MSP thêm nhãn trắng. Tài khoản web cục bộ: 3 khi chưa đăng ký, 10 với Standard, không giới hạn với Enterprise và MSP; tài khoản chỉ đọc và đăng nhập LDAP / AD không được tính.
 
 **Nhãn trắng.** Với giấy phép bao gồm tính năng này (MSP, hoặc mua thêm cho giấy phép khác), quản trị viên có thể đặt tên sản phẩm và địa chỉ trợ giúp của khách hàng tại **Đăng ký & mua → Nhãn trắng**. Khi đó mọi người trừ quản trị viên thấy tên này thay cho traffic66 — trên các trang, tiêu đề trình duyệt, biểu đồ nhúng và tên tệp xuất — và không còn thấy phiên bản, giấy phép hay hướng dẫn này. Tên chương trình, tùy chọn, tệp, log và tên chỉ số giữ nguyên.
 
-## 11. Bảo mật, định cỡ, xử lý sự cố
+## 11. Bảo mật và xử lý sự cố
 
 Khi đặt sau reverse proxy, xem [Reverse proxy](#reverse-proxy).
 
@@ -583,11 +583,6 @@ Giao diện web dùng HTTP thuần: trên mạng không tin cậy, hãy dùng
 127.0.0.1:8066`) hoặc một đường hầm SSH. Chỉ cho phép các cổng UDP từ thiết bị
 của bạn. Community SNMP được lưu dạng văn bản thuần; hãy dùng community chỉ
 đọc.
-
-Ở mức 5.000 luồng/s trên 2 nhân: khoảng 12 GB ổ đĩa cho mỗi ngày dữ liệu chi
-tiết (360 GB cho 30 ngày), một phần sáu nhân CPU, 0,6–0,8 GB bộ nhớ. Trang tổng
-quan cho khoảng thời gian dài mất dưới 0,2 giây; TOP trong 1 giờ trên toàn
-bộ phiên hội thoại mất khoảng 9 giây.
 
 | Triệu chứng | Cách xử lý |
 |---|---|
@@ -625,7 +620,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` in ra mã băm;
 
 ### Nâng cấp và quay lại
 
-Dừng traffic66, sao chép toàn bộ thư mục dữ liệu, thay tệp chương trình rồi khởi động lại. Khi chạy như dịch vụ Linux:
+Dừng traffic66, sao lưu thư mục dữ liệu, thay tệp chương trình rồi khởi động lại. Khi chạy như dịch vụ Linux:
 
 ```
 systemctl stop traffic66
@@ -636,7 +631,7 @@ systemctl start traffic66
 
 **Sao lưu.** Khi traffic66 đã dừng, `traffic66 backup` ghi thư mục dữ liệu thành một tệp `.tar.gz` kèm SHA-256 cho từng tệp, rồi đọc lại để kiểm tra trước khi giữ. `-no-raw` bỏ qua chi tiết luồng, phần lớn dung lượng; dữ liệu tổng hợp, và cả tổng số trong quá khứ lẫn số liệu tính cước, vẫn nằm trong cơ sở dữ liệu. `traffic66 restore -check TỆP` kiểm tra một bản sao bất cứ lúc nào. `traffic66 restore -data THƯ_MỤC TỆP` khôi phục vào thư mục trống; với `-force`, thư mục đang có nội dung được dời sang bên, không bao giờ bị xóa. Hãy giữ bản sao trên ổ đĩa hoặc máy khác.
 
-Để quay lại, dừng traffic66 và đặt lại chương trình cũ cùng bản sao thư mục dữ liệu. Một phiên bản không bao giờ đoán dữ liệu ghi theo định dạng mới hơn: nó dừng với thông báo nêu phiên bản đã ghi. Hãy chạy nó với thư mục `-data` khác, hoặc quay về phiên bản mới hơn. Mỗi lần khởi động sẽ ghi nhật ký nếu dữ liệu lần cuối do phiên bản khác ghi.
+Để quay lại, dừng traffic66 và đặt lại chương trình cũ và khôi phục bản sao lưu. Một phiên bản không bao giờ đoán dữ liệu ghi theo định dạng mới hơn: nó dừng với thông báo nêu phiên bản đã ghi. Hãy chạy nó với thư mục `-data` khác, hoặc quay về phiên bản mới hơn. Mỗi lần khởi động sẽ ghi nhật ký nếu dữ liệu lần cuối do phiên bản khác ghi.
 
 Sau khi mất điện hoặc `kill -9`, lần khởi động sau dựng lại phần tổng hợp của vài giờ gần nhất từ chi tiết luồng, nên các chế độ xem 24 giờ trở lên không thiếu gì, và ghi điều đó vào nhật ký.
 

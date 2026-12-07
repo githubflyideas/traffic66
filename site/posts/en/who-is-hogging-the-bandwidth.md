@@ -34,7 +34,6 @@ In one sentence: it collects sFlow, NetFlow, and IPFIX flow data and tells you w
 
 * The web interface is plain HTTP. Don't expose it to the public internet. Bind to `-addr 127.0.0.1:8066` and put a TLS proxy in front, or access it through an SSH tunnel.
 * Only allow UDP ports from the devices you're collecting from (6343 / 2055 / 4739).
-* Capacity reference: on a 2-core machine at 5,000 flows/s, detailed records come to about 12 GB per day, roughly 360 GB over 30 days. Memory use is 0.6–0.8 GB.
 
 ## Licensing, stated plainly
 

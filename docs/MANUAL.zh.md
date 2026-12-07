@@ -32,7 +32,7 @@
 8. [使用 Web 界面](#8-using-the-web-ui)
 9. [离线 pcap、终端界面、本地抓包](#9-offline-pcap-terminal-ui-local-capture)
 10. [选项与数据](#10-options-and-data)
-11. [安全、容量规划、故障排查](#11-security-sizing-troubleshooting)
+11. [安全与故障排查](#11-security-troubleshooting)
 12. [安装、升级、反向代理、监控](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -493,7 +493,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-capture` | | 本机网卡（可重复指定） |
 | `-no-dns` | | 不做反向解析 |
 
-数据目录包含 `raw/`（明细，每小时一个文件）、`traffic66.duckdb`（汇总和计数器）、`password`、`inventory.txt`、`license.json`、你的 Logo 和数据库。备份：停止 traffic66 后复制整个目录；升级：替换程序文件。**数据清理** 删除早于 7–120 天的数据，或全部数据。这里也列出有已存流量的设备：删除某台设备会删掉它的流记录，并按剩余数据重建那些小时的汇总，适用于不该计入的设备（发送了伪造或错误数据、测试设备）。早于流记录保留期（`-retention-days`）的汇总无法重建，仍含它的份额。如果它还在发送，请先阻断。
+数据目录包含 `raw/`（明细，每小时一个文件）、`traffic66.duckdb`（汇总和计数器）、`password`、`inventory.txt`、`license.json`、你的 Logo 和数据库。备份用 `traffic66 backup`，恢复用 `traffic66 restore`（见 §12）；升级：替换程序文件。**数据清理** 删除早于 7–120 天的数据，或全部数据。这里也列出有已存流量的设备：删除某台设备会删掉它的流记录，并按剩余数据重建那些小时的汇总，适用于不该计入的设备（发送了伪造或错误数据、测试设备）。早于流记录保留期（`-retention-days`）的汇总无法重建，仍含它的份额。如果它还在发送，请先阻断。
 
 <a id="device-locations"></a>
 
@@ -509,19 +509,17 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 
 管理员也可以在页面上安装：**设定 → 注册与购买**，粘贴 `license.json` 的内容或选择该文件，然后点 **安装**。写入之前会先校验；被拒绝时会说明原因。
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **版本。** 标准版去掉评估水印，并使生产使用合法，账户上限提高到 10 个。企业版另外开放发现、流量统计、接口核对和资产清单页面，以及只读账户、嵌入图表、上传自己的 logo、syslog 输出和 LDAP / AD 登录。MSP 版再加上白标。本地网页账户：未注册 3 个，标准版 10 个，企业版和 MSP 版不限；只读账户和 LDAP / AD 登录不计入。
 
 **白标。** 许可证包含白标时（MSP 档，或在其他许可证上加购），管理员可以在 **注册与购买 → 白标** 中设置客户自己的产品名称和帮助网址。之后除管理员外，所有人看到的都是这个名称而不是 traffic66：页面、浏览器标题、嵌入图表和导出文件名都会换掉；没有上传 logo 时，名称就是 logo。版本号、许可证和本手册也不再对他们显示。程序名、参数、文件、日志和监控指标名保持不变，脚本和监控不受影响。许可证到期后恢复显示 traffic66，设置的名称会保留，续期后自动恢复。
 
-## 11. 安全、容量规划、故障排查
+## 11. 安全与故障排查
 
 放在反向代理后面时，见[反向代理](#reverse-proxy)。
 
 Web 界面使用明文 HTTP：在不可信的网络中，请使用 `-addr 127.0.0.1:8066` 并在前面加一层 TLS 代理（`caddy reverse-proxy --from traffic66.example.com --to 127.0.0.1:8066`），或使用 SSH 隧道。UDP 端口只对你的设备放行。SNMP community 以明文保存；请使用只读 community。
-
-在 2 核机器上以每秒 5,000 条流计：明细每天约占 12 GB 磁盘（30 天 360 GB），约六分之一个核，内存 0.6–0.8 GB。长时间范围的概览耗时不到 0.2 秒；1 小时内全部会话的 TOP 约 9 秒。
 
 | 现象 | 解决方法 |
 |---|---|
@@ -559,7 +557,7 @@ Windows（PowerShell）：`Get-FileHash traffic66-windows-amd64.zip` 会输出�
 
 ### 升级与回退
 
-停止 traffic66，复制整个数据目录，替换程序文件，然后重新启动。作为 Linux 服务时：
+停止 traffic66，备份数据目录，替换程序文件，然后重新启动。作为 Linux 服务时：
 
 ```
 systemctl stop traffic66
@@ -570,7 +568,7 @@ systemctl start traffic66
 
 **备份。** 停止 traffic66 后，`traffic66 backup` 把数据目录打成一个 `.tar.gz`，并为每个文件记下 SHA-256，写完后读回校验才保留。`-no-raw` 不含流明细（占体积的大头），汇总数据仍在数据库里，所以过去的总量和计费数字不受影响。`traffic66 restore -check 文件` 随时可以检查快照；`traffic66 restore -data 目录 文件` 把快照恢复到一个空目录，加 `-force` 则把已有内容移到旁边，不会删除。请把快照放在另一块磁盘或另一台机器上。
 
-回退时，停止 traffic66，放回旧程序和复制的数据目录。旧版本不会去猜测新数据格式写入的数据：它会停止并提示是哪个版本写入的。可以用另一个 `-data` 目录启动它，或换回新版本。每次启动时，如果数据上次是由其他版本写入的，日志会记录下来。
+回退时，停止 traffic66，放回旧程序并恢复备份。旧版本不会去猜测新数据格式写入的数据：它会停止并提示是哪个版本写入的。可以用另一个 `-data` 目录启动它，或换回新版本。每次启动时，如果数据上次是由其他版本写入的，日志会记录下来。
 
 断电或 `kill -9` 之后，下次启动会根据流明细重建最近几小时的汇总，24 小时及更长的视图不会少数据，日志里也会写明。
 

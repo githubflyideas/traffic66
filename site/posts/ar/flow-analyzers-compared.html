@@ -140,7 +140,7 @@
 <tr><td>تحليل pcap دون اتصال</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>واجهة طرفية</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>عميل طرفي</small></td><td><i class="m h"></i><small>سطر أوامر nfdump</small></td></tr>
 <tr><td>التعرّف على التطبيقات في الطبقة السابعة</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>التوسّع الأفقي</td><td class="us"><i class="m h"></i><small>5,000 سجل/ث، جهاز واحد</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>الفئات المدفوعة</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>التوسّع الأفقي</td><td class="us"><i class="m h"></i><small>جهاز واحد</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>الفئات المدفوعة</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>ترخيص مفتوح المصدر معتمد من OSI</td><td class="us"><i class="m"></i><small>متاح المصدر</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>مغلق</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>التوسّع</h4><p>صُمّم traffic66 لـ 5,000 سجل تدفق في الثانية على جهاز واحد مع DuckDB مدمجة. أما لحركة بحجم مشغّلي الاتصالات، فالإجابة الصحيحة بنية Kafka وClickHouse قابلة للتوسّع الأفقي.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>التوسّع</h4><p>يعمل traffic66 على جهاز واحد مع DuckDB مدمجة. أما لحركة بحجم مشغّلي الاتصالات، فالإجابة الصحيحة بنية Kafka وClickHouse قابلة للتوسّع الأفقي.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>الفحص العميق للحزم</h4><p>لدى ntopng مكتبة nDPI ويتعرّف على مئات البروتوكولات في الطبقة السابعة. أما traffic66 فيعمل على التدفقات؛ يتعرّف على التطبيقات من المنافذ، ولا يحلّل محتوى الحزم.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>التخفيف التلقائي لهجمات DDoS</h4><p>يستطيع FastNetMon الإعلان عن مسار BGP blackhole أو قاعدة FlowSpec فور اكتشاف الهجوم. أما traffic66 فيبلّغ عن هجمات الإغراق ولا يمسّ التوجيه.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>بيانات التوجيه والمرونة</h4><p>يستقبل pmacct بيانات BGP وBMP إلى جانب التدفقات، ويضيف معلومات التوجيه إلى السجلات، ويكتب إلى أي وجهة تقريبًا. traffic66 منتج جاهز، لا مجموعة أدوات.</p></div>

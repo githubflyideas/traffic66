@@ -40,7 +40,7 @@ datos aparte.
 8. [Uso de la interfaz web](#8-using-the-web-ui)
 9. [Análisis offline de pcap, interfaz de terminal, captura local](#9-offline-pcap-terminal-ui-local-capture)
 10. [Opciones y datos](#10-options-and-data)
-11. [Seguridad, dimensionamiento, solución de problemas](#11-security-sizing-troubleshooting)
+11. [Seguridad y solución de problemas](#11-security-troubleshooting)
 12. [Instalación, actualización, proxy inverso, monitorización](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -557,9 +557,8 @@ Tres cosas hacen que valga la pena contar estos mensajes y no solo leerlos. El t
 
 El directorio de datos contiene `raw/` (detalle, un archivo por hora),
 `traffic66.duckdb` (resúmenes y contadores), `password`, `inventory.txt`,
-`license.json`, su logotipo y las bases de datos. Para hacer una copia de
-seguridad, detenga traffic66 y cópielo; para actualizar, reemplace el
-archivo del programa. **Limpieza de datos** borra los datos de más de 7–120
+`license.json`, su logotipo y las bases de datos. Para la copia de seguridad use `traffic66 backup` y para restaurarla
+`traffic66 restore` (véase §12); para actualizar, reemplace el archivo del programa. **Limpieza de datos** borra los datos de más de 7–120
 días, o todos.
 
 <a id="device-locations"></a>
@@ -579,13 +578,13 @@ Registro y compra**, pega el contenido de `license.json` o elige el archivo y
 pulsa **Instalar**. Se comprueba antes de escribir nada; si se rechaza, se
 indica el motivo.
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **Ediciones.** Standard quita la marca de evaluación y hace legal el uso en producción; además permite 10 cuentas. Enterprise añade las páginas Hallazgos, Estadísticas de tráfico, Comprobación de interfaces e Inventario, además de cuentas de solo lectura, gráficos incrustados, un logotipo propio, salida syslog e inicio de sesión con LDAP / AD. MSP añade la marca blanca. Cuentas web locales: 3 sin registrar, 10 con Standard y sin límite con Enterprise y MSP; las cuentas de solo lectura y los inicios de sesión LDAP / AD no cuentan.
 
 **Marca blanca.** Con una licencia que la incluye (MSP, o añadida a otra), un administrador puede poner el nombre de producto y la dirección de ayuda del cliente en **Registro y compra → Marca blanca**. Todos salvo los administradores ven entonces ese nombre en lugar de traffic66 —en las páginas, el título del navegador, los gráficos incrustados y los nombres de los archivos exportados— y dejan de ver la versión, la licencia y este manual. El programa, sus opciones, archivos, registro y nombres de métricas conservan los suyos.
 
-## 11. Seguridad, dimensionamiento, solución de problemas
+## 11. Seguridad y solución de problemas
 
 Detrás de un proxy inverso, vea [Proxy inverso](#reverse-proxy).
 
@@ -594,11 +593,6 @@ La interfaz web es HTTP simple: en redes no confiables use
 127.0.0.1:8066`) o un túnel SSH. Permita los puertos UDP solo desde sus
 equipos. Las comunidades SNMP se guardan en texto claro; use comunidades de
 solo lectura.
-
-A 5.000 flujos/s en 2 núcleos: unos 12 GB de disco por día de detalle
-(360 GB para 30 días), una sexta parte de un núcleo, 0,6–0,8 GB de memoria.
-Los resúmenes de rangos largos tardan menos de 0,2 s; un TOP de una hora
-de todas las conversaciones, unos 9 s.
 
 | Síntoma | Solución |
 |---|---|
@@ -636,7 +630,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` muestra el hash
 
 ### Actualizar y volver atrás
 
-Detenga traffic66, copie todo el directorio de datos, sustituya el programa y vuelva a iniciarlo. Como servicio de Linux:
+Detenga traffic66, haga una copia de seguridad del directorio de datos, sustituya el programa y vuelva a iniciarlo. Como servicio de Linux:
 
 ```
 systemctl stop traffic66
@@ -647,7 +641,7 @@ systemctl start traffic66
 
 **Copia de seguridad.** Con traffic66 detenido, `traffic66 backup` escribe el directorio de datos como un único `.tar.gz` con un SHA-256 por archivo y lo vuelve a leer antes de conservarlo. `-no-raw` omite el detalle de flujos, que es la mayor parte del tamaño; los resúmenes, y con ellos los totales pasados y las cifras de facturación, quedan en la base de datos. `traffic66 restore -check ARCHIVO` comprueba una copia en cualquier momento. `traffic66 restore -data DIRECTORIO ARCHIVO` la restaura en un directorio vacío; con `-force` un directorio con contenido se aparta, nunca se borra. Guarde las copias en otro disco u otro equipo.
 
-Para volver atrás, detenga traffic66 y reponga el programa anterior y la copia del directorio de datos. Una versión nunca adivina datos escritos en un formato más nuevo: se detiene con un mensaje que nombra la versión que los escribió. Iníciela con otro directorio `-data` o vuelva a la versión más nueva. Cada inicio registra cuando los datos los escribió por última vez otra versión.
+Para volver atrás, detenga traffic66 y reponga el programa anterior y restaure la copia de seguridad. Una versión nunca adivina datos escritos en un formato más nuevo: se detiene con un mensaje que nombra la versión que los escribió. Iníciela con otro directorio `-data` o vuelva a la versión más nueva. Cada inicio registra cuando los datos los escribió por última vez otra versión.
 
 Tras un corte de luz o `kill -9`, el siguiente inicio reconstruye los resúmenes de las últimas horas a partir del detalle de flujos, de modo que las vistas de 24 horas o más no pierden nada, y lo registra.
 

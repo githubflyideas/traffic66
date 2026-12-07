@@ -140,7 +140,7 @@
 <tr><td>オフライン pcap 分析</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>ターミナル UI</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>コンソールクライアント</small></td><td><i class="m h"></i><small>nfdump CLI</small></td></tr>
 <tr><td>L7 アプリケーション識別</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>水平スケールアウト</td><td class="us"><i class="m h"></i><small>毎秒 5,000 レコード、1 台</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>有償プラン</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>水平スケールアウト</td><td class="us"><i class="m h"></i><small>1 台</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>有償プラン</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>OSI 承認のオープンソースライセンス</td><td class="us"><i class="m"></i><small>ソース公開型</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>非公開</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>規模</h4><p>traffic66 は、DuckDB を組み込んだ 1 台のマシンで毎秒 5,000 フローレコードを処理する設計です。通信事業者規模のトラフィックには、スケールアウトできる Kafka と ClickHouse の構成が適しています。</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>規模</h4><p>traffic66 は、DuckDB を組み込んだ 1 台のマシンで動作します。通信事業者規模のトラフィックには、スケールアウトできる Kafka と ClickHouse の構成が適しています。</p></div>
   <div class="card"><div class="who">ntopng</div><h4>ディープパケットインスペクション</h4><p>ntopng は nDPI により数百種類の L7 プロトコルを識別します。traffic66 はフローを扱うもので、アプリケーションはポート番号で判別し、パケットの中身は解析しません。</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>DDoS の自動緩和</h4><p>FastNetMon は攻撃を検知すると、すぐに BGP ブラックホールや FlowSpec ルールを広報できます。traffic66 はフラッドを報告するだけで、ルーティングには手を加えません。</p></div>
   <div class="card"><div class="who">pmacct</div><h4>ルーティング情報と柔軟性</h4><p>pmacct はフローと合わせて BGP・BMP を受け取り、レコードにルーティング情報を付け、ほぼあらゆる出力先に書き込めます。traffic66 は完成品であり、部品を組み合わせるツールキットではありません。</p></div>

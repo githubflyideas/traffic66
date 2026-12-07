@@ -32,7 +32,7 @@ ntopng, ElastiFlow, pmacct와 Grafana 조합, 또는 PRTG와 SolarWinds NTA의 �
 8. [웹 UI 사용법](#8-using-the-web-ui)
 9. [오프라인 pcap, 터미널 UI, 로컬 캡처](#9-offline-pcap-terminal-ui-local-capture)
 10. [옵션과 데이터](#10-options-and-data)
-11. [보안, 용량 산정, 문제 해결](#11-security-sizing-troubleshooting)
+11. [보안과 문제 해결](#11-security-troubleshooting)
 12. [설치, 업그레이드, 리버스 프록시, 모니터링](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -467,7 +467,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-capture` | | 로컬 인터페이스(반복 지정 가능) |
 | `-no-dns` | | 역방향 조회 안 함 |
 
-데이터 디렉터리에는 `raw/`(상세, 시간당 파일 하나), `traffic66.duckdb`(요약과 카운터), `password`, `inventory.txt`, `license.json`, 로고와 데이터베이스가 있습니다. 백업은 traffic66을 중지하고 디렉터리를 복사하며, 업그레이드는 프로그램 파일을 교체합니다. **데이터 정리**는 7~120일보다 오래된 데이터 또는 모든 데이터를 삭제합니다.
+데이터 디렉터리에는 `raw/`(상세, 시간당 파일 하나), `traffic66.duckdb`(요약과 카운터), `password`, `inventory.txt`, `license.json`, 로고와 데이터베이스가 있습니다. 백업은 `traffic66 backup`, 복원은 `traffic66 restore`를 사용합니다(§12 참조). 업그레이드는 프로그램 파일을 교체합니다. **데이터 정리**는 7~120일보다 오래된 데이터 또는 모든 데이터를 삭제합니다.
 
 <a id="device-locations"></a>
 
@@ -483,19 +483,17 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 
 관리자는 화면에서 설치할 수도 있습니다. **설정 → 등록 및 구매**에서 `license.json` 내용을 붙여 넣거나 파일을 고른 뒤 **설치**를 누릅니다. 쓰기 전에 먼저 확인하며, 거부되면 이유를 알려 줍니다.
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **에디션.** Standard는 평가판 워터마크를 없애고 운영 사용을 정식으로 허가합니다. 계정은 10개까지 쓸 수 있습니다. Enterprise는 탐지, 트래픽 통계, 인터페이스 대조, 자산 목록 페이지와 읽기 전용 계정, 임베드 차트, 자체 로고, syslog 전송, LDAP / AD 로그인을 더합니다. MSP는 여기에 화이트 라벨을 더합니다. 로컬 웹 계정은 미등록 3개, Standard 10개, Enterprise와 MSP는 제한이 없습니다. 읽기 전용 계정과 LDAP / AD 로그인은 세지 않습니다.
 
 **화이트 라벨.** 라이선스에 포함된 경우(MSP 또는 다른 라이선스에 추가), 관리자는 **등록 및 구매 → 화이트 라벨**에서 고객의 제품 이름과 도움말 주소를 설정할 수 있습니다. 관리자 외의 모든 사람에게는 traffic66 대신 그 이름이 표시되고(페이지, 브라우저 제목, 임베드 차트, 내보낸 파일 이름), 버전·라이선스·이 매뉴얼은 표시되지 않습니다. 프로그램 이름, 옵션, 파일, 로그, 메트릭 이름은 그대로입니다.
 
-## 11. 보안, 용량 산정, 문제 해결
+## 11. 보안과 문제 해결
 
 리버스 프록시 뒤에 둘 때는 [리버스 프록시](#reverse-proxy)를 보세요.
 
 웹 UI는 평문 HTTP입니다. 신뢰할 수 없는 네트워크에서는 `-addr 127.0.0.1:8066`을 쓰고 TLS 프록시(`caddy reverse-proxy --from traffic66.example.com --to 127.0.0.1:8066`)나 SSH 터널 뒤에 두십시오. UDP 포트는 자체 장비에서만 허용하십시오. SNMP 커뮤니티는 평문으로 저장되므로 읽기 전용 커뮤니티를 쓰십시오.
-
-2코어에서 초당 5,000 플로일 때: 상세 데이터 하루당 디스크 약 12 GB(30일이면 360 GB), 코어 1개의 6분의 1, 메모리 0.6–0.8 GB. 긴 범위의 개요는 0.2초 미만, 전체 대화의 1시간 TOP은 약 9초 걸립니다.
 
 | 증상 | 해결 |
 |---|---|
@@ -533,7 +531,7 @@ Windows(PowerShell): `Get-FileHash traffic66-windows-amd64.zip`가 해시를 출
 
 ### 업그레이드와 되돌리기
 
-traffic66을 멈추고, 데이터 디렉터리 전체를 복사하고, 프로그램 파일을 바꾼 뒤 다시 시작합니다. Linux 서비스라면:
+traffic66을 멈추고, 데이터 디렉터리를 백업하고, 프로그램 파일을 바꾼 뒤 다시 시작합니다. Linux 서비스라면:
 
 ```
 systemctl stop traffic66
@@ -544,7 +542,7 @@ systemctl start traffic66
 
 **백업.** traffic66을 멈춘 뒤 `traffic66 backup`을 실행하면 데이터 디렉터리를 하나의 `.tar.gz`로 만들고 파일마다 SHA-256을 기록하며, 쓴 뒤 다시 읽어 확인한 다음에 보관합니다. `-no-raw`는 용량의 대부분을 차지하는 플로우 상세를 제외합니다(요약은 데이터베이스에 남으므로 과거 합계와 과금 수치는 그대로입니다). `traffic66 restore -check 파일`로 언제든 스냅숏을 검사할 수 있고, `traffic66 restore -data 디렉터리 파일`은 빈 디렉터리에 복원합니다. `-force`를 쓰면 내용이 있는 디렉터리는 삭제하지 않고 옆으로 옮깁니다. 스냅숏은 다른 디스크나 다른 장비에 보관하십시오.
 
-되돌리려면 traffic66을 멈추고 이전 프로그램과 복사해 둔 데이터 디렉터리를 되돌려 놓습니다. 더 새로운 형식으로 기록된 데이터를 추측해서 읽지 않으며, 그 데이터를 기록한 버전을 알려 주고 멈춥니다. 다른 `-data` 디렉터리로 시작하거나 새 버전으로 돌아가세요. 데이터를 마지막으로 다른 버전이 기록했다면 시작할 때 로그에 남깁니다.
+되돌리려면 traffic66을 멈추고 이전 프로그램을 되돌려 놓고 백업을 복원합니다. 더 새로운 형식으로 기록된 데이터를 추측해서 읽지 않으며, 그 데이터를 기록한 버전을 알려 주고 멈춥니다. 다른 `-data` 디렉터리로 시작하거나 새 버전으로 돌아가세요. 데이터를 마지막으로 다른 버전이 기록했다면 시작할 때 로그에 남깁니다.
 
 정전이나 `kill -9` 뒤에는 다음 시작 때 플로 상세에서 최근 몇 시간의 요약을 다시 만들므로 24시간 이상 보기에서도 빠지는 데이터가 없으며, 이를 로그에 남깁니다.
 

@@ -38,7 +38,7 @@ pcap-Analyse, ohne Elasticsearch, Kafka oder eine separate Datenbank.
 8. [Die Weboberfläche verwenden](#8-using-the-web-ui)
 9. [Offline-pcap, Terminaloberfläche, lokale Erfassung](#9-offline-pcap-terminal-ui-local-capture)
 10. [Optionen und Daten](#10-options-and-data)
-11. [Sicherheit, Dimensionierung, Fehlerbehebung](#11-security-sizing-troubleshooting)
+11. [Sicherheit und Fehlerbehebung](#11-security-troubleshooting)
 12. [Installieren, aktualisieren, Reverse Proxy, Überwachung](#12-install-upgrade-reverse-proxy-monitoring)
 
 <a id="1-quick-start"></a>
@@ -561,9 +561,8 @@ Drei Dinge machen den Feed zählenswert statt nur lesenswert. Der Ereignistyp (`
 
 Das Datenverzeichnis enthält `raw/` (Details, eine Datei pro Stunde),
 `traffic66.duckdb` (Zusammenfassungen und Zähler), `password`,
-`inventory.txt`, `license.json`, Ihr Logo und die Datenbanken. Zur
-Sicherung stoppen Sie traffic66 und kopieren es; zum Upgrade ersetzen Sie
-die Programmdatei. **Datenbereinigung** löscht Daten, die älter als 7–120
+`inventory.txt`, `license.json`, Ihr Logo und die Datenbanken. Zur Sicherung dient `traffic66 backup`, zur Wiederherstellung
+`traffic66 restore` (siehe §12); zum Upgrade ersetzen Sie die Programmdatei. **Datenbereinigung** löscht Daten, die älter als 7–120
 Tage sind, oder alle Daten.
 
 <a id="device-locations"></a>
@@ -583,13 +582,13 @@ Ein Administrator kann sie auch in der Oberfläche einspielen: **Einstellungen
 Datei wählen, dann **Einspielen**. Sie wird geprüft, bevor etwas geschrieben
 wird; eine abgelehnte Lizenz nennt den Grund.
 
-<a id="11-security-sizing-troubleshooting"></a>
+<a id="11-security-troubleshooting"></a>
 
 **Editionen.** Standard entfernt das Testversions-Zeichen und macht den Produktivbetrieb rechtmäßig; außerdem erlaubt es 10 Konten. Enterprise fügt die Seiten Befunde, Verkehrsstatistik, Schnittstellenprüfung und Inventar hinzu, dazu Nur-Lese-Konten, eingebettete Diagramme, ein eigenes Logo, Syslog-Ausgabe und die Anmeldung über LDAP / AD. MSP fügt White Label hinzu. Lokale Web-Konten: nicht registriert 3, mit Standard 10, mit Enterprise und MSP beliebig viele; schreibgeschützte Konten und LDAP-/AD-Anmeldungen zählen nicht.
 
 **White Label.** Mit einer Lizenz, die es enthält (MSP, oder zu einer anderen hinzugefügt), kann ein Administrator unter **Registrierung & Kauf → White Label** den Produktnamen und eine Hilfe-Adresse des Kunden setzen. Alle außer den Administratoren sehen dann diesen Namen statt traffic66 – in den Seiten, im Browsertitel, in eingebetteten Diagrammen und exportierten Dateinamen – und weder Version noch Lizenz noch dieses Handbuch. Programm, Optionen, Dateien, Log und Metriknamen behalten ihre Namen.
 
-## 11. Sicherheit, Dimensionierung, Fehlerbehebung
+## 11. Sicherheit und Fehlerbehebung
 
 Hinter einem Reverse Proxy siehe [Reverse Proxy](#reverse-proxy).
 
@@ -598,11 +597,6 @@ verwenden Sie `-addr 127.0.0.1:8066` hinter einem TLS-Proxy (`caddy reverse-prox
 127.0.0.1:8066`) oder einem SSH-Tunnel. Erlauben Sie die UDP-Ports nur von
 Ihren Geräten. SNMP-Communities werden im Klartext gespeichert; verwenden
 Sie nur lesende.
-
-Bei 5.000 Flows/s auf 2 Kernen: etwa 12 GB Festplatte pro Tag Details
-(360 GB für 30 Tage), ein Sechstel eines Kerns, 0,6–0,8 GB Arbeitsspeicher.
-Übersichten über lange Zeiträume dauern unter 0,2 s; ein TOP aller
-Verbindungen über 1 Stunde etwa 9 s.
 
 | Symptom | Abhilfe |
 |---|---|
@@ -640,7 +634,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` gibt den Hash a
 
 ### Aktualisieren und zurückkehren
 
-traffic66 anhalten, das ganze Datenverzeichnis kopieren, die Programmdatei ersetzen und wieder starten. Als Linux-Dienst:
+traffic66 anhalten, das Datenverzeichnis sichern, die Programmdatei ersetzen und wieder starten. Als Linux-Dienst:
 
 ```
 systemctl stop traffic66
@@ -651,7 +645,7 @@ systemctl start traffic66
 
 **Sicherung.** Bei gestopptem traffic66 schreibt `traffic66 backup` das Datenverzeichnis als eine `.tar.gz` mit einer SHA-256 je Datei und liest sie zurück, bevor sie behalten wird. `-no-raw` lässt die Flow-Details weg, den Großteil der Größe; die Zusammenfassungen und damit frühere Summen und Abrechnungszahlen bleiben in der Datenbank. `traffic66 restore -check DATEI` prüft einen Snapshot jederzeit. `traffic66 restore -data VERZEICHNIS DATEI` stellt ihn in einem leeren Verzeichnis wieder her; mit `-force` wird ein nicht leeres Verzeichnis beiseitegeschoben, nie gelöscht. Bewahren Sie Snapshots auf einer anderen Platte oder einem anderen Rechner auf.
 
-Zum Zurückkehren traffic66 anhalten und das alte Programm sowie das kopierte Datenverzeichnis zurücklegen. Eine Version rät nie bei Daten in einem neueren Format: Sie hält mit einer Meldung an, die die schreibende Version nennt. Starten Sie sie mit einem anderen `-data`-Verzeichnis oder gehen Sie zur neueren Version zurück. Jeder Start protokolliert, wenn die Daten zuletzt von einer anderen Version geschrieben wurden.
+Zum Zurückkehren traffic66 anhalten und das alte Programm zurücklegen und die Sicherung wiederherstellen. Eine Version rät nie bei Daten in einem neueren Format: Sie hält mit einer Meldung an, die die schreibende Version nennt. Starten Sie sie mit einem anderen `-data`-Verzeichnis oder gehen Sie zur neueren Version zurück. Jeder Start protokolliert, wenn die Daten zuletzt von einer anderen Version geschrieben wurden.
 
 Nach einem Stromausfall oder `kill -9` baut der nächste Start die Zusammenfassungen der letzten Stunden aus den Flow-Details neu auf, sodass den Ansichten ab 24 Stunden nichts fehlt, und protokolliert das.
 

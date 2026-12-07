@@ -57,7 +57,7 @@
 <h2>망분리된 내부망과 대규모 네트워크에서</h2>
 <p>공공기관과 금융회사를 비롯해 업무망을 인터넷과 분리해 운영하는 조직이 적지 않습니다. 공공 부문의 망 보안은 국가정보원의 「국가 사이버보안 기본지침」에 규정되어 있으며, 인터넷 사용을 제한하는 내용을 담고 있습니다. 금융 부문에서는 금융위원회와 금융감독원이 2024년 8월 망분리 개선 로드맵을 발표했지만, 기존 보안체계가 외부 통신과 분리된 환경을 전제로 한다는 이유로 단계적 개선을 택했습니다. 어느 쪽이든 내부 업무망에 두는 모니터링 장비는 인터넷 없이 동작해야 하는 경우가 많습니다.</p>
 <p>이런 망에서는 설치할 것이 적을수록 반입 절차도 짧아집니다. traffic66은 실행 파일 하나이고 오프라인에서 동작합니다. 국가·AS 정보는 내장된 DB-IP Lite 데이터베이스로 바로 나오고, 위협 목록은 한 줄에 주소 하나를 적은 텍스트 파일이므로 승인된 경로로 파일을 들여와 데이터 디렉터리에 두면 됩니다. 패키지 저장소도, 컨테이너 레지스트리도 필요 없습니다.</p>
-<p>한계도 분명히 적어 둡니다. traffic66은 머신 한 대에서 <strong>초당 5,000 플로 레코드</strong>를 기준으로 설계되었습니다. 이는 패킷 수가 아니라 장비가 내보내는 레코드 수이며, 샘플링한 sFlow라면 인터페이스 수십~수백 개 규모를 염두에 두고 있습니다. 그러나 비샘플링 NetFlow를 내보내는 대학 백본이나 통신사 규모의 망이라면 이 숫자를 먼저 자기 환경의 레코드 수와 비교해 보십시오. 넘는다면 아래에서 다루는 Kafka·ClickHouse 기반 구성이 맞습니다.</p>
+<p>한계도 분명히 적어 둡니다. traffic66은 머신 한 대에서 동작하도록 설계되었습니다. 비샘플링 NetFlow를 내보내는 대학 백본이나 통신사 규모의 망이라면 아래에서 다루는 Kafka·ClickHouse 기반 구성이 맞습니다.</p>
 
 <h2>2. 숫자가 인터페이스 카운터와 맞는가?</h2>
 <p>모든 플로 도구가 받는 질문입니다. 차트에서는 업링크가 800 Mb/s인데 Zabbix의 SNMP는 600이라고 합니다. 어느 쪽이 맞습니까?</p>
@@ -140,7 +140,7 @@
 <tr><td>오프라인 pcap 분석</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>터미널 UI</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>콘솔 클라이언트</small></td><td><i class="m h"></i><small>nfdump CLI</small></td></tr>
 <tr><td>7계층 애플리케이션 식별</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>수평 확장</td><td class="us"><i class="m h"></i><small>초당 5,000 레코드, 머신 한 대</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>유료 등급</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>수평 확장</td><td class="us"><i class="m h"></i><small>머신 한 대</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>유료 등급</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>OSI 오픈소스 라이선스</td><td class="us"><i class="m"></i><small>소스 공개형</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>비공개</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>규모</h4><p>traffic66은 내장 DuckDB로 머신 한 대에서 초당 5,000 플로 레코드를 처리하도록 설계되었습니다. 통신사 규모의 트래픽이라면 수평 확장되는 Kafka·ClickHouse 구조가 맞는 답입니다.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>규모</h4><p>traffic66은 내장 DuckDB로 머신 한 대에서 동작합니다. 통신사 규모의 트래픽이라면 수평 확장되는 Kafka·ClickHouse 구조가 맞는 답입니다.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>심층 패킷 분석</h4><p>ntopng은 nDPI로 수백 가지 7계층 프로토콜을 식별합니다. traffic66은 플로를 다루며, 애플리케이션은 포트로 판단하고 패킷 내용은 분석하지 않습니다.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>DDoS 자동 차단</h4><p>FastNetMon은 공격을 탐지하는 즉시 BGP 블랙홀이나 FlowSpec 규칙을 광고할 수 있습니다. traffic66은 플러드를 보고할 뿐 라우팅에는 손대지 않습니다.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>라우팅 정보와 유연성</h4><p>pmacct는 플로와 함께 BGP, BMP를 받아 레코드에 라우팅 정보를 붙이고, 거의 어디로든 기록할 수 있습니다. traffic66은 툴킷이 아니라 완성된 제품입니다.</p></div>

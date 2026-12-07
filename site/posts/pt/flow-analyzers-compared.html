@@ -140,7 +140,7 @@
 <tr><td>Análise offline de pcap</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>Interface de terminal</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>cliente de console</small></td><td><i class="m h"></i><small>CLI do nfdump</small></td></tr>
 <tr><td>Reconhecimento de aplicações na camada 7</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Escala horizontal</td><td class="us"><i class="m h"></i><small>5.000 registros/s, uma máquina</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>camadas pagas</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Escala horizontal</td><td class="us"><i class="m h"></i><small>uma máquina</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>camadas pagas</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>Licença de código aberto aprovada pela OSI</td><td class="us"><i class="m"></i><small>código-fonte disponível</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>fechado</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Escala</h4><p>O traffic66 foi projetado para 5.000 registros de fluxo por segundo numa máquina, com DuckDB embutido. Para tráfego em escala de operadora, a resposta certa é uma arquitetura com Kafka e ClickHouse que escala horizontalmente.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Escala</h4><p>O traffic66 funciona numa máquina, com DuckDB embutido. Para tráfego em escala de operadora, a resposta certa é uma arquitetura com Kafka e ClickHouse que escala horizontalmente.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>Inspeção profunda de pacotes</h4><p>O ntopng tem o nDPI e reconhece centenas de protocolos de camada 7. O traffic66 trabalha com fluxos; as aplicações são identificadas pela porta, e os pacotes não são analisados.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>Mitigação automática de DDoS</h4><p>O FastNetMon pode anunciar um blackhole BGP ou uma regra FlowSpec assim que detecta um ataque. O traffic66 informa os floods e não mexe no roteamento.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>Dados de roteamento e flexibilidade</h4><p>O pmacct recebe BGP e BMP junto com os fluxos, acrescenta informação de roteamento aos registros e grava em quase qualquer destino. O traffic66 é um produto pronto, não um kit de ferramentas.</p></div>

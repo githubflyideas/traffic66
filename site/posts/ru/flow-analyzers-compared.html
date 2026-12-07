@@ -140,7 +140,7 @@
 <tr><td>Офлайн-анализ pcap</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>Терминальный интерфейс</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>консольный клиент</small></td><td><i class="m h"></i><small>CLI nfdump</small></td></tr>
 <tr><td>Распознавание приложений уровня 7</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Горизонтальное масштабирование</td><td class="us"><i class="m h"></i><small>5000 записей/с, одна машина</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>платные тарифы</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Горизонтальное масштабирование</td><td class="us"><i class="m h"></i><small>одна машина</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>платные тарифы</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>Открытая лицензия, одобренная OSI</td><td class="us"><i class="m"></i><small>source-available</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>закрытый код</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Масштаб</h4><p>traffic66 рассчитан на 5000 записей потоков в секунду на одной машине со встроенной DuckDB. Для трафика масштаба оператора связи правильный ответ — горизонтально масштабируемая архитектура на Kafka и ClickHouse.</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>Масштаб</h4><p>traffic66 работает на одной машине со встроенной DuckDB. Для трафика масштаба оператора связи правильный ответ — горизонтально масштабируемая архитектура на Kafka и ClickHouse.</p></div>
   <div class="card"><div class="who">ntopng</div><h4>Глубокий анализ пакетов</h4><p>В ntopng есть nDPI, он распознаёт сотни протоколов уровня 7. traffic66 работает с потоками: приложения определяются по порту, пакеты не разбираются.</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>Автоматическое подавление DDoS</h4><p>FastNetMon может анонсировать BGP blackhole или правило FlowSpec сразу после обнаружения атаки. traffic66 сообщает о флуде и маршрутизацию не трогает.</p></div>
   <div class="card"><div class="who">pmacct</div><h4>Данные маршрутизации и гибкость</h4><p>pmacct принимает BGP и BMP вместе с потоками, добавляет в записи сведения о маршрутизации и пишет почти куда угодно. traffic66 — готовый продукт, а не конструктор.</p></div>

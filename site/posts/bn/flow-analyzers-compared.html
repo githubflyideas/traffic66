@@ -140,7 +140,7 @@
 <tr><td>অফলাইন pcap বিশ্লেষণ</td><td class="us"><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
 <tr><td>টার্মিনাল UI</td><td class="us"><i class="m y"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m"></i></td><td><i class="m h"></i><small>console client</small></td><td><i class="m h"></i><small>nfdump CLI</small></td></tr>
 <tr><td>Layer-7 অ্যাপ্লিকেশন শনাক্তকরণ</td><td class="us"><i class="m"></i></td><td><i class="m y"></i><small>nDPI</small></td><td><i class="m"></i></td><td><i class="m h"></i></td><td><i class="m"></i></td><td><i class="m"></i></td></tr>
-<tr><td>Horizontal scale-out</td><td class="us"><i class="m h"></i><small>5,000 record/s, একটি মেশিন</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>পেইড tier</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
+<tr><td>Horizontal scale-out</td><td class="us"><i class="m h"></i><small>একটি মেশিন</small></td><td><i class="m h"></i></td><td><i class="m y"></i></td><td><i class="m y"></i><small>পেইড tier</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 <tr><td>OSI-অনুমোদিত open-source লাইসেন্স</td><td class="us"><i class="m"></i><small>source-available</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td><td><i class="m"></i><small>closed</small></td><td><i class="m y"></i></td><td><i class="m y"></i></td></tr>
 </tbody>
 </table>
@@ -155,7 +155,7 @@
 </div>
 <div class="wide">
 <div class="grid2">
-  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>স্কেল</h4><p>traffic66 বানানো হয়েছে embedded DuckDB-সহ একটি মেশিনে প্রতি সেকেন্ডে 5,000 flow record-এর জন্য। ক্যারিয়ার-স্তরের ট্রাফিকের জন্য scale-out করা যায় এমন Kafka ও ClickHouse আর্কিটেকচারই সঠিক উত্তর।</p></div>
+  <div class="card"><div class="who">Akvorado · GoFlow2</div><h4>স্কেল</h4><p>traffic66 embedded DuckDB-সহ একটি মেশিনে চলে। ক্যারিয়ার-স্তরের ট্রাফিকের জন্য scale-out করা যায় এমন Kafka ও ClickHouse আর্কিটেকচারই সঠিক উত্তর।</p></div>
   <div class="card"><div class="who">ntopng</div><h4>ডিপ প্যাকেট ইন্সপেকশন</h4><p>ntopng-এ nDPI আছে, শত শত layer-7 প্রোটোকল চিনতে পারে। traffic66 flow নিয়ে কাজ করে; অ্যাপ্লিকেশন চেনে পোর্ট দিয়ে, প্যাকেট পার্স করে না।</p></div>
   <div class="card"><div class="who">FastNetMon</div><h4>স্বয়ংক্রিয় DDoS প্রতিরোধ</h4><p>আক্রমণ শনাক্ত হওয়ামাত্র FastNetMon একটি BGP blackhole বা FlowSpec রুল announce করতে পারে। traffic66 flood-এর খবর দেয়, রাউটিংয়ে হাত দেয় না।</p></div>
   <div class="card"><div class="who">pmacct</div><h4>রাউটিং ডেটা ও নমনীয়তা</h4><p>pmacct flow-এর পাশাপাশি BGP ও BMP নেয়, record-এ রাউটিং তথ্য যোগ করে আর প্রায় যেকোনো জায়গায় লিখতে পারে। traffic66 একটি তৈরি প্রোডাক্ট, টুলকিট নয়।</p></div>
