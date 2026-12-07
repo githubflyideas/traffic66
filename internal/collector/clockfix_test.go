@@ -99,7 +99,9 @@ func TestClockOffsetFollowsJumps(t *testing.T) {
 		t.Errorf("correction %v after the clock was set right, want 0", f)
 	}
 	near(send(-8*time.Hour), "eight hours slow") // a jump: followed at once
-	if f := c.NF.Correction(dev); f != 8*time.Hour {
-		t.Errorf("correction %v, want 8h", f)
+	// the header carries whole seconds and the arrival does not: within
+	// a couple of seconds of eight hours
+	if f := c.NF.Correction(dev); f < 8*time.Hour-2*time.Second || f > 8*time.Hour+2*time.Second {
+		t.Errorf("correction %v, want about 8h", f)
 	}
 }
