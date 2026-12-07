@@ -1,4 +1,4 @@
-// The traffic limits panel of the Findings page (called from the findings view of app.js):
+// The traffic limits panel, on its own tab of the Integrations page (called from app.js):
 // the watch lines of the inventory, where each stands, and a place to try one
 // on the last days before it is written down. Uses the helpers of app.js.
 (() => {

@@ -1306,12 +1306,6 @@ views.findings = async (el) => {
     <p class="fdnote">${esc(t('fd.note'))}</p></div></div>`;
   el.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { state.fd = b.dataset.fd; render(); });
   bindFindings(el);
-  if (!inSB()) {
-    const box = document.createElement('div');
-    box.className = 'panel c12'; box.id = 'wlPanel';
-    el.querySelector('.grid').appendChild(box);
-    await window.T66.watchPanel?.(box);
-  }
 };
 
 
@@ -3149,13 +3143,34 @@ views.license = async (el) => {
   };
   }
 };
+// Integrations has two tabs: what traffic66 hands to other systems
+// (syslog, embedded charts, read-only accounts), and the traffic limits.
 views.integrations = async (el) => {
-  el.innerHTML = `<div class="grid"><div class="panel c12" id="slPanel"></div>${admOnly('<div class="panel c12" id="embPanel"></div><div class="panel c12" id="roPanel"></div>')}</div>`;
+  const tab = state.it === 'limits' ? 'limits' : 'out';
+  const tabs = `<div class="seg settabs" role="tablist">${[['out', 'integ.tab_out'], ['limits', 'lm.title']].map(([v, k]) =>
+    `<button role="tab" data-ittab="${v}" aria-selected="${tab === v}">${esc(t(k))}</button>`).join('')}</div>`;
+  if (tab === 'limits') {
+    el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="wlPanel"></div></div>`;
+    bindItTabs(el);
+    if (!paid()) {
+      $('#wlPanel').innerHTML = `<div class="paywall"><h2>${esc(t('lm.title'))}</h2><p>${esc(t('lm.sub'))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div>`;
+      return;
+    }
+    const box = $('#wlPanel');
+    await window.T66.watchPanel?.(box);
+    if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
+    return;
+  }
+  el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="slPanel"></div>${admOnly('<div class="panel c12" id="embPanel"></div><div class="panel c12" id="roPanel"></div>')}</div>`;
+  bindItTabs(el);
   await syslogPanel($('#slPanel'));
   if (adm()) { await embedPanel($('#embPanel')); await roPanel($('#roPanel')); }
   const g = el.querySelector('.grid');
   if (g && !g.children.length) g.innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
 };
+function bindItTabs(el) {
+  el.querySelectorAll('[data-ittab]').forEach(b => b.onclick = () => { state.it = b.dataset.ittab; render(); });
+}
 views.names = async (el) => {
   if (!paid()) { el.innerHTML = setTabs('names'); const d = document.createElement('div'); el.appendChild(d); return paidPage(d, 'names'); }
   const inv = await api('inventory').catch(() => ({text: ''}));
