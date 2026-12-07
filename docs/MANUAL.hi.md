@@ -225,6 +225,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+सलाह: लोड के समय कर्नेल flow datagram न गिराए, इसके लिए कर्नेल का UDP receive buffer बढ़ाएँ (पहली पंक्ति):
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66

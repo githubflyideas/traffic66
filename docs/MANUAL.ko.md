@@ -219,6 +219,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+권장: 부하가 높을 때 커널이 플로우 데이터그램을 버리지 않도록 커널 UDP 수신 버퍼를 높이십시오(첫 번째 줄):
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66

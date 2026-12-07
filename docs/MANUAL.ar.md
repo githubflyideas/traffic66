@@ -227,6 +227,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+يُنصح برفع مخزن الاستقبال UDP في النواة (السطر الأول) حتى لا تُسقط النواة مخططات التدفق تحت الحمل:
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66

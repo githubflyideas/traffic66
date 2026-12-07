@@ -226,6 +226,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+Disarankan: naikkan buffer terima UDP kernel (baris pertama) agar kernel tidak membuang datagram flow saat beban tinggi:
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66

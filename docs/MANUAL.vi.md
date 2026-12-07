@@ -226,6 +226,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+Khuyến nghị: tăng bộ đệm nhận UDP của nhân (dòng đầu tiên) để nhân không làm rơi datagram flow khi tải cao:
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66

@@ -219,6 +219,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+推奨：負荷が高いときにカーネルがフローのデータグラムを破棄しないよう、カーネルの UDP 受信バッファーを引き上げてください（1行目）：
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66

@@ -226,6 +226,8 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
+Рекомендуется: увеличить UDP-буфер приёма ядра (первая строка), чтобы ядро не теряло датаграммы потоков под нагрузкой:
+
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66
