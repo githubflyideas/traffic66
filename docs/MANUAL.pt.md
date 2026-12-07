@@ -546,6 +546,7 @@ Três coisas fazem valer a pena contar este fluxo, e não só lê-lo. O tipo de 
 | `-addr` | `:8066` | interface web; `127.0.0.1:8066` só para esta máquina |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | coletores UDP; vazio desativa |
 | `-retention-days` | `7` | dias de detalhe de fluxo; os resumos são mantidos por 180 dias |
+| `-min-free` | `auto` | espaço livre mantido no disco de dados; abaixo dele os arquivos de fluxo mais antigos são removidos antes (os resumos ficam); `0` desativa |
 | `-memory` | `0.10` | fração da RAM para o cache do banco de dados |
 | `-sampling-wait` | `5m` | quanto tempo os registros esperam por uma taxa de amostragem |
 | `-capture` | | interface local (repetível) |

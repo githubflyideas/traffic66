@@ -549,6 +549,7 @@ Tres cosas hacen que valga la pena contar estos mensajes y no solo leerlos. El t
 | `-addr` | `:8066` | interfaz web; `127.0.0.1:8066` solo para esta máquina |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | colectores UDP; vacío los desactiva |
 | `-retention-days` | `7` | días de detalle de flujos; los resúmenes se guardan 180 días |
+| `-min-free` | `auto` | espacio libre que se mantiene en el disco de datos; por debajo se eliminan antes los archivos de flujo más antiguos (los resúmenes se conservan); `0` lo desactiva |
 | `-memory` | `0.10` | fracción de la RAM para la caché de la base de datos |
 | `-sampling-wait` | `5m` | cuánto esperan los registros a una tasa de muestreo |
 | `-capture` | | interfaz local (repetible) |

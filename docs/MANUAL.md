@@ -576,6 +576,7 @@ knowing that produces a number nobody can defend.
 | `-addr` | `:8066` | web UI; `127.0.0.1:8066` for this machine only |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | UDP collectors; empty disables |
 | `-retention-days` | `7` | days of flow detail; summaries are kept 180 days |
+| `-min-free` | `auto` | free space kept on the data disk; below it the oldest flow files are removed early (summaries stay); `0` turns it off |
 | `-memory` | `0.10` | share of RAM for the database cache |
 | `-sampling-wait` | `5m` | how long records wait for a sampling rate |
 | `-capture` | | local interface (repeatable) |

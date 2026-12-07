@@ -2,6 +2,7 @@ package api
 
 import (
 	"fmt"
+	"github.com/githubflyideas/traffic66/internal/diskfree"
 	"net/http"
 	"runtime"
 	"sort"
@@ -58,7 +59,15 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 	if st := s.Store; st != nil {
 		u := st.Usage()
 		m("traffic66_storage_bytes", "gauge", "Bytes the data directory takes on disk.", float64(u.DiskBytes))
-		m("traffic66_storage_free_bytes", "gauge", "Free bytes on the disk of the data directory.", float64(diskFree(s.DataDir)))
+		gs := s.guardState()
+		low := 0.0
+		if gs.Low {
+			low = 1
+		}
+		m("traffic66_disk_guard_low", "gauge", "1 while the free space is below the floor and no flow file is left to remove.", low)
+		m("traffic66_disk_guard_floor_bytes", "gauge", "Free space the disk guard keeps (0: off).", float64(gs.MinFree))
+		m("traffic66_disk_guard_files_removed_total", "counter", "Flow files removed or archived early to keep free space.", float64(gs.Files))
+		m("traffic66_storage_free_bytes", "gauge", "Free bytes on the disk of the data directory.", float64(diskfree.Free(s.DataDir)))
 		m("traffic66_storage_recent_rows", "gauge", "Rows not yet sealed into a file.", float64(u.HotRows))
 		m("traffic66_storage_files", "gauge", "Sealed flow files.", float64(u.Segments))
 		if !u.Oldest.IsZero() {

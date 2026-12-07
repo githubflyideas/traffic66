@@ -553,6 +553,7 @@ Drei Dinge machen den Feed zählenswert statt nur lesenswert. Der Ereignistyp (`
 | `-addr` | `:8066` | Weboberfläche; `127.0.0.1:8066` nur für diesen Rechner |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | UDP-Collectors; leer deaktiviert sie |
 | `-retention-days` | `7` | Tage mit Flow-Details; Zusammenfassungen werden 180 Tage aufbewahrt |
+| `-min-free` | `auto` | auf dem Datenlaufwerk freizuhaltender Platz; darunter werden die ältesten Flow-Dateien vorzeitig entfernt (Zusammenfassungen bleiben); `0` schaltet ab |
 | `-memory` | `0.10` | Anteil des RAM für den Datenbank-Cache |
 | `-sampling-wait` | `5m` | wie lange Datensätze auf eine Sampling-Rate warten |
 | `-capture` | | lokale Schnittstelle (mehrfach angebbar) |

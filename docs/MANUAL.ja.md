@@ -461,6 +461,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-addr` | `:8066` | Web UI。`127.0.0.1:8066` でこのマシンからのみ |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | UDP コレクター。空にすると無効 |
 | `-retention-days` | `7` | フロー明細の保存日数。集計は 180 日保存 |
+| `-min-free` | `auto` | データディスクに残す空き容量。下回ると最も古いフロー明細ファイルを早めに削除します（集計は残ります）。`0` で無効 |
 | `-memory` | `0.10` | データベースのキャッシュに使うメモリの割合 |
 | `-sampling-wait` | `5m` | レコードがサンプリングレートを待つ時間 |
 | `-capture` | | ローカルインターフェース（複数指定可） |

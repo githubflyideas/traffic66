@@ -558,6 +558,7 @@ Trois choses rendent ce flux digne d’être compté et pas seulement lu. Le typ
 | `-addr` | `:8066` | interface web ; `127.0.0.1:8066` pour cette machine uniquement |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | collecteurs UDP ; vide pour désactiver |
 | `-retention-days` | `7` | jours de détail des flux ; les agrégats sont gardés 180 jours |
+| `-min-free` | `auto` | espace libre conservé sur le disque de données ; en dessous, les plus anciens fichiers de flux sont supprimés plus tôt (les synthèses restent) ; `0` désactive |
 | `-memory` | `0.10` | part de la RAM pour le cache de la base de données |
 | `-sampling-wait` | `5m` | durée pendant laquelle les enregistrements attendent un taux d'échantillonnage |
 | `-capture` | | interface locale (répétable) |

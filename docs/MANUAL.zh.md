@@ -487,6 +487,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-addr` | `:8066` | Web 界面；`127.0.0.1:8066` 表示仅本机可访问 |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | UDP 采集器；留空则禁用 |
 | `-retention-days` | `7` | 流明细保留天数；汇总数据保留 180 天 |
+| `-min-free` | `auto` | 数据盘上保留的可用空间；低于它时提前删除最旧的流明细文件（汇总保留）；`0` 关闭 |
 | `-memory` | `0.10` | 数据库缓存可使用的内存比例 |
 | `-sampling-wait` | `5m` | 记录等待采样率的时间 |
 | `-capture` | | 本机网卡（可重复指定） |

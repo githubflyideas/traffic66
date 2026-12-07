@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -281,6 +282,7 @@ type serveFlags struct {
 	captures                                           multiFlag
 	retention                                          int
 	archive                                            string
+	minFree                                            string
 	mem                                                float64
 	l2                                                 int
 	hold                                               time.Duration
@@ -331,6 +333,7 @@ func serve(args []string, demo bool) {
 	fs.Var(&f.captures, "capture", "capture locally on this interface (repeatable); see 'traffic66 interfaces'")
 	fs.IntVar(&f.retention, "retention-days", 7, "days of flow detail to keep (rollups keep 180 days)")
 	fs.StringVar(&f.archive, "archive-dir", "", "move flow files past their retention here instead of deleting them; still searchable, never deleted by traffic66 (Enterprise, MSP)")
+	fs.StringVar(&f.minFree, "min-free", "auto", "free space to keep on the data disk, such as 5GB; below it the oldest flow files are removed (or moved to -archive-dir) until the space is back, and the summaries are kept. auto is a twentieth of the disk, between 1 and 20 GB; 0 turns it off")
 	fs.Float64Var(&f.mem, "memory", 0.10, "share of physical memory for the database cache, and the same again as a soft limit for the rest of the program (each at least 256 MB)")
 	fs.IntVar(&f.l2, "l2-overhead", 18, "bytes added per packet to IP-layer counts to match interface counters")
 	fs.DurationVar(&f.hold, "sampling-wait", 5*time.Minute, "how long to hold NetFlow/IPFIX records waiting for the sampling rate")
@@ -484,6 +487,19 @@ func serve(args []string, demo bool) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	guard := &store.DiskGuard{St: st, Dir: f.data}
+	if !demo && offline == nil {
+		floor, err := parseMinFree(f.minFree, f.data)
+		if err != nil {
+			fatalf("-min-free: %v", err)
+		}
+		guard.MinFree = floor
+		if floor > 0 {
+			log.Printf("disk guard: keeping %d MB free on the data disk", floor>>20)
+		}
+		go guard.Run(ctx)
+	}
+
 	licDir := f.data
 	if offline != nil {
 		// the data directory is temporary: keep the installation in the user's config
@@ -622,6 +638,7 @@ func serve(args []string, demo bool) {
 	}
 	srv := &api.Server{Store: st, Pipe: pipe, Col: col, Inv: inv, ASN: asn, Thr: thr, DNS: dns, Det: det, Static: web.FS(), Version: version, BuildKind: buildKind,
 		Demo: demo, Check: checker.Check, Exists: checker.Exists, Accounts: checker, LocalTok: tok, DataDir: f.data, Started: time.Now(), Listen: listens}
+	srv.Guard = guard
 	srv.SNMP = poller.Status
 	srv.PublicURL, _ = parsePublicURL(f.publicURL)
 	srv.TrustedProxies, _ = api.ParseTrustedProxies(f.trustedProxies)
@@ -1364,4 +1381,29 @@ func archiveDir(f serveFlags, lic *license.Checker) (string, bool) {
 		return "", false
 	}
 	return f.archive, true
+}
+
+// parseMinFree reads -min-free: "auto", "0", a number of bytes, or a number
+// with KB, MB, GB or TB.
+func parseMinFree(v, dir string) (uint64, error) {
+	v = strings.TrimSpace(v)
+	if v == "" || strings.EqualFold(v, "auto") {
+		return store.DefaultMinFree(dir), nil
+	}
+	mult := uint64(1)
+	up := strings.ToUpper(v)
+	for _, u := range []struct {
+		s string
+		m uint64
+	}{{"TB", 1 << 40}, {"GB", 1 << 30}, {"MB", 1 << 20}, {"KB", 1 << 10}, {"B", 1}} {
+		if strings.HasSuffix(up, u.s) {
+			mult, up = u.m, strings.TrimSpace(strings.TrimSuffix(up, u.s))
+			break
+		}
+	}
+	n, err := strconv.ParseFloat(up, 64)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("%q is not a size; use auto, 0, or a number with KB, MB, GB or TB", v)
+	}
+	return uint64(n * float64(mult)), nil
 }

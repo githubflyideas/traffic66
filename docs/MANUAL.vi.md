@@ -540,6 +540,7 @@ Ba điều khiến luồng này đáng để đếm chứ không chỉ để đ�
 | `-addr` | `:8066` | giao diện web; `127.0.0.1:8066` để chỉ truy cập từ máy này |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | bộ thu UDP; để trống để tắt |
 | `-retention-days` | `7` | số ngày giữ dữ liệu luồng chi tiết; dữ liệu tổng hợp được giữ 180 ngày |
+| `-min-free` | `auto` | dung lượng trống giữ lại trên ổ dữ liệu; thấp hơn thì các tệp luồng cũ nhất bị xóa sớm (dữ liệu tổng hợp vẫn giữ); `0` để tắt |
 | `-memory` | `0.10` | tỷ lệ RAM dành cho cache cơ sở dữ liệu |
 | `-sampling-wait` | `5m` | thời gian bản ghi chờ tỷ lệ lấy mẫu |
 | `-capture` | | giao diện cục bộ (dùng được nhiều lần) |

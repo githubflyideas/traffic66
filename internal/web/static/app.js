@@ -3554,6 +3554,7 @@ function fillSelf() {
     ${s.dropped_counters ? it(t('self.dropped_counters'), nf(s.dropped_counters), 'style="color:var(--crit)"') : ''}
     ${it(t('self.disk'), fmtBytes(s.disk_bytes))}
     ${it(t('self.free'), fmtBytes(s.disk_free), `${s.disk_need > s.disk_free ? 'style="color:var(--crit)"' : ''} title="${esc(s.disk_need >= 0 ? t('self.need', {d: nf(s.retention_days), n: fmtBytes(s.disk_need)}) : t('self.need_later', {d: nf(s.retention_days)}))}"`)}
+    ${s.disk_guard && s.disk_guard.min_free && (s.disk_guard.files || s.disk_guard.low) ? it(t('self.guard'), s.disk_guard.low ? t('self.guard_low') : nf(s.disk_guard.files), `style="color:var(--${s.disk_guard.low ? 'crit' : 'warn-ink'})" title="${esc(t('self.guard_tip', {f: nf(s.disk_guard.files), b: fmtBytes(s.disk_guard.bytes), m: fmtBytes(s.disk_guard.min_free)}))}"`) : ''}
     ${s.write_error_recent ? it('!', nf(s.write_errors), `style="color:var(--crit)" title="${esc(s.last_error)}"`) : ''}`;
 }
 

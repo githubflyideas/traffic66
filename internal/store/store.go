@@ -568,6 +568,7 @@ func (s *Store) Retain(now time.Time) error {
 			log.Printf("store: removed %d expired segments", len(old))
 		}
 		s.loadSegments()
+		s.forgetDetailStart()
 	}
 	s.wmu.Lock()
 	defer s.wmu.Unlock()

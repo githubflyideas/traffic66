@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/githubflyideas/traffic66/internal/diskfree"
 	"github.com/githubflyideas/traffic66/internal/snmp"
 	"net/http"
 	"net/netip"
@@ -447,6 +448,14 @@ func (s *Server) records(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// guardState is what the disk guard reports; the zero value when there is none.
+func (s *Server) guardState() store.GuardState {
+	if s.Guard == nil {
+		return store.GuardState{}
+	}
+	return s.Guard.State()
+}
+
 // clockSkewWarn is how far a device's clock may be off before the pages
 // point it out.
 const clockSkewWarn = 2 * time.Minute
@@ -759,7 +768,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	// Disk: what is used and free, and, once there is a day of data, how much
 	// the kept days of detail will need at the current rate. Retention
 	// deletes older data, so the disk does not fill as long as that fits.
-	free := diskFree(s.DataDir)
+	free := diskfree.Free(s.DataDir)
 	need := int64(-1)
 	if !u.Oldest.IsZero() {
 		age := time.Since(u.Oldest).Hours() / 24
@@ -800,7 +809,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		"version": s.Version, "build": s.BuildKind, "brand": s.brandJSON(), "tls": s.certInfo(), "now": time.Now().UnixMilli(), "license": s.licenseState(), "paid": s.pagesOpen(), "settle_s": store.Settle().Seconds(), "demo": s.Demo, "uptime": int64(time.Since(s.Started).Seconds()),
 		"records_per_sec": rec, "rows_per_sec": rows, "dropped": s.Pipe.Dropped.Load(), "dropped_counters": s.Pipe.DroppedCounters.Load(), "dup_rows": s.Pipe.DupRows.Load(), "dedup_full": s.Pipe.DedupFull.Load(),
 		"write_errors": s.Pipe.WriteErrs.Load(), "write_error_recent": s.Pipe.RecentWriteError(writeErrWindow), "implausible": s.Pipe.Implausible.Load(), "last_error": s.Pipe.LastError(),
-		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(),
+		"disk_bytes": u.DiskBytes, "disk_free": free, "disk_guard": s.guardState(), "disk_need": need, "retention_days": s.Store.RetentionDays(), "oldest": u.Oldest.UnixMilli(),
 		"hot_rows": u.HotRows, "segments": u.Segments, "segment_rows": u.SegmentRows,
 		"dns_upstream": s.DNS.Upstream(), "dns_queries": s.DNS.Queries, "asn_ranges": s.ASN.Size(), "threat_lists": s.Thr.Lists(),
 		"waiting": s.waitingOn(), "source_warnings": warn, "clock_skews": clocks, "offline": s.Offline, "findings_open": s.Store.OpenFindings(2, time.Now().Add(-24*time.Hour)), "hosts": names, "skewed": s.Col.Skewed.Load(), "go": runtime.Version(),

@@ -538,6 +538,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-addr` | `:8066` | web UI; केवल इसी मशीन के लिए `127.0.0.1:8066` |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | UDP collectors; ख़ाली हो तो बंद |
 | `-retention-days` | `7` | flow detail के दिन; summaries 180 दिन रखी जाती हैं |
+| `-min-free` | `auto` | डेटा डिस्क पर बनाए रखी जाने वाली खाली जगह; इससे कम होने पर सबसे पुरानी फ़्लो फ़ाइलें पहले हटाई जाती हैं (सारांश बने रहते हैं); `0` बंद करता है |
 | `-memory` | `0.10` | database cache के लिए RAM का हिस्सा |
 | `-sampling-wait` | `5m` | records sampling rate का कितनी देर इंतज़ार करें |
 | `-capture` | | local interface (दोहराया जा सकता है) |

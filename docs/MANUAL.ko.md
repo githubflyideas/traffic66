@@ -461,6 +461,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-addr` | `:8066` | 웹 UI. `127.0.0.1:8066`이면 이 머신에서만 |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | UDP 수집기. 비우면 비활성화 |
 | `-retention-days` | `7` | 플로 상세 보관 일수. 요약은 180일 보관 |
+| `-min-free` | `auto` | 데이터 디스크에 남겨 둘 여유 공간. 이보다 낮아지면 가장 오래된 플로우 상세 파일을 먼저 삭제합니다(요약은 유지). `0`이면 끔 |
 | `-memory` | `0.10` | 데이터베이스 캐시에 쓰는 메모리 비율 |
 | `-sampling-wait` | `5m` | 레코드가 샘플링 비율을 기다리는 시간 |
 | `-capture` | | 로컬 인터페이스(반복 지정 가능) |

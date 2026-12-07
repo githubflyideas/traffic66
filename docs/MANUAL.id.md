@@ -546,6 +546,7 @@ Tiga hal membuat umpan ini layak dihitung, bukan sekadar dibaca. Jenis peristiwa
 | `-addr` | `:8066` | antarmuka web; `127.0.0.1:8066` hanya untuk mesin ini |
 | `-listen` | `sflow=:6343,netflow=:2055,ipfix=:4739` | collector UDP; kosong berarti nonaktif |
 | `-retention-days` | `7` | berapa hari detail flow disimpan; ringkasan disimpan 180 hari |
+| `-min-free` | `auto` | ruang kosong yang dijaga di disk data; di bawahnya berkas flow tertua dihapus lebih awal (ringkasan tetap); `0` mematikan |
 | `-memory` | `0.10` | porsi RAM untuk cache database |
 | `-sampling-wait` | `5m` | berapa lama record menunggu sampling rate |
 | `-capture` | | interface lokal (bisa diulang) |
