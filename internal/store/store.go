@@ -464,6 +464,15 @@ func (s *Store) Seal(now time.Time) error {
 	if err := s.rebuildBillHours(mn.Time, mx.Time); err != nil {
 		return err
 	}
+	// the hours sealed now are complete: their partial summary rows are
+	// folded into one per key (at most two days back, for late rows)
+	from := mn.Time.UTC()
+	if lim := boundary.Add(-48 * time.Hour); from.Before(lim) {
+		from = lim
+	}
+	if err := s.compactSummaries(from, boundary); err != nil {
+		return err
+	}
 	s.DB.Exec(`CHECKPOINT`)
 	log.Printf("store: sealed %d rows into %s", n, filepath.Base(path))
 	return nil
