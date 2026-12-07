@@ -118,7 +118,15 @@ jobs:
         run: if [ -f "$RUNNER_TEMP/scorecard.md" ]; then cat "$RUNNER_TEMP/scorecard.md" >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Race detector
         if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -coverprofile=cover.out ./...
+      - name: Coverage floor
+        if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
+        env:
+          COVER_FLOOR: "72"
+        run: |
+          total=$(go tool cover -func=cover.out | awk '/^total:/ {sub("%", "", $3); print $3}')
+          echo "Statement coverage: ${total}% (floor ${COVER_FLOOR}%)" >> "$GITHUB_STEP_SUMMARY"
+          awk -v t="$total" -v f="$COVER_FLOOR" 'BEGIN { exit !(t + 0 >= f + 0) }' || { echo "::error::statement coverage ${total}% is below the floor of ${COVER_FLOOR}%"; exit 1; }
       - name: Fuzz the parsers of outside input (20 s each)
         if: ${{ matrix.target == 'linux-amd64' && !cancelled() }}
         run: |
