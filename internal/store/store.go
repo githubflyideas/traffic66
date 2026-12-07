@@ -211,7 +211,7 @@ func Open(opt Options) (*Store, error) {
 	c, err := duckdb.NewConnector(dsn, init)
 	if err != nil {
 		if strings.Contains(err.Error(), "lock") {
-			return nil, fmt.Errorf("the data directory %s is in use by another traffic66 (%w)", opt.Dir, err)
+			return nil, fmt.Errorf("the data directory %s is in use by another traffic66 (%w): %w", opt.Dir, err, ErrInUse)
 		}
 		return nil, fmt.Errorf("cannot open the database in %s: %w", opt.Dir, err)
 	}

@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -400,7 +401,7 @@ func serve(args []string, demo bool) {
 	setGoMemoryLimit(f.mem)
 	st, err := store.Open(store.Options{Dir: f.data, MemoryFraction: f.mem, RawDays: f.retention, Version: version})
 	if err != nil {
-		fatalf("store: %v", err)
+		fatalf("store: %v%s", err, storeHelp(err, f.data))
 	}
 	defer st.Close()
 
@@ -1412,4 +1413,19 @@ func parseMinFree(v, dir string) (uint64, error) {
 		return 0, fmt.Errorf("%q is not a size; use auto, 0, or a number with KB, MB, GB or TB", v)
 	}
 	return uint64(n * float64(mult)), nil
+}
+
+// storeHelp says what to do when the data cannot be opened. A directory in
+// use by another traffic66, and data written by a newer version, already say
+// so in their own message; anything else may be a damaged database.
+func storeHelp(err error, dir string) string {
+	msg := err.Error()
+	if errors.Is(err, store.ErrInUse) || strings.Contains(msg, "in use by another") || strings.Contains(msg, "newer") {
+		return ""
+	}
+	return "\nIf the data in " + dir + " is damaged (a full disk, a power cut, a copied directory):" +
+		"\n  1. restore the latest snapshot: traffic66 restore -check FILE, then traffic66 restore -force -data " + dir + " FILE" +
+		"\n     (the damaged directory is moved aside, never deleted)" +
+		"\n  2. with no snapshot, move " + dir + " aside and start with an empty one; nothing is deleted, and the old files stay readable" +
+		"\n  A running traffic66 on the same directory, or no free disk space, gives the same message: check those first."
 }
