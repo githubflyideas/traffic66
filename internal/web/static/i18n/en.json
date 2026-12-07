@@ -55,7 +55,7 @@
 "pop.records": "Show its flow records",
 "pop.lookup": "Look it up online ↗",
 "pop.copy": "Copy",
-"kpi.now": "Current bandwidth",
+"kpi.now": "Current bandwidth (5-min avg)",
 "kpi.vs_week": "{p} vs same time last week",
 "kpi.vs_prev": "{p} vs the {n} days before",
 "kpi.total": "Traffic in {r}",

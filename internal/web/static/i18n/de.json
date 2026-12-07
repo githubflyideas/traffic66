@@ -55,7 +55,7 @@
 "pop.records": "Zugehörige Flows anzeigen",
 "pop.lookup": "Online nachschlagen ↗",
 "pop.copy": "Kopieren",
-"kpi.now": "Aktuelle Bandbreite",
+"kpi.now": "Aktuelle Bandbreite (5-Min.-Mittel)",
 "kpi.vs_week": "{p} ggü. gleicher Zeit letzte Woche",
 "kpi.vs_prev": "{p} ggü. den {n} Tagen davor",
 "kpi.total": "Datenverkehr in {r}",

@@ -55,7 +55,7 @@
 "pop.records": "查看其流記錄",
 "pop.lookup": "於外部網站查詢 ↗",
 "pop.copy": "複製",
-"kpi.now": "目前頻寬",
+"kpi.now": "目前頻寬（5 分鐘平均）",
 "kpi.vs_week": "較上週同期 {p}",
 "kpi.vs_prev": "較前 {n} 天 {p}",
 "kpi.total": "{r}總流量",

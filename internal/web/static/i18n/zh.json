@@ -55,7 +55,7 @@
 "pop.records": "看它的流记录",
 "pop.lookup": "在外部网站查询 ↗",
 "pop.copy": "复制",
-"kpi.now": "当前带宽",
+"kpi.now": "当前带宽（5 分钟平均）",
 "kpi.vs_week": "比上周同期 {p}",
 "kpi.vs_prev": "比前 {n} 天 {p}",
 "kpi.total": "{r}总流量",

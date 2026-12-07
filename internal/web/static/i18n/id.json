@@ -55,7 +55,7 @@
 "pop.records": "Lihat catatan flow-nya",
 "pop.lookup": "Cari secara online ↗",
 "pop.copy": "Salin",
-"kpi.now": "Bandwidth saat ini",
+"kpi.now": "Bandwidth saat ini (rata-rata 5 mnt)",
 "kpi.vs_week": "{p} dibanding minggu lalu",
 "kpi.vs_prev": "{p} dibanding {n} hari sebelumnya",
 "kpi.total": "Trafik dalam {r}",

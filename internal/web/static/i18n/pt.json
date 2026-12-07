@@ -55,7 +55,7 @@
 "pop.records": "Ver os registros de fluxo",
 "pop.lookup": "Consultar on-line ↗",
 "pop.copy": "Copiar",
-"kpi.now": "Banda atual",
+"kpi.now": "Banda atual (média 5 min)",
 "kpi.vs_week": "{p} vs semana passada",
 "kpi.vs_prev": "{p} vs os {n} dias anteriores",
 "kpi.total": "Tráfego em {r}",

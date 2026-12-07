@@ -55,7 +55,7 @@
 "pop.records": "Xem bản ghi luồng",
 "pop.lookup": "Tra cứu trực tuyến ↗",
 "pop.copy": "Sao chép",
-"kpi.now": "Băng thông hiện tại",
+"kpi.now": "Băng thông hiện tại (TB 5 phút)",
 "kpi.vs_week": "{p} so với cùng giờ tuần trước",
 "kpi.vs_prev": "{p} so với {n} ngày trước đó",
 "kpi.total": "Lưu lượng trong {r}",

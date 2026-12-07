@@ -55,7 +55,7 @@
 "pop.records": "フローレコードを見る",
 "pop.lookup": "外部サイトで調べる ↗",
 "pop.copy": "コピー",
-"kpi.now": "現在の帯域",
+"kpi.now": "現在の帯域（5 分平均）",
 "kpi.vs_week": "先週の同時刻比 {p}",
 "kpi.vs_prev": "その前の {n} 日間比 {p}",
 "kpi.total": "{r}の総トラフィック",

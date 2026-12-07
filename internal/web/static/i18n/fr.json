@@ -55,7 +55,7 @@
 "pop.records": "Voir ses enregistrements de flux",
 "pop.lookup": "Rechercher en ligne ↗",
 "pop.copy": "Copier",
-"kpi.now": "Débit actuel",
+"kpi.now": "Débit actuel (moyenne 5 min)",
 "kpi.vs_week": "{p} par rapport à la semaine dernière",
 "kpi.vs_prev": "{p} par rapport aux {n} jours précédents",
 "kpi.total": "Trafic sur {r}",

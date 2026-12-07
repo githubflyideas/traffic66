@@ -55,7 +55,7 @@
 "pop.records": "플로 레코드 보기",
 "pop.lookup": "온라인에서 조회 ↗",
 "pop.copy": "복사",
-"kpi.now": "현재 대역폭",
+"kpi.now": "현재 대역폭(5분 평균)",
 "kpi.vs_week": "지난주 같은 시간 대비 {p}",
 "kpi.vs_prev": "그 전 {n}일 대비 {p}",
 "kpi.total": "{r} 동안의 트래픽",

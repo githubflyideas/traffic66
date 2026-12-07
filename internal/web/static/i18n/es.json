@@ -55,7 +55,7 @@
 "pop.records": "Ver sus registros de flujo",
 "pop.lookup": "Buscarlo en línea ↗",
 "pop.copy": "Copiar",
-"kpi.now": "Ancho de banda actual",
+"kpi.now": "Ancho de banda actual (media 5 min)",
 "kpi.vs_week": "{p} frente a la misma hora de la semana pasada",
 "kpi.vs_prev": "{p} frente a los {n} días anteriores",
 "kpi.total": "Tráfico en {r}",

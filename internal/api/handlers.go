@@ -197,8 +197,11 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		out["base_weeks"] = len(qbs)
 	}
 
+	// the last five minutes whose data has arrived: flow records come in
+	// up to the settling delay late, and minutes still filling would make
+	// the rate read low
 	nowQ := q
-	nowQ.To = time.Now().UTC().Truncate(time.Minute)
+	nowQ.To = time.Now().UTC().Add(-store.Settle()).Truncate(time.Minute)
 	nowQ.From = nowQ.To.Add(-5 * time.Minute)
 	if nt, err := s.Store.Totals(nowQ); err == nil {
 		out["now_bps"] = float64(nt.Wire) * 8 / 300
