@@ -798,6 +798,7 @@ function publicIP(v) {
   return !(l === '::' || l === '::1' || /^f[cd]/.test(l) || /^fe[89ab]/.test(l) || l.startsWith('ff') || l.startsWith('::ffff:'));
 }
 const IP_KEYS = new Set(['ip', 'client', 'server']);
+const lookups = () => paid() || !!(lic && lic.registered);
 const LOOKUP = {
   asn: v => 'https://bgp.he.net/AS' + encodeURIComponent(v.replace(/^AS/i, '')),
   port: v => 'https://www.speedguide.net/port.php?port=' + encodeURIComponent(v.split('/')[0]),
@@ -810,7 +811,7 @@ function openPop(c, rect) {
     <button role="menuitem" data-a="records">${t('pop.records')}<kbd>↵</kbd></button>
     ${DETAIL.has(c.k) ? `<button role="menuitem" data-a="detail">${t('pop.detail')}<kbd>D</kbd></button>` : ''}
     ${NAMEABLE.has(c.k) && paid() ? `<button role="menuitem" data-a="name">${t('pop.name')}<kbd>N</kbd></button>` : ''}
-    ${IP_KEYS.has(c.k) && publicIP(c.v) && paid() ? IP_SITES.map((x, i) => `<button role="menuitem" data-a="lk${i}">${esc(x[0])} ↗</button>`).join('') : ''}
+    ${IP_KEYS.has(c.k) && publicIP(c.v) && lookups() ? IP_SITES.map((x, i) => `<button role="menuitem" data-a="lk${i}">${esc(x[0])} ↗</button>`).join('') : ''}
     ${LOOKUP[c.k] ? `<button role="menuitem" data-a="lookup">${t('pop.lookup')}</button>` : ''}`;
   pop.style.display = 'block';
   const pr = pop.getBoundingClientRect();
@@ -852,7 +853,7 @@ function act(a) {
   if (a === 'name') { nameForm(); return; }
   pop.style.display = 'none';
   if (a === 'detail') { showDetail(ctx.k, ctx.v); return; }
-  if (/^lk\d$/.test(a) && paid()) { window.open(IP_SITES[+a[2]][1](encodeURIComponent(ctx.v)), '_blank', 'noopener'); return; }
+  if (/^lk\d$/.test(a) && lookups()) { window.open(IP_SITES[+a[2]][1](encodeURIComponent(ctx.v)), '_blank', 'noopener'); return; }
   if (a === 'lookup') { window.open(LOOKUP[ctx.k](ctx.v), '_blank', 'noopener'); return; }
   state.f = state.f.filter(x => !(x.f === ctx.k && x.v === ctx.v));
   if (a === 'records') { state.f = state.f.filter(x => x.f !== ctx.k); state.f.push({f: ctx.k, v: ctx.v, neg: false}); state.rl = false; go('records'); return; }
