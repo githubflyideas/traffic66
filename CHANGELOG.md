@@ -3,6 +3,16 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.21.0
+
+- **Device clocks.** A device whose clock is off (a local time sent as UTC, a clock set by hand) has its record times corrected from its first export on, no longer after the offset has held for five exports. A jump of hours (the clock set right, NTP coming up) is followed at once. Every page shows a notice while a device's clock is off, with a button to the sources page; the offset is shown as hours, minutes and seconds.
+- **Traffic limits** moved from the Findings page to a tab of their own on Integrations.
+- **Current bandwidth** on the overview is the average of the last five minutes whose data has arrived, labelled as such. It read low before, because it counted minutes still being received.
+- **Storage.** The hourly summaries no longer keep one partial row per minute: each hour is merged into one row per key when it is sealed, so they take far less space over their 180 days.
+- **sFlow from many sources.** The number of sub-agents per agent (64) and of data sources (200,000) that are tracked is capped, so made-up agent and source numbers cannot grow memory without end; samples beyond the cap are counted on the sources page. The sources list no longer slows down with many agents.
+- **Health check.** A failed write makes `/healthz` and the status bar report a problem for ten minutes, no longer until the next restart.
+- The footer names the watermark as it reads ("traffic66 unregistered").
+
 ## 2.20.0
 
 - **sFlow: interface numbers above 2^24.** In an expanded flow sample (format 3) the data source index is a 32-bit word, and some switches number their interfaces up there (Cisco NX-OS: Ethernet1/1 is 0x1a000000, Ethernet1/2 0x1a000200, port-channel1 0x16000000). The index was cut to 24 bits: traffic was put under the wrong interface or under none (Ethernet1/1 and port-channel1 under 0, Ethernet1/2 under 512), and interfaces whose index differed only above bit 24 shared one sequence of sample numbers, so the collector took the other's samples for losses and raised the effective sampling rate. In a test with three Nexus interfaces at 1:1000 the total came out 21 % too high; it now comes out within 0.2 % of the generated traffic, each interface under its own number. Compact samples (format 1), which pack the index in 24 bits, are unchanged.

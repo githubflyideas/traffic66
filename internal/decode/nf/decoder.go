@@ -92,7 +92,7 @@ type samplerRef struct {
 
 type session struct {
 	skewEst   time.Duration // smoothed export-time minus arrival-time
-	skewN     int           // datagrams in a row within clockTol of skewEst
+	skewN     int           // datagrams the estimate is built on
 	stats     Stats
 	templates map[uint16]*template
 	held      map[uint16][]heldSet
@@ -499,39 +499,44 @@ func (s *session) touch(now time.Time, exportTime time.Time) {
 	}
 }
 
-// Clock correction. A device whose clock is off by a steady amount — a
-// time zone set as if it were UTC, a clock set by hand — stamps every
-// export with the same error, so the error can be measured on the
-// export headers and taken off the records. The offset is taken as
-// steady after clockSteady datagrams within clockTol of each other; a
-// jump starts the count again. Below clockMin the clock is called right
-// (network delay and a second's rounding are not a fault); above
-// clockMax it is not a time zone or a drift but a clock that was never
-// set, and the records take the arrival time instead.
+// Clock correction. A device whose clock is off — a time zone set as if it
+// were UTC, a clock set by hand — stamps every export with the error, so
+// the error can be measured on the export headers (export time minus
+// arrival) and taken off the records. The first datagram gives the offset
+// and correction starts with it; later ones smooth it, so one datagram's
+// network delay does not move it about. A change of clockJump or more is
+// followed at once rather than smoothed: a device whose clock was set or
+// whose NTP came up jumps, and smoothing would apply the old offset to the
+// next dozen datagrams. Within clockMin the clock is called right (network
+// delay and a second's rounding are not a fault), and an offset that comes
+// back within it ends the correction at once. Beyond clockMax it is not a
+// time zone or a drift but a clock that was never set, and the records
+// take the arrival time instead.
 const (
-	clockSteady = 5
-	clockTol    = 30 * time.Second
-	clockMin    = 2 * time.Minute
-	clockMax    = 366 * 24 * time.Hour
+	clockMin   = 2 * time.Minute
+	clockJump  = 6 * time.Hour
+	clockMax   = 366 * 24 * time.Hour
+	clockAlpha = 5 // each datagram moves the estimate a fifth of the way
 )
 
 func (s *session) noteSkew(sk time.Duration) {
 	d := sk - s.skewEst
-	if s.skewN == 0 || d > clockTol || d < -clockTol {
-		s.skewEst, s.skewN = sk, 1
-		return
+	switch {
+	case s.skewN == 0, sk > -clockMin && sk < clockMin, d >= clockJump || d <= -clockJump:
+		s.skewEst = sk
+	default:
+		s.skewEst += d / clockAlpha
 	}
-	s.skewEst += d / 8
-	if s.skewN < clockSteady {
+	if s.skewN < 1<<20 {
 		s.skewN++
 	}
 }
 
 // fix is how far this session's record times are to be moved: minus the
-// steady offset, in whole seconds, or zero.
+// offset, in whole seconds, or zero.
 func (s *session) fix() time.Duration {
 	e := s.skewEst
-	if s.skewN < clockSteady || e > -clockMin && e < clockMin || e > clockMax || e < -clockMax {
+	if s.skewN == 0 || e > -clockMin && e < clockMin || e > clockMax || e < -clockMax {
 		return 0
 	}
 	return -e.Round(time.Second)

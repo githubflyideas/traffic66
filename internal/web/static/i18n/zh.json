@@ -232,7 +232,7 @@
 "issue.assumed_unsampled": "这台设备一直没有声明采样率，它的流按 1:1 计算。如果它开了采样，请让它导出采样器选项（采样间隔）。如果它不采样，在「台账」里它的设备行加上 unsampled。",
 "issue.loss": "导出包在路上丢了 {p}（序号有缺口）。总量已经补偿，但每台主机的明细无法找回。如果本机 “netstat -su” 里的 receive buffer errors 在增长，请调大 net.core.rmem_max；否则请检查网络链路。",
 "issue.no_template": "数据在进来，但模板还没到。数据已暂存，模板一到就解码。",
-"issue.clock_skew": "设备时钟偏差 {s}。偏差稳定时，该设备的时间会按此偏差整体校正；否则按收到的时刻处理。",
+"issue.clock_skew": "设备时钟偏差 {s}，该设备的记录时间已按此偏差校正。建议给设备配置 NTP。",
 "ban.clock_fixed": "设备 {a} 的时钟与本机相差 {s}，记录时间已按此自动校正。建议给设备配置 NTP。",
 "ban.clock_pending": "设备 {a} 的时钟与本机相差 {s}，正在测定偏差，测定前按收到的时刻记录。建议给设备配置 NTP。",
 "ban.clock_more": "（另有 {n} 台设备）",

@@ -232,7 +232,7 @@
 "issue.assumed_unsampled": "此裝置一直未宣告取樣率，其流量按 1:1 計算。若其有啟用取樣，請讓它匯出取樣器選項（取樣間隔）。若其不取樣，請在「臺帳」中其裝置行加上 unsampled。",
 "issue.loss": "匯出封包在途中遺失了 {p}（序號有缺口）。總量已經補償，但每臺主機的明細無法找回。若本機 “netstat -su” 中的 receive buffer errors 持續增長，請調大 net.core.rmem_max；否則請檢查網路鏈路。",
 "issue.no_template": "資料正在進入，但範本尚未送達。資料已暫存，範本一到即解碼。",
-"issue.clock_skew": "裝置時鐘偏差 {s}。偏差穩定時，該裝置的時間會依此偏差整體校正；否則按收到的時刻處理。",
+"issue.clock_skew": "設備時鐘偏差 {s}，該設備的記錄時間已依此偏差校正。建議為設備設定 NTP。",
 "ban.clock_fixed": "設備 {a} 的時鐘與本機相差 {s}，記錄時間已依此自動校正。建議為設備設定 NTP。",
 "ban.clock_pending": "設備 {a} 的時鐘與本機相差 {s}，正在測定偏差，測定前依收到的時刻記錄。建議為設備設定 NTP。",
 "ban.clock_more": "（另有 {n} 台設備）",
