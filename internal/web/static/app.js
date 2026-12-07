@@ -458,6 +458,11 @@ function markPaidNav() {
     const b = document.querySelector(`#nav [data-v="${v}"], nav [data-v="${v}"]`);
     if (b) b.classList.toggle('navlocked', !paid());
   }
+  // everything on Integrations needs a licence: syslog, embedded charts
+  // and read-only accounts
+  const syslog = !!(lic && lic.registered && (lic.features || []).includes('syslog'));
+  const ib = document.querySelector('#nav [data-v="integrations"], nav [data-v="integrations"]');
+  if (ib) ib.classList.toggle('navlocked', !paid() && !syslog);
 }
 // paidPage is what a registered page shows while it is closed: what the
 // page does, and the way to registration
