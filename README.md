@@ -41,6 +41,8 @@ Devices: send sFlow to UDP 6343, NetFlow v5/v9 to UDP 2055, IPFIX to UDP 4739 on
 
 Needs: a ~73 MB program, nothing to install; about 0.1 GB of memory idle and 0.6–0.8 GB at 5,000 flows/s, so give it 1 GB or more. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet.
 
+Measured accuracy, intake rates, query times and disk sizing, with the commands to repeat them: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 ## Screenshots
 
 <img src="docs/images/topn.png" alt="TOP" width="49%">
