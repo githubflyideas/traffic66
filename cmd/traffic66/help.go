@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sort"
+	"strings"
 )
 
 // Every command's help has the same parts, in the same order: how to call
@@ -78,12 +79,40 @@ type flagGroup struct {
 	names []string
 }
 
-// serveFlagGroups is the flag layout of serve and the demo. Parts
-// compiled in separately bring their own groups (extFlags).
+// serveFlagGroups is the flag layout of serve and the demo. Flags from
+// parts compiled in separately follow, grouped by extFlagGroups.
 var serveFlagGroups = []flagGroup{
 	{"Common options", []string{"addr", "data", "listen", "tls", "user", "password", "retention-days", "min-free"}},
 	{"Collection and data", []string{"capture", "archive-dir", "memory", "no-dns", "dns-upstream"}},
 	{"Reverse proxy", []string{"public-url", "trusted-proxies", "tls-cert", "tls-key"}},
+}
+
+// extFlagGroups groups the flags a separately compiled part added (the
+// ones in fs that before does not name) by their prefix, so the
+// Enterprise options read as their own sections. The registration
+// interface stays a plain func, which the parts already use.
+func extFlagGroups(fs *flag.FlagSet, before map[string]bool) []flagGroup {
+	buckets := map[string][]string{}
+	fs.VisitAll(func(f *flag.Flag) {
+		if before[f.Name] {
+			return
+		}
+		title := "Enterprise"
+		switch {
+		case f.Name == "ldap" || strings.HasPrefix(f.Name, "ldap-"):
+			title = "Enterprise · LDAP"
+		case f.Name == "syslog" || strings.HasPrefix(f.Name, "syslog-"):
+			title = "Enterprise · syslog"
+		}
+		buckets[title] = append(buckets[title], f.Name)
+	})
+	var out []flagGroup
+	for _, title := range []string{"Enterprise · LDAP", "Enterprise · syslog", "Enterprise"} {
+		if names := buckets[title]; len(names) > 0 {
+			out = append(out, flagGroup{title, names})
+		}
+	}
+	return out
 }
 
 // hiddenFlags work as before but are not shown in help: tuning and file

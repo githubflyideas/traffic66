@@ -294,15 +294,11 @@ type serveFlags struct {
 }
 
 // Parts compiled in separately add their flags and start with the
-// collector, once the licence and the detector exist. Each part names
-// the help group its flags belong to, such as "Enterprise · LDAP".
-type extFlagGroup struct {
-	Group string
-	Add   func(fs *flag.FlagSet)
-}
-
+// collector, once the licence and the detector exist. Their flags show
+// in help under an Enterprise group named by their prefix (ldap-*,
+// syslog-*); see extFlagGroups.
 var (
-	extFlags []extFlagGroup
+	extFlags []func(fs *flag.FlagSet)
 	extServe []func(x serveExt) (stop func())
 )
 
@@ -331,23 +327,13 @@ func serve(args []string, demo bool) {
 	fs.StringVar(&f.tlsKey, "tls-key", "", "the private key for -tls-cert")
 	fs.StringVar(&f.publicURL, "public-url", "", "the address browsers use behind a reverse proxy, e.g. https://traffic66.example.org (see the manual)")
 	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For names the client, IP addresses or CIDR ranges, comma separated (see the manual)")
-	groups := append([]flagGroup{}, serveFlagGroups...)
+	before := map[string]bool{}
+	fs.VisitAll(func(fl *flag.Flag) { before[fl.Name] = true })
 	for _, x := range extFlags {
-		before := map[string]bool{}
-		fs.VisitAll(func(fl *flag.Flag) { before[fl.Name] = true })
-		x.Add(fs)
-		title := x.Group
-		if title == "" {
-			title = "Enterprise"
-		}
-		g := flagGroup{title: title}
-		fs.VisitAll(func(fl *flag.Flag) {
-			if !before[fl.Name] {
-				g.names = append(g.names, fl.Name)
-			}
-		})
-		groups = append(groups, g)
+		x(fs)
 	}
+	groups := append([]flagGroup{}, serveFlagGroups...)
+	groups = append(groups, extFlagGroups(fs, before)...)
 	fs.StringVar(&f.listen, "listen", defaultListen, "UDP collectors as name=addr, comma separated; empty disables collecting")
 	fs.StringVar(&f.user, "user", "admin", "login user")
 	fs.StringVar(&f.password, "password", "", "login password for this run (deprecated: visible in the process list; use TRAFFIC66_PASSWORD or the password file)")
