@@ -3,8 +3,9 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
-## Unreleased
+## 2.23.0
 
+- **Billing page.** Traffic statistics is now a Billing page: the same figures by product line, billing pool, IP group, single IP or subnet, with a look-up box for one address or a CIDR, drill-down from a product line to its addresses, and export to CSV or JSON — one file, or one file per group in a zip, with the file name yours to set. Read-only accounts see only the objects they are bound to, in the page, the look-up and the exports alike.
 - **Billing amounts.** A product line can carry its price on its inventory line: `billing=95 commit=300Mbps price=3000/Mbps` bills the 95th percentile of 5-minute samples (the highest 5% of the month set aside, each sample the higher of inbound and outbound unless `dir=` says otherwise), `billing=volume included=1TB price=10/GB` bills total volume, and `tiers=` prices the overage in bands. `pool` lines bill several product lines and single addresses as one, sharing the commit or allowance, and `currency` says how amounts are written (yen by default). The Billing page shows the accrued amount, a forecast to the period's end and the previous period's bill beside the volumes; exports and monthly statements carry the amounts too. Five-minute samples are kept only for priced objects, for 13 months. A line with no billing fields shows volumes only.
 
 ## 2.22.1
