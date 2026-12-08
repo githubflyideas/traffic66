@@ -1154,6 +1154,7 @@
 "bill.commit": "Engagement / inclus",
 "bill.overage": "Dépassement",
 "bill.price": "Prix",
+"bill.tiered": "Par tranches",
 "bill.pool_of": "dans le pool {n}",
 "bill.pool_members": "Membres : {n}",
 "bill.s_amount": "Montant",

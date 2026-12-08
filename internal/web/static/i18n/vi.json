@@ -1154,6 +1154,7 @@
 "bill.commit": "Cam kết / bao gồm",
 "bill.overage": "Vượt mức",
 "bill.price": "Đơn giá",
+"bill.tiered": "Theo bậc",
 "bill.pool_of": "trong nhóm {n}",
 "bill.pool_members": "Thành viên: {n}",
 "bill.s_amount": "Số tiền",

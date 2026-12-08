@@ -644,6 +644,12 @@ table.wl{width:100%;border-collapse:collapse}table.wl td,table.wl th{padding:6px
 /* billing page controls and grouped table */
 .blctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 10px}
 .bllab{display:inline-flex;gap:6px;align-items:center;font-size:var(--fs-4);color:var(--ink-2)}
+.blwrap{overflow-x:auto}
+/* fourteen columns must fit a 1280 window with the amount visible:
+   headers wrap, cells sit closer, the share bar stays short */
+.bltab th{white-space:normal}
+.bltab td,.bltab th{padding:6px 5px}
+.bltab .sb{min-width:44px}
 .bltab td{vertical-align:top}
 .bltab tr[data-blrow]:hover{background:var(--accent-soft)}
 .bltab .sb{margin-bottom:2px}

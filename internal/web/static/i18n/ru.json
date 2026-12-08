@@ -1154,6 +1154,7 @@
 "bill.commit": "Обязательство / включено",
 "bill.overage": "Превышение",
 "bill.price": "Цена",
+"bill.tiered": "Ступенчатая",
 "bill.pool_of": "в пуле {n}",
 "bill.pool_members": "Участники: {n}",
 "bill.s_amount": "Сумма",

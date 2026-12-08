@@ -1154,6 +1154,7 @@
 "bill.commit": "Komitmen / termasuk",
 "bill.overage": "Kelebihan",
 "bill.price": "Harga",
+"bill.tiered": "Bertingkat",
 "bill.pool_of": "di pool {n}",
 "bill.pool_members": "Anggota: {n}",
 "bill.s_amount": "Jumlah",

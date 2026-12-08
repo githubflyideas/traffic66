@@ -2108,6 +2108,10 @@ const fmtStep = sec => !sec ? '' : sec < 3600 ? t('bill.min', {n: sec / 60}) : s
 const fmtDelta = d => d == null ? '—' : (d > 0 ? '+' : '') + nf(d, 1) + '%';
 const fmtMoney = (v, cur, dec) => v == null ? '—' : (cur || '¥') + nf(v, dec || 0);
 const methodLabel = (m, dir) => !m ? '—' : t(m === '95' ? 'bill.m_95' : 'bill.m_volume') + (dir ? ' · ' + t('bill.dir_' + dir) : '');
+// A tier list is long enough to push the amount off the table; the cell
+// says "tiered" and carries the whole list as its title (the detail
+// page spells it out).
+const priceCell = p => p.includes('tiers=') ? `<span title="${esc(p)}">${esc(t('bill.tiered'))}</span>` : esc(p);
 views.billing = async (el) => {
   if (!paid() && !(me && me.readonly)) return paidPage(el, 'billing');
   const ro = !!(me && me.readonly);
@@ -2293,7 +2297,7 @@ views.billing = async (el) => {
       ${(j.trend || []).length >= 2 && sm.bytes > 0 ? `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.trend'))}</h3>
       <div class="chart" id="blTrend" style="height:180px" aria-label="${esc(t('bill.trend'))}"></div>` : ''}
       <p class="muted" style="font-size:var(--fs-5);margin:10px 0 4px">${esc(t('bill.drill_hint'))}</p>
-      ${rows.length ? `<table class="bltab"><tr>
+      ${rows.length ? `<div class="blwrap"><table class="bltab"><tr>
         <th>${esc(t('bill.s_name'))}</th><th>${esc(t('bill.share'))}</th>
         <th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th>
         <th class="num">${esc(t('bill.inside'))}</th><th class="num">${esc(t('bill.total'))}</th>
@@ -2304,7 +2308,7 @@ views.billing = async (el) => {
         ${rows.map((r, i) => `<tr data-blrow="${i}" tabindex="0" style="cursor:pointer">
           <td><b>${esc(r.name)}</b>${r.label ? ` <span class="muted">${esc(r.label)}</span>` : ''}<br>
             <span class="muted" style="font-size:var(--fs-5)">${esc(kindLabel(r.kind, r.name))}${r.members > 1 ? ' · ' + esc(t('bill.members_n', {n: nf(r.members)})) : ''}${r.pool ? ' · ' + esc(t('bill.pool_of', {n: r.pool})) : ''}${r.belongs && r.kind === 'vip' ? ' · ' + esc(r.belongs) : ''}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
-          <td style="min-width:9em">${bar(r.share || 0, maxShare)}<span class="muted">${nf((r.share || 0) * 100, 1)}%</span></td>
+          <td style="min-width:4.5em">${bar(r.share || 0, maxShare)}<span class="muted">${nf((r.share || 0) * 100, 1)}%</span></td>
           <td class="num">${fmtBytes(r.in_bytes)}</td><td class="num">${fmtBytes(r.out_bytes)}</td>
           <td class="num">${fmtBytes(r.inside_bytes)}</td><td class="num"><b>${fmtBytes(r.bytes)}</b></td>
           <td class="num">${fmtBytes(r.prev_bytes)}</td>
@@ -2313,14 +2317,14 @@ views.billing = async (el) => {
           <td>${esc(methodLabel(r.method, r.dir))}</td>
           <td class="num">${r.charge && r.charge.method === '95' ? fmtBps(r.charge.commit_bps) : r.charge ? fmtBytes(r.charge.included_bytes || 0) : '—'}</td>
           <td class="num">${r.charge ? (r.charge.method === '95' ? nf(r.charge.overage, 1) + ' Mbps' : fmtBytes(r.charge.overage * 1e9)) : '—'}</td>
-          <td class="num">${r.charge ? esc(r.charge.price_text || '') : '—'}</td>
+          <td class="num">${r.charge ? priceCell(r.charge.price_text || '') : '—'}</td>
           <td class="num"><b>${r.charge ? money(r.charge.amount) : '—'}</b></td></tr>`).join('')}
         <tr><td><b>${esc(t('bill.total'))}</b></td><td></td>
           <td class="num"><b>${fmtBytes(sm.in_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.out_bytes)}</b></td>
           <td class="num"><b>${fmtBytes(sm.inside_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.bytes)}</b></td>
           <td class="num"><b>${fmtBytes(sm.prev_bytes)}</b></td><td class="num"><b>${fmtDelta(sm.delta_pct)}</b></td><td></td><td></td><td></td><td></td><td></td>
           <td class="num"><b>${sm.amount != null ? money(sm.amount) : '—'}</b></td></tr>
-      </table>` : `<div class="empty">${esc(t('bill.no_objects'))}</div>`}
+      </table></div>` : `<div class="empty">${esc(t('bill.no_objects'))}</div>`}
       ${(j.total_rows || 0) > 50 ? `<div class="blctl" style="margin-top:8px">
         <button class="btn sm" id="blPrevPage" ${billOffset ? '' : 'disabled'}>${esc(t('bill.prev_page'))}</button>
         <span class="muted">${esc(t('bill.page_info', {a: nf(billOffset + 1), b: nf(billOffset + rows.length), n: nf(j.total_rows)}))}</span>
@@ -2486,7 +2490,7 @@ async function stmtPanel(box) {
       <span style="margin-inline-start:auto;display:flex;gap:6px">${adm() ? `<button class="btn sm" id="stFreeze">${esc(t('st.freeze'))}</button>` : ''}${me && me.readonly ? '' : `<button class="btn sm" id="stVerify">${esc(t('st.verify'))}</button>`}</span></div>
       <div id="stMsg" style="font-size:var(--fs-5);min-height:1.2em;margin:4px 0"></div>
       ${rows.length ? `<table><tr><th>${esc(t('st.col_month'))}</th><th>${esc(t('bill.product'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th class="num">${esc(t('bill.amount'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
-      ${rows.map((x, i) => `<tr><td>${esc(x.month)}</td><td>${esc(x.group || x.file)} ${x.ok === false ? `<b style="color:var(--crit)">${esc(t('st.bad_one'))}</b>` : x.ok ? '✓' : ''}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td><td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
+      ${rows.map((x, i) => `<tr><td>${esc(x.month)}</td><td>${esc(x.group || x.file)} ${x.ok === false ? `<b style="color:var(--crit)">${esc(t('st.bad_one'))}</b>` : x.ok ? '✓' : ''}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td><td class="num">${x.amount != null ? '<b>' + esc(fmtMoney(x.amount, x.currency, x.currency_decimals)) + '</b>' : x.pool ? esc(t('bill.pool_of', {n: x.pool})) : '—'}</td><td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
         <td class="nw" style="text-align:end"><button class="btn sm" data-stp="${i}">${esc(t('st.print'))}</button> <button class="btn sm" data-sth="${i}">HTML</button> <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}&format=csv">CSV</a> <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}">JSON</a></td></tr>`).join('')}</table>`
       : `<div class="empty">${esc(t('st.none'))}</div>`}
       <p class="muted" style="font-size:var(--fs-5)">${esc(t('st.note'))}</p>`;

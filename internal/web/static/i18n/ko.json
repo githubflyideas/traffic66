@@ -1154,6 +1154,7 @@
 "bill.commit": "커밋 / 포함량",
 "bill.overage": "초과량",
 "bill.price": "단가",
+"bill.tiered": "구간 요금",
 "bill.pool_of": "풀 {n} 소속",
 "bill.pool_members": "구성원: {n}",
 "bill.s_amount": "금액",

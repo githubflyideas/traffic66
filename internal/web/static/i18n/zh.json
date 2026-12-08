@@ -1154,6 +1154,7 @@
 "bill.commit": "保底 / 含包量",
 "bill.overage": "超量",
 "bill.price": "单价",
+"bill.tiered": "阶梯价",
 "bill.pool_of": "属计费池 {n}",
 "bill.pool_members": "成员：{n}",
 "bill.s_amount": "金额",

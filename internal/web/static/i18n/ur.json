@@ -1154,6 +1154,7 @@
 "bill.commit": "عہد / شامل",
 "bill.overage": "اضافی",
 "bill.price": "قیمت",
+"bill.tiered": "درجہ بند",
 "bill.pool_of": "پول {n} میں",
 "bill.pool_members": "ارکان: {n}",
 "bill.s_amount": "رقم",

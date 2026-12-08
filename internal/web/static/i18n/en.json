@@ -1154,6 +1154,7 @@
 "bill.commit": "Commit / included",
 "bill.overage": "Overage",
 "bill.price": "Price",
+"bill.tiered": "Tiered",
 "bill.pool_of": "in pool {n}",
 "bill.pool_members": "Members: {n}",
 "bill.s_amount": "Amount",

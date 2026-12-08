@@ -1154,6 +1154,7 @@
 "bill.commit": "प्रतिबद्धता / शामिल",
 "bill.overage": "अधिकता",
 "bill.price": "मूल्य",
+"bill.tiered": "स्लैब दर",
 "bill.pool_of": "पूल {n} में",
 "bill.pool_members": "सदस्य: {n}",
 "bill.s_amount": "राशि",

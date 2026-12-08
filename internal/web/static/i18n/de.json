@@ -1154,6 +1154,7 @@
 "bill.commit": "Commit / inklusive",
 "bill.overage": "Mehrverbrauch",
 "bill.price": "Preis",
+"bill.tiered": "Staffelpreis",
 "bill.pool_of": "im Pool {n}",
 "bill.pool_members": "Mitglieder: {n}",
 "bill.s_amount": "Betrag",

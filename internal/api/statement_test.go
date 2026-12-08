@@ -95,6 +95,38 @@ func TestMonthlyStatementFreezeAndVerify(t *testing.T) {
 	}
 }
 
+// A priced line's frozen statement carries its amount, and the list
+// reads it back; a statement frozen before pricing existed lists no
+// amount rather than an invented one.
+func TestStatementListCarriesAmount(t *testing.T) {
+	s, month := statementServer(t)
+	if err := s.Inv.Parse("currency ¥\nproduct Shop vip=203.0.113.10,203.0.113.11 billing=volume included=0GB price=1000000/GB\n"); err != nil {
+		t.Fatal(err)
+	}
+	s.Store.SetBillingObjects(s.Inv.BillingObjects())
+	w := httptest.NewRecorder()
+	s.postStatement(w, httptest.NewRequest("POST", "/api/statements?month="+month+"&tz=0", nil))
+	if w.Code != 200 {
+		t.Fatalf("freeze: %d %s", w.Code, w.Body)
+	}
+	rows := s.listStatements(false)
+	// Shop carried 12000 bytes = 0.000012 GB at 1,000,000 per GB = 12
+	if len(rows) != 1 || rows[0].Amount == nil || *rows[0].Amount != 12 || rows[0].Currency != "¥" {
+		t.Fatalf("listed: %+v", rows)
+	}
+	// an old frozen file without a charge lists no amount
+	dir := filepath.Join(s.DataDir, "statements", month)
+	old := []byte(`{"format":1,"month":"` + month + `","group":"Old","frozen_at":1,"bytes":5,"p95_bps":7}`)
+	if err := os.WriteFile(filepath.Join(dir, "Old-000000.json"), old, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range s.listStatements(false) {
+		if r.Group == "Old" && r.Amount != nil {
+			t.Errorf("old statement invented an amount: %+v", r)
+		}
+	}
+}
+
 func TestStatementOfOpenMonthIsRefused(t *testing.T) {
 	s, _ := statementServer(t)
 	w := httptest.NewRecorder()

@@ -1154,6 +1154,7 @@
 "bill.commit": "コミット / 含まれる量",
 "bill.overage": "超過分",
 "bill.price": "単価",
+"bill.tiered": "段階価格",
 "bill.pool_of": "プール {n} に所属",
 "bill.pool_members": "メンバー: {n}",
 "bill.s_amount": "金額",

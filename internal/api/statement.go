@@ -258,13 +258,23 @@ func (s *Server) listStatements(check bool) []statementRow {
 			sum := sha256.Sum256(body)
 			row.SHA256 = hex.EncodeToString(sum[:])
 			var st struct {
-				Group  string  `json:"group"`
-				Frozen int64   `json:"frozen_at"`
-				Bytes  uint64  `json:"bytes"`
-				P95    float64 `json:"p95_bps"`
+				Group    string  `json:"group"`
+				Frozen   int64   `json:"frozen_at"`
+				Bytes    uint64  `json:"bytes"`
+				P95      float64 `json:"p95_bps"`
+				Pool     string  `json:"pool"`
+				Currency string  `json:"currency"`
+				Decimals int     `json:"currency_decimals"`
+				Charge   *struct {
+					Amount float64 `json:"amount"`
+				} `json:"charge"`
 			}
 			json.Unmarshal(body, &st)
 			row.Group, row.Frozen, row.Bytes, row.P95Bps = st.Group, st.Frozen, st.Bytes, st.P95
+			row.Pool, row.Currency, row.Decimals = st.Pool, st.Currency, st.Decimals
+			if st.Charge != nil {
+				row.Amount = &st.Charge.Amount
+			}
 			if check {
 				want, err := os.ReadFile(path + ".sha256")
 				ok := err == nil && strings.HasPrefix(strings.TrimSpace(string(want)), row.SHA256)

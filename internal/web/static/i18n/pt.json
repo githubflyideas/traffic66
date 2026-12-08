@@ -1154,6 +1154,7 @@
 "bill.commit": "Compromisso / incluído",
 "bill.overage": "Excedente",
 "bill.price": "Preço",
+"bill.tiered": "Por faixas",
 "bill.pool_of": "no pool {n}",
 "bill.pool_members": "Membros: {n}",
 "bill.s_amount": "Valor",

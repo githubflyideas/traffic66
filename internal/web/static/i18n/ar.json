@@ -1154,6 +1154,7 @@
 "bill.commit": "الالتزام / المشمول",
 "bill.overage": "التجاوز",
 "bill.price": "السعر",
+"bill.tiered": "متدرج",
 "bill.pool_of": "في تجميعة {n}",
 "bill.pool_members": "الأعضاء: {n}",
 "bill.s_amount": "المبلغ",

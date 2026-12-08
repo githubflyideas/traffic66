@@ -1154,6 +1154,7 @@
 "bill.commit": "কমিট / অন্তর্ভুক্ত",
 "bill.overage": "অতিরিক্ত",
 "bill.price": "দাম",
+"bill.tiered": "ধাপে ধাপে",
 "bill.pool_of": "পুল {n}-এ",
 "bill.pool_members": "সদস্য: {n}",
 "bill.s_amount": "পরিমাণ",

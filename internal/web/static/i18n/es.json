@@ -1154,6 +1154,7 @@
 "bill.commit": "Compromiso / incluido",
 "bill.overage": "Exceso",
 "bill.price": "Precio",
+"bill.tiered": "Por tramos",
 "bill.pool_of": "en el pool {n}",
 "bill.pool_members": "Miembros: {n}",
 "bill.s_amount": "Importe",
