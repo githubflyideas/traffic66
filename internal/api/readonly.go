@@ -120,7 +120,8 @@ func (s *Server) roAllowed(w http.ResponseWriter, r *http.Request, user string) 
 		return false
 	}
 	switch r.Method + " " + r.URL.Path {
-	case "GET /api/me", "GET /api/billing", "GET /api/billing/export":
+	case "GET /api/me", "GET /api/billing", "GET /api/billing/overview", "GET /api/billing/export",
+		"GET /api/statements", "GET /api/statements/file":
 		return true
 	}
 	writeErr(w, http.StatusForbidden, "readonly_scope", nil)

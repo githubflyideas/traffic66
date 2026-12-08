@@ -282,6 +282,7 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("DELETE /api/geo", setting(&s.geoMu, s.deleteGeo))
 	adminAPI("POST /api/geo/dbip", setting(&s.geoMu, s.updateDBIP))
 	api("GET /api/billing", s.billing)
+	api("GET /api/billing/overview", s.billingOverviewPage)
 	api("GET /api/billing/export", s.billingExport)
 	api("GET /api/statements", s.paidOnly("statements", s.getStatements))
 	api("GET /api/statements/file", s.paidOnly("statements", s.getStatementFile))
@@ -364,7 +365,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},
 	{"GET", "/api/geo"}, {"POST", "/api/geo"}, {"DELETE", "/api/geo"}, {"POST", "/api/geo/dbip"},
-	{"GET", "/api/billing"}, {"GET", "/api/billing/export"},
+	{"GET", "/api/billing"}, {"GET", "/api/billing/overview"}, {"GET", "/api/billing/export"},
 	{"GET", "/api/statements"}, {"GET", "/api/statements/file"}, {"GET", "/api/statements/verify"}, {"POST", "/api/statements"},
 	{"GET", "/api/readonly"}, {"POST", "/api/readonly"}, {"POST", "/api/readonly/update"},
 	{"POST", "/api/readonly/password"}, {"DELETE", "/api/readonly"},
@@ -782,6 +783,12 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 var errMessages = map[string]string{
 	"account_disabled":      "account disabled",
 	"bad_credentials":       "bad credentials",
+	"bad_filename":          "that file name cannot be used",
+	"bad_format":            "invalid export format",
+	"bad_granularity":       "invalid granularity",
+	"bad_group_by":          "invalid grouping",
+	"bad_sort":              "invalid sort",
+	"bad_split":             "invalid split",
 	"bad_exporter":          "invalid exporter",
 	"bad_kind":              "invalid kind",
 	"bad_name":              "invalid name",

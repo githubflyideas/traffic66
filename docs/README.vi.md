@@ -109,7 +109,7 @@ Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](
 | Tài khoản | 3 | 10 | không giới hạn | không giới hạn |
 | Báo cáo và trang | dấu "traffic66 CHƯA ĐĂNG KÝ" | không có dấu | không có dấu | không có dấu |
 | Tổ chức lớn dùng thực tế | 30 ngày | ✓ | ✓ | ✓ |
-| Phát hiện, Thống kê lưu lượng (tính cước), Đối chiếu giao diện, Danh mục tài sản | – | – | ✓ | ✓ |
+| Phát hiện, Hóa đơn (thống kê theo nhóm, xuất, báo cáo tháng), Đối chiếu giao diện, Danh mục tài sản | – | – | ✓ | ✓ |
 | Tài khoản chỉ đọc, biểu đồ nhúng, logo riêng | – | – | ✓ | ✓ |
 | Đăng nhập bằng LDAP / Active Directory, syslog gửi tới SIEM | – | – | ✓ | ✓ |
 | Nhãn trắng (tên sản phẩm của bạn) | – | – | – | ✓ |

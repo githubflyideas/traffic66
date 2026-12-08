@@ -2088,27 +2088,28 @@ function embedForm(x) {
 }
 
 
-// ------------------------------------------------------------ traffic statistics (billing)
-// One VIP, every VIP of a product line, or every address of a subnet,
-// with inbound and outbound added together: the figure a business is
-// billed from. The page is a first-level view of its own; the counting
-// is the server's, shared with the CSV and the read-only accounts, who
-// see this page and no other, opened on the one object their account
-// is bound to.
-let billObj = null; // {kind, name} as picked on the page
-// the window presets, matched to how the data is kept: the flow records
-// (seven days, by the minute) give the short ranges 5- and 15-minute
-// points; past them the hourly billing summaries (180 days) answer, by
-// the hour or coarser. A read-only account may ask for fourteen days.
+// ------------------------------------------------------------ billing
+// The bill run, grouped the way cost pages group: summary cards, a
+// trend, every billing object side by side (by product line, VIP,
+// subnet or all objects), a row's daily detail under it, and the same
+// figures as a file — grouped, split per group, under a name the
+// operator chooses. The counting is the server's, shared with the
+// export and the read-only accounts, who see this page and no other,
+// narrowed to the one object their account is bound to.
+let billObj = null; // {kind, name} drilled into, as picked on the page
+let billDrillPending = false; // openBilling asked for one object's detail
 let billRange = 'month';
-const billRanges = ro => ro ? ['today', '1d', '3d', '7d', '14d', 'custom'] : ['today', '1d', '3d', '7d', '30d', 'month', 'lastmonth', 'custom'];
+let billGroup = 'product';
+let billGran = 'day';
+const billRanges = ro => ro ? ['today', '7d', '14d', 'custom'] : ['today', '7d', '30d', 'month', 'lastmonth', 'custom'];
 const fmtStep = sec => !sec ? '' : sec < 3600 ? t('bill.min', {n: sec / 60}) : sec < 86400 ? t('bill.hour', {n: sec / 3600}) : t('bill.day', {n: sec / 86400});
+const fmtDelta = d => d == null ? '—' : (d > 0 ? '+' : '') + nf(d, 1) + '%';
 views.billing = async (el) => {
   if (!paid() && !(me && me.readonly)) return paidPage(el, 'billing');
   const ro = !!(me && me.readonly);
   const inv = ro ? {text: ''} : await fetch('/api/inventory').then(r => r.json()).catch(() => ({text: ''}));
   if (ro) billObj = {kind: me.kind, name: me.object};
-  if (!billRanges(ro).includes(billRange)) billRange = '7d';
+  if (!billRanges(ro).includes(billRange)) billRange = ro ? '7d' : 'month';
   const prods = [];
   for (const line of (inv.text || '').split('\n')) {
     const f = line.trim().split(/\s+/);
@@ -2116,56 +2117,47 @@ views.billing = async (el) => {
     const vi = f.findIndex(w => w.startsWith('vip='));
     if (vi > 0) prods.push({name: f.slice(1, vi).join(' '), vips: f[vi].slice(4).split(',').filter(Boolean)});
   }
-  // every address the inventory names, to pick one without typing it:
-  // the product lines' VIPs, then the named hosts
   const invAddrs = [], seenAddr = new Set();
   for (const p of prods) for (const a of p.vips) if (!seenAddr.has(a)) { seenAddr.add(a); invAddrs.push({addr: a, label: p.name}); }
   for (const line of (inv.text || '').split('\n')) {
     const f = line.trim().split(/\s+/);
     if ((f[0] || '').toLowerCase() === 'host' && f[1] && !seenAddr.has(f[1])) { seenAddr.add(f[1]); invAddrs.push({addr: f[1], label: f.slice(2).join(' ')}); }
   }
-  if (!billObj && prods.length) billObj = {kind: 'product', name: prods[0].name};
-  const now = new Date();
-  const monthVal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const seg = (id, items, cur, lab) => `<div class="seg" role="group" id="${id}" aria-label="${esc(lab)}">${items.map(([k, text]) => `<button data-k="${k}" aria-pressed="${cur === k}">${esc(text)}</button>`).join('')}</div>`;
   el.innerHTML = `<div class="grid">
-    <div class="panel c12"><div class="ph"><h2>${esc(t('nav.billing'))}</h2><span class="sub">${esc(t('bill.sub'))}</span></div>
-      <div class="seg" role="group" id="blRanges" style="margin:4px 0 10px;flex-wrap:wrap" aria-label="${esc(t('bill.window'))}">${billRanges(ro).map(k => `<button data-blr="${k}" aria-pressed="${billRange === k}">${esc(t('bill.r_' + k))}</button>`).join('')}</div>
-      <div class="nmform" style="flex-wrap:wrap">
-        <select id="blObj" style="min-width:16em" aria-label="${esc(t('bill.object'))}">
-          ${prods.map(x => `<option value="p:${esc(x.name)}" ${billObj && billObj.kind === 'product' && billObj.name === x.name ? 'selected' : ''}>${esc(t('bill.product'))}: ${esc(x.name)}</option>`).join('')}
-          ${invAddrs.length ? `<optgroup label="${esc(t('bill.inv_addrs'))}">${invAddrs.map(x => `<option value="v:${esc(x.addr)}" ${billObj && billObj.kind === 'vip' && billObj.name === x.addr ? 'selected' : ''}>${esc(x.addr)}${x.label ? ' · ' + esc(x.label) : ''}</option>`).join('')}</optgroup>` : ''}
-          <option value="vip" ${billObj && billObj.kind === 'vip' && !invAddrs.some(x => x.addr === billObj.name) ? 'selected' : ''}>${esc(t('bill.vip_list'))}</option>
-          <option value="subnet" ${billObj && billObj.kind === 'subnet' ? 'selected' : ''}>${esc(t('bill.subnet'))}</option>
-        </select>
-        <input id="blVip" aria-label="${esc(t('bill.vip_list'))}" title="${esc(t('bill.vip_hint'))}" placeholder="203.0.113.10, 203.0.113.11" style="min-width:18em" value="${billObj && billObj.kind === 'vip' && !invAddrs.some(x => x.addr === billObj.name) ? esc(billObj.name) : ''}" ${billObj && billObj.kind === 'vip' && !invAddrs.some(x => x.addr === billObj.name) ? '' : 'hidden'}>
-        <input id="blSubnet" aria-label="${esc(t('bill.subnet'))}" placeholder="203.0.113.0/24" value="${billObj && billObj.kind === 'subnet' ? esc(billObj.name) : ''}" ${billObj && billObj.kind === 'subnet' ? '' : 'hidden'}>
+    <div class="panel c12"><div class="ph"><h2>${esc(t('bill.title'))}</h2><span class="sub">${esc(t('bill.overview_sub'))}</span></div>
+      <div class="blctl">
+        ${seg('blRanges', billRanges(ro).map(k => [k, t('bill.r_' + k)]), billRange, t('bill.window'))}
         <input type="datetime-local" id="blFrom" aria-label="${esc(t('sh.from'))}" ${billRange === 'custom' ? '' : 'hidden'}>
         <input type="datetime-local" id="blTo" aria-label="${esc(t('sh.to'))}" ${billRange === 'custom' ? '' : 'hidden'}>
+        ${ro ? '' : `<label class="bllab">${esc(t('bill.group_by'))} ${seg('blGroup', ['product', 'vip', 'subnet', 'object'].map(k => [k, t('bill.g_' + k)]), billGroup, t('bill.group_by'))}</label>`}
+        <label class="bllab">${esc(t('bill.granularity'))} ${seg('blGran', [['day', t('bill.gran_day')], ['month', t('bill.gran_month')]], billGran, t('bill.granularity'))}</label>
+        <input id="blSearch" type="search" placeholder="${esc(t('bill.search'))}" aria-label="${esc(t('bill.search'))}">
+        <label class="bllab">${esc(t('bill.sort'))} <select id="blSort">
+          ${['bytes', 'in_bytes', 'out_bytes', 'share', 'delta_pct', 'name'].map(k => `<option value="${k}">${esc(k === 'in_bytes' ? t('if.in') : k === 'out_bytes' ? t('if.out') : t('bill.s_' + (k === 'delta_pct' ? 'delta' : k)))}</option>`).join('')}
+        </select></label>
         <button class="primary" id="blGo">${esc(t('sh.apply'))}</button>
       </div>
       <div id="blMsg" style="font-size:var(--fs-5);min-height:1.2em;margin:4px 0 6px"></div>
       <div id="blBody"></div>
-    </div></div>`;
-  if (ro) {
-    // a read-only account picks a window, never an object: the object
-    // controls go away, the window starts at the last seven days (the
-    // widest it may ask for is fourteen)
-    for (const id of ['#blObj', '#blVip', '#blSubnet']) { const n = $(id); if (n) n.hidden = true; }
-    $('#blMsg').textContent = `${t('bill.object')}: ${me.object}`;
-  }
-  const params = () => {
-    const p = new URLSearchParams({tz: String(-new Date().getTimezoneOffset())});
-    if (ro) { p.set(me.kind === 'product' ? 'product' : 'vip', me.object); return finishParams(p); }
-    const o = $('#blObj').value;
-    if (o.startsWith('v:')) { p.set('vip', o.slice(2)); billObj = {kind: 'vip', name: o.slice(2)}; }
-    else if (o === 'vip') { p.set('vip', $('#blVip').value.trim()); billObj = {kind: 'vip', name: $('#blVip').value.trim()}; }
-    else if (o === 'subnet') { p.set('subnet', $('#blSubnet').value.trim()); billObj = {kind: 'subnet', name: $('#blSubnet').value.trim()}; }
-    else { p.set('product', o.slice(2)); billObj = {kind: 'product', name: o.slice(2)}; }
-    return finishParams(p);
-  };
-  const finishParams = p => {
+    </div>
+    <div class="panel c12" id="blExportPanel"><div class="ph"><h2>${esc(t('bill.export'))}</h2></div>
+      <div class="blctl">
+        <label class="bllab">${esc(t('bill.format'))} ${seg('blFmt', [['csv', 'CSV'], ['json', 'JSON']], 'csv', t('bill.format'))}</label>
+        <label class="bllab"><input type="checkbox" id="blSplit"> ${esc(t('bill.split_group'))}</label>
+        <label class="bllab">${esc(t('bill.filename'))} <input id="blFile" style="min-width:20em" placeholder="{object}-{month}" aria-label="${esc(t('bill.filename'))}"></label>
+        <button class="primary" id="blDownload">${esc(t('bill.download'))}</button>
+      </div>
+      <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.filename_hint'))}</p>
+      <div id="blExpMsg" style="font-size:var(--fs-5);min-height:1.2em"></div>
+    </div>
+    <div class="panel c12" id="blDetail" hidden></div>
+  </div>`;
+  if (ro) $('#blMsg').textContent = `${t('bill.object')}: ${me.object}`;
+  let billFmt = 'csv';
+  const rangeParams = p => {
     const now = new Date(), ym = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const span = {'1d': 1, '3d': 3, '7d': 7, '14d': 14, '30d': 30}[billRange];
+    const span = {'7d': 7, '14d': 14, '30d': 30}[billRange];
     if (billRange === 'month') p.set('month', ym(now));
     else if (billRange === 'lastmonth') p.set('month', ym(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
     else if (billRange === 'today') { const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()); p.set('from', String(d0.getTime())); p.set('to', String(now.getTime())); }
@@ -2177,74 +2169,206 @@ views.billing = async (el) => {
     }
     return p;
   };
-  // this month's usage of the same object: inbound plus outbound, in GB,
-  // one figure whatever window the page is showing
-  const monthUse = async p => {
-    const q = new URLSearchParams(p); q.delete('from'); q.delete('to'); q.set('month', monthVal);
-    const r = await fetch('/api/billing?' + q).catch(() => null);
-    const m = r && r.ok ? await r.json().catch(() => null) : null;
-    const n = $('#blMonthUse');
-    if (!m || !n) return;
-    const gb = b => nf(b / 1e9, 2) + ' GB';
-    n.innerHTML = `${esc(t('bill.month_used', {m: monthVal}))} <b style="font-size:var(--fs-1)">${gb(m.bytes)}</b> <span class="muted">${esc(t('bill.month_used_sub', {in: gb(m.in_bytes), out: gb(m.out_bytes)}))}</span>`;
+  const overviewParams = () => {
+    const p = rangeParams(new URLSearchParams({tz: String(-new Date().getTimezoneOffset())}));
+    p.set('group_by', ro ? me.kind : billGroup);
+    p.set('granularity', billGran);
+    const q = $('#blSearch').value.trim();
+    if (q) p.set('search', q);
+    p.set('sort', $('#blSort').value);
+    return p;
   };
-  const load = async () => {
-    const p = params(), body = $('#blBody'), msg = $('#blMsg');
-    msg.textContent = '';
+  const kpi = (lab, n, d) => `<div class="kpi"><div class="lab">${lab}</div><div class="n">${n}</div><div class="d muted">${d || '&nbsp;'}</div></div>`;
+  const loadDetail = async (kind, name) => {
+    billObj = {kind, name};
+    const box = $('#blDetail');
+    box.hidden = false;
+    const p = rangeParams(new URLSearchParams({tz: String(-new Date().getTimezoneOffset())}));
+    p.set(kind === 'product' ? 'product' : kind === 'subnet' ? 'subnet' : 'vip', name);
     const res = await fetch('/api/billing?' + p).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
-    if (!res || !res.ok) {
-      body.innerHTML = j.code === 'not_registered'
-        ? `<div class="verdict warn">${esc(t('bill.locked'))}</div>`
-          : j.code === 'bad_range'
-            ? `<div class="empty">${esc(t('bill.too_long'))}</div>`
-          : j.code === 'bad_subnet'
-            ? `<div class="empty">${esc(t('bill.bad_subnet'))}</div>`
-            : `<div class="empty">${esc(res ? failText(res, j) : t('err.network'))}</div>`;
-      return;
-    }
-    const kpi = (lab, n, d) => `<div class="kpi"><div class="lab">${lab}</div><div class="n">${n}</div><div class="d muted">${d || '&nbsp;'}</div></div>`;
-    body.innerHTML = `${ro ? '' : `<div id="blMonthUse" style="font-size:var(--fs-3);margin:0 0 10px"></div>`}<div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+    if (!res || !res.ok) { box.innerHTML = `<div class="empty">${esc(res ? failText(res, j) : t('err.network'))}</div>`; return; }
+    const inside = Math.max(0, j.in_bytes + j.out_bytes - j.bytes);
+    box.innerHTML = `<div class="ph"><h2>${esc(t('bill.detail'))}: ${esc(name)}</h2><span class="sub">${esc(t('bill.g_' + kind))}</span>
+        <span style="margin-inline-start:auto"><button class="btn sm" id="blDetailExport">CSV</button></span></div>
+      <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
         ${kpi(esc(t('bill.total')), fmtBytes(j.bytes), esc(t('bill.total_sub')))}
         ${kpi(esc(t('if.in')), fmtBytes(j.in_bytes), '')}
         ${kpi(esc(t('if.out')), fmtBytes(j.out_bytes), '')}
+        ${kpi(esc(t('bill.inside')), fmtBytes(inside), '')}
         ${kpi(esc(t('bill.p95')), fmtBps(j.p95_bps), esc(t('bill.p95_sub', {avg: fmtBps(j.avg_bps), peak: fmtBps(j.peak_bps), step: fmtStep(j.p95_step)})))}
       </div>
       <h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.rate_title'))} <span class="muted" style="font-weight:normal">${esc(t('bill.step', {s: fmtStep(j.step)}))}</span></h3>
-      <div class="chart" id="blChart" style="height:240px" aria-label="${esc(t('bill.rate_title'))}"></div>
+      <div class="chart" id="blChart" style="height:220px" aria-label="${esc(t('bill.rate_title'))}"></div>
       <div class="legend" id="blLegend"></div>
-      ${(j.days || []).length >= 2 && j.bytes > 0 ? `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.daily_title'))}</h3>
-      <div class="chart" id="blDays" style="height:180px" aria-label="${esc(t('bill.daily_title'))}"></div>` : ''}
-      ${(j.members || []).length > 1 ? `<table style="margin-top:12px"><tr><th>${esc(t('bill.vip'))}</th><th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th><th class="num">${esc(t('bill.total'))}</th></tr>
-        ${j.members.map(m => `<tr><td><code>${esc(m.addr)}</code></td><td class="num">${fmtBytes(m.in_bytes)}</td><td class="num">${fmtBytes(m.out_bytes)}</td><td class="num">${fmtBytes(m.bytes)}</td></tr>`).join('')}</table>
-        <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.member_note'))}</p>` : ''}
+      ${(j.days || []).length ? `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.daily_title'))}</h3>
+      <table><tr><th>${esc(t('st.day'))}</th><th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th><th class="num">${esc(t('bill.inside'))}</th><th class="num">${esc(t('bill.total'))}</th></tr>
+      ${j.days.map(d => `<tr><td>${esc(d.day)}</td><td class="num">${fmtBytes(d.in_bytes)}</td><td class="num">${fmtBytes(d.out_bytes)}</td><td class="num">${fmtBytes(Math.max(0, d.in_bytes + d.out_bytes - d.bytes))}</td><td class="num"><b>${fmtBytes(d.bytes)}</b></td></tr>`).join('')}</table>` : ''}
+      ${(j.members || []).length > 1 ? `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.vip'))}</h3>
+      <table><tr><th>${esc(t('bill.vip'))}</th><th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th><th class="num">${esc(t('bill.total'))}</th></tr>
+      ${j.members.map(m => `<tr><td><code>${esc(m.addr)}</code></td><td class="num">${fmtBytes(m.in_bytes)}</td><td class="num">${fmtBytes(m.out_bytes)}</td><td class="num">${fmtBytes(m.bytes)}</td></tr>`).join('')}</table>
+      <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.member_note'))}</p>` : ''}
+      <div id="blStmtOf"></div>
       <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.note'))}</p>`;
     tsChart($('#blChart'), {times: j.times, settledTo: j.settled_to, dataFrom: j.data_from, empty: esc(t('empty.nodata')),
       lines: [{name: t('bill.total'), color: 'var(--c5)', data: j.total, fill: true},
         {name: t('if.in'), color: IF_IN, data: j.in}, {name: t('if.out'), color: IF_OUT, data: j.out}]});
     $('#blLegend').innerHTML = [[t('bill.total'), 'var(--c5)'], [t('if.in'), IF_IN], [t('if.out'), IF_OUT]]
       .map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');
-    if ((j.days || []).length >= 2 && j.bytes > 0) {
-      const dayMs = j.days.map(d => { const [y, m, dd] = d.day.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); });
-      barChart($('#blDays'), dayMs, j.days.map(d => d.bytes), fmtBytes, fmtBytes);
-    }
-    if (!ro) monthUse(p);
+    $('#blDetailExport').onclick = () => downloadExport(p, true);
+    if (kind === 'product') stmtOf($('#blStmtOf'), name);
+    box.scrollIntoView({block: 'nearest'});
   };
-  el.querySelectorAll('[data-blr]').forEach(b => b.onclick = () => {
-    billRange = b.dataset.blr;
-    el.querySelectorAll('[data-blr]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  const stmtOf = async (box, name) => {
+    const r = await fetch('/api/statements').catch(() => null);
+    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    const rows = (j ? j.statements || [] : []).filter(x => x.group === name);
+    if (!rows.length) return;
+    box.innerHTML = `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.statements_of'))}</h3>
+      <table><tr><th>${esc(t('st.col_month'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
+      ${rows.map(x => `<tr><td>${esc(x.month)}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td>
+        <td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
+        <td class="nw" style="text-align:end"><a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}&format=csv">CSV</a>
+        <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}">JSON</a></td></tr>`).join('')}</table>`;
+  };
+  const load = async () => {
+    const body = $('#blBody'), msg = $('#blMsg');
+    if (!ro) msg.textContent = '';
+    const res = await fetch('/api/billing/overview?' + overviewParams()).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) {
+      body.innerHTML = j.code === 'not_registered'
+        ? `<div class="verdict warn">${esc(t('bill.locked'))}</div>`
+        : `<div class="empty">${esc(res ? failText(res, j) : t('err.network'))}</div>`;
+      return;
+    }
+    const sm = j.summary, rows = j.rows || [];
+    const maxShare = Math.max(0.0001, ...rows.map(r => r.share || 0));
+    body.innerHTML = `
+      <div class="kpis" style="grid-template-columns:repeat(6,1fr)">
+        ${kpi(esc(t('bill.total')), fmtBytes(sm.bytes), `${esc(t('bill.vs_prev'))} ${fmtDelta(sm.delta_pct)}`)}
+        ${kpi(esc(t('if.in')), fmtBytes(sm.in_bytes), '')}
+        ${kpi(esc(t('if.out')), fmtBytes(sm.out_bytes), '')}
+        ${kpi(esc(t('bill.inside')), fmtBytes(sm.inside_bytes), '')}
+        ${kpi(esc(t('bill.objects')), nf(sm.objects), sm.complete ? '' : esc(t('bill.incomplete')))}
+        ${kpi(esc(t('bill.prev')), fmtBytes(sm.prev_bytes), '')}
+      </div>
+      ${(j.trend || []).length >= 2 && sm.bytes > 0 ? `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.trend'))}</h3>
+      <div class="chart" id="blTrend" style="height:180px" aria-label="${esc(t('bill.trend'))}"></div>` : ''}
+      <p class="muted" style="font-size:var(--fs-5);margin:10px 0 4px">${esc(t('bill.drill_hint'))}</p>
+      ${rows.length ? `<table class="bltab"><tr>
+        <th>${esc(t('bill.s_name'))}</th><th>${esc(t('bill.share'))}</th>
+        <th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th>
+        <th class="num">${esc(t('bill.inside'))}</th><th class="num">${esc(t('bill.total'))}</th>
+        <th class="num">${esc(t('bill.prev'))}</th><th class="num">${esc(t('bill.s_delta'))}</th>
+        <th class="num">${esc(t('bill.p95'))}</th></tr>
+        ${rows.map((r, i) => `<tr data-blrow="${i}" tabindex="0" style="cursor:pointer">
+          <td><b>${esc(r.name)}</b>${r.label ? ` <span class="muted">${esc(r.label)}</span>` : ''}<br>
+            <span class="muted" style="font-size:var(--fs-5)">${esc(t('bill.g_' + r.kind))} · ${esc(t('bill.members_n', {n: nf(r.members)}))}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
+          <td style="min-width:9em">${bar(r.share || 0, maxShare)}<span class="muted">${nf((r.share || 0) * 100, 1)}%</span></td>
+          <td class="num">${fmtBytes(r.in_bytes)}</td><td class="num">${fmtBytes(r.out_bytes)}</td>
+          <td class="num">${fmtBytes(r.inside_bytes)}</td><td class="num"><b>${fmtBytes(r.bytes)}</b></td>
+          <td class="num">${fmtBytes(r.prev_bytes)}</td>
+          <td class="num" style="color:${r.delta_pct > 0 ? 'var(--crit)' : r.delta_pct < 0 ? 'var(--good)' : 'inherit'}">${fmtDelta(r.delta_pct)}</td>
+          <td class="num">${fmtBps(r.p95_bps)}</td></tr>`).join('')}
+        <tr><td><b>${esc(t('bill.total'))}</b></td><td></td>
+          <td class="num"><b>${fmtBytes(sm.in_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.out_bytes)}</b></td>
+          <td class="num"><b>${fmtBytes(sm.inside_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.bytes)}</b></td>
+          <td class="num"><b>${fmtBytes(sm.prev_bytes)}</b></td><td class="num"><b>${fmtDelta(sm.delta_pct)}</b></td><td></td></tr>
+      </table>` : `<div class="empty">${esc(t('bill.no_objects'))}</div>`}
+      ${ro || prods.length ? '' : `<div class="nmform" style="flex-wrap:wrap;margin-top:10px">
+        <select id="blObj" style="min-width:16em" aria-label="${esc(t('bill.object'))}">
+          ${invAddrs.map(x => `<option value="v:${esc(x.addr)}">${esc(x.addr)}${x.label ? ' · ' + esc(x.label) : ''}</option>`).join('')}
+          <option value="vip">${esc(t('bill.vip_list'))}</option>
+          <option value="subnet">${esc(t('bill.subnet'))}</option>
+        </select>
+        <input id="blVip" placeholder="203.0.113.10, 203.0.113.11" style="min-width:18em" hidden>
+        <input id="blSubnet" placeholder="203.0.113.0/24" hidden>
+        <button class="btn" id="blPick">${esc(t('bill.detail'))}</button>
+      </div>`}
+      <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.note'))}</p>`;
+    if ((j.trend || []).length >= 2 && sm.bytes > 0) {
+      const times = j.trend.map(p => {
+        const [y, m, d] = p.period.split('-').map(Number);
+        return new Date(y, m - 1, d || 1).getTime();
+      });
+      barChart($('#blTrend'), times, j.trend.map(p => p.bytes), fmtBytes, fmtBytes);
+    }
+    body.querySelectorAll('[data-blrow]').forEach(tr => {
+      const open = () => { const r = rows[+tr.dataset.blrow]; loadDetail(r.kind, r.name); };
+      tr.onclick = open;
+      tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+    });
+    const pick = $('#blPick');
+    if (pick) {
+      $('#blObj').onchange = () => { $('#blVip').hidden = $('#blObj').value !== 'vip'; $('#blSubnet').hidden = $('#blObj').value !== 'subnet'; };
+      pick.onclick = () => {
+        const o = $('#blObj').value;
+        if (o.startsWith('v:')) loadDetail('vip', o.slice(2));
+        else if (o === 'vip') loadDetail('vip', $('#blVip').value.trim());
+        else loadDetail('subnet', $('#blSubnet').value.trim());
+      };
+    }
+    if (ro && rows.length) loadDetail(rows[0].kind, rows[0].name);
+  };
+  const downloadExport = async (singleParams, single) => {
+    const msg = $('#blExpMsg');
+    msg.textContent = '';
+    const p = single ? new URLSearchParams(singleParams) : overviewParams();
+    p.set('format', billFmt);
+    if (!single && $('#blSplit').checked) p.set('split', 'group');
+    const fn = $('#blFile').value.trim();
+    if (fn) p.set('filename', fn);
+    const res = await fetch('/api/billing/export?' + p).catch(() => null);
+    if (!res) { msg.textContent = t('err.network'); return; }
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      if (j.code === 'bad_filename' && j.suggestion) {
+        msg.innerHTML = `${esc(t('bill.bad_filename', {s: j.suggestion}))} <button class="btn sm" id="blUseSug">${esc(t('bill.apply_suggestion'))}</button>`;
+        $('#blUseSug').onclick = () => { $('#blFile').value = j.suggestion.replace(/\.(csv|json|zip)$/, ''); msg.textContent = ''; };
+      } else {
+        msg.textContent = failText(res, j);
+      }
+      return;
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = cd.match(/filename\*=UTF-8''([^;]+)/) || cd.match(/filename="([^"]+)"/);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = m ? decodeURIComponent(m[1]) : 'billing.' + billFmt;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const wireSeg = (id, fn) => {
+    const box = $(id);
+    if (!box) return;
+    box.querySelectorAll('button').forEach(b => b.onclick = () => {
+      box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      fn(b.dataset.k);
+    });
+  };
+  wireSeg('#blRanges', k => {
+    billRange = k;
     $('#blFrom').hidden = $('#blTo').hidden = billRange !== 'custom';
     if (billRange !== 'custom') load();
   });
-  if (!ro) $('#blObj').onchange = () => { $('#blVip').hidden = $('#blObj').value !== 'vip'; $('#blSubnet').hidden = $('#blObj').value !== 'subnet'; };
+  wireSeg('#blGroup', k => { billGroup = k; load(); });
+  wireSeg('#blGran', k => { billGran = k; load(); });
+  wireSeg('#blFmt', k => { billFmt = k; });
   $('#blGo').onclick = load;
-  if (!ro && paid()) {
+  $('#blSort').onchange = load;
+  let searchTimer = 0;
+  $('#blSearch').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); };
+  $('#blDownload').onclick = () => downloadExport(null, false);
+  if (paid() || ro) {
     const box = document.createElement('div');
     box.className = 'panel c12'; box.id = 'stPanel';
     el.querySelector('.grid').appendChild(box);
     stmtPanel(box);
   }
   await load();
+  if (billDrillPending && billObj && !ro) { billDrillPending = false; loadDetail(billObj.kind, billObj.name); }
 };
 
 // ------------------------------------------------------------ monthly statements
@@ -2284,7 +2408,7 @@ async function stmtPanel(box) {
   const draw = async (verify) => {
     const rows = verify || await load();
     box.innerHTML = `<div class="ph"><h2>${esc(t('st.title'))}</h2><span class="sub">${esc(t('st.sub'))}</span>
-      <span style="margin-inline-start:auto;display:flex;gap:6px">${adm() ? `<button class="btn sm" id="stFreeze">${esc(t('st.freeze'))}</button>` : ''}<button class="btn sm" id="stVerify">${esc(t('st.verify'))}</button></span></div>
+      <span style="margin-inline-start:auto;display:flex;gap:6px">${adm() ? `<button class="btn sm" id="stFreeze">${esc(t('st.freeze'))}</button>` : ''}${me && me.readonly ? '' : `<button class="btn sm" id="stVerify">${esc(t('st.verify'))}</button>`}</span></div>
       <div id="stMsg" style="font-size:var(--fs-5);min-height:1.2em;margin:4px 0"></div>
       ${rows.length ? `<table><tr><th>${esc(t('st.col_month'))}</th><th>${esc(t('bill.product'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
       ${rows.map((x, i) => `<tr><td>${esc(x.month)}</td><td>${esc(x.group || x.file)} ${x.ok === false ? `<b style="color:var(--crit)">${esc(t('st.bad_one'))}</b>` : x.ok ? '✓' : ''}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td><td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
@@ -2317,7 +2441,8 @@ async function stmtPanel(box) {
       await draw();
       box.querySelector('#stMsg').textContent = (j.frozen || []).length ? t('st.frozen', {n: (j.frozen || []).length}) : t('st.nothing');
     };
-    box.querySelector('#stVerify').onclick = async () => {
+    const vfy = box.querySelector('#stVerify');
+    if (vfy) vfy.onclick = async () => {
       const r = await fetch('/api/statements/verify'); const j = await r.json().catch(() => null);
       if (!r.ok || !j) return;
       await draw(j.statements || []);
@@ -3705,5 +3830,5 @@ function focusableScroll(root) {
 
 init();
 // What limits.js (the traffic limits panel) uses of this file.
-window.T66 = {esc, t, nf, fmtBps, ipCell, adm, failText, get LANG() { return LANG; }, openBilling: (kind, name) => { billObj = {kind, name}; billRange = '1d'; go('billing'); }};
+window.T66 = {esc, t, nf, fmtBps, ipCell, adm, failText, get LANG() { return LANG; }, openBilling: (kind, name) => { billObj = {kind, name}; billRange = '7d'; billDrillPending = true; go('billing'); }};
 })();

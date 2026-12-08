@@ -109,7 +109,7 @@ Dans l'interface web : **Aide** dans le menu. Sur GitHub : [MANUAL.fr.md](MANUAL
 | Comptes | 3 | 10 | illimités | illimités |
 | Rapports et pages | mention « traffic66 NON ENREGISTRÉ » | sans mention | sans mention | sans mention |
 | Utilisation en production par les grandes organisations | 30 jours | ✓ | ✓ | ✓ |
-| Détections, Statistiques de trafic (facturation), Vérification des interfaces, Inventaire | – | – | ✓ | ✓ |
+| Détections, Facturation (statistiques groupées, export, relevés mensuels), Vérification des interfaces, Inventaire | – | – | ✓ | ✓ |
 | Comptes en lecture seule, graphiques intégrés, votre propre logo | – | – | ✓ | ✓ |
 | Connexion LDAP / Active Directory, syslog vers un SIEM | – | – | ✓ | ✓ |
 | Marque blanche (votre propre nom de produit) | – | – | – | ✓ |

@@ -640,3 +640,10 @@ body.white:not(.wadmin) #lic, body.white:not(.wadmin) #brandMeta{display:none}
 table.wl{width:100%;border-collapse:collapse}table.wl td,table.wl th{padding:6px 8px;text-align:start;vertical-align:top}table.wl td.num,table.wl th.num{text-align:end}
 .clockbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 14px}
 .clockbar-act{display:flex;gap:8px}
+
+/* billing page controls and grouped table */
+.blctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 10px}
+.bllab{display:inline-flex;gap:6px;align-items:center;font-size:var(--fs-4);color:var(--ink-2)}
+.bltab td{vertical-align:top}
+.bltab tr[data-blrow]:hover{background:var(--accent-soft)}
+.bltab .sb{margin-bottom:2px}

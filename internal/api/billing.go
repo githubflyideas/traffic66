@@ -2,8 +2,9 @@ package api
 
 import (
 	"encoding/csv"
+	"encoding/json"
 	"errors"
-	"github.com/githubflyideas/traffic66/internal/license"
+	"fmt"
 	"math"
 	"net/http"
 	"net/netip"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/githubflyideas/traffic66/internal/license"
 	"github.com/githubflyideas/traffic66/internal/store"
 )
 
@@ -360,13 +362,29 @@ func (s *Server) billing(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// billingExport answers GET /api/billing/export with the same selection
-// as the statistics page, as a spreadsheet file: one row per bucket with
-// the same field names the page shows, and a final "total" row carrying
-// the settled figures the page headlines.
+// billingExport answers GET /api/billing/export. With group_by it is
+// the grouped overview as a file (billing_overview.go); without, the
+// one object the statistics page shows: one row per bucket, a final
+// "total" row with the settled figures the page headlines, and the
+// counting basis at the top so the file still says what its numbers
+// mean. format=json carries the same figures with the basis as meta;
+// filename= is the caller's name template (exportName).
 func (s *Server) billingExport(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Get("group_by") != "" {
+		s.billingGroupedExport(w, r)
+		return
+	}
 	obj, q, ok := s.billingRequest(w, r)
 	if !ok {
+		return
+	}
+	v := r.URL.Query()
+	format := v.Get("format")
+	if format == "" {
+		format = "csv"
+	}
+	if format != "csv" && format != "json" {
+		writeErr(w, http.StatusBadRequest, "bad_format", map[string]any{"suggestion": "csv"})
 		return
 	}
 	out, err := s.billingFor(obj, q)
@@ -375,11 +393,38 @@ func (s *Server) billingExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	zone := time.FixedZone("", int(q.ZoneOffset.Seconds()))
-	name := s.fileStem() + "-billing-" + q.From.In(zone).Format("20060102") + "_" + q.To.In(zone).Format("20060102") + ".csv"
+	name, suggestion, ok := exportName(v.Get("filename"),
+		s.fileStem()+"-billing-"+fileNamePart(obj.Name), fileNamePart(obj.Name), obj.Kind, q.From, q.To, zone, "."+format)
+	if !ok {
+		writeErr(w, http.StatusBadRequest, "bad_filename", map[string]any{"suggestion": suggestion})
+		return
+	}
+	meta := map[string]any{
+		"basis":   "bytes = inbound + outbound, traffic inside the group counted once",
+		"units":   "bytes are decimal-counted wire bytes; GB = 1000000000 bytes",
+		"sampled": "figures come from sampled flow records and are estimates",
+		"object":  obj.Name, "kind": obj.Kind,
+		"from": out.From, "to": out.To,
+		"complete":          out.DataFrom == 0 || out.DataFrom <= q.From.UnixMilli()+int64(time.Hour/time.Millisecond),
+		"data_from":         out.DataFrom,
+		"settled_to":        out.SettledTo,
+		"tz_offset_seconds": int(q.ZoneOffset.Seconds()),
+		"generated_at":      time.Now().UnixMilli(),
+	}
+	setDownload(w, name)
+	if format == "json" {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		body, _ := json.MarshalIndent(map[string]any{"meta": meta, "billing": out}, "", " ")
+		w.Write(body)
+		return
+	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Write([]byte{0xEF, 0xBB, 0xBF})
 	cw := csv.NewWriter(w)
+	for _, k := range []string{"basis", "units", "sampled", "object", "kind", "from", "to",
+		"complete", "data_from", "settled_to", "tz_offset_seconds", "generated_at"} {
+		cw.Write([]string{"# " + k + ": " + fmt.Sprint(meta[k])})
+	}
 	cw.Write([]string{"bucket_start", "bucket_end", "in_bytes", "out_bytes", "bytes",
 		"in_bps", "out_bps", "total_bps"})
 	step := time.Duration(out.Step) * time.Second

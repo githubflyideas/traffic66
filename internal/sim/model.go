@@ -116,6 +116,8 @@ host 10.20.0.8 Backup server
 host 10.20.0.15 File server
 host 10.20.0.53 DNS server
 host 203.0.113.5 Public website
+product Public web vip=203.0.113.5
+product Server zone vip=10.20.0.8,10.20.0.15,10.20.0.53
 # interface counters of the NetFlow/IPFIX devices, read over SNMP
 snmp 10.0.0.1 demo 127.0.0.1:16161
 snmp 10.0.0.3 demo 127.0.0.1:16163

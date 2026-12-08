@@ -26,6 +26,31 @@ func (s *Server) openapi(w http.ResponseWriter, r *http.Request) {
 		{"name": "tz", "in": "query", "schema": map[string]any{"type": "integer"}, "description": "viewer zone offset, seconds east of UTC"},
 		{"name": "f", "in": "query", "schema": map[string]any{"type": "string"}, "description": "filters as a JSON array of {f, v, neg}"},
 	}
+	// The billing routes take their own parameters beside the common
+	// ones; they are named here so a program can discover the grouping,
+	// the export shapes and the file-name template without the page.
+	billingParams := map[string][]map[string]any{
+		"/api/billing": {
+			{"name": "product", "in": "query", "schema": map[string]any{"type": "string"}, "description": "product line name; or vip= (comma-separated addresses) or subnet= (CIDR)"},
+			{"name": "month", "in": "query", "schema": map[string]any{"type": "string"}, "description": "calendar month YYYY-MM in the viewer's zone, instead of from/to"},
+		},
+		"/api/billing/overview": {
+			{"name": "group_by", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"product", "vip", "subnet", "object"}}, "description": "grouping of the rows; default product. A read-only account always gets its bound object only"},
+			{"name": "granularity", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"day", "month"}}, "description": "series and trend bucket; default day"},
+			{"name": "month", "in": "query", "schema": map[string]any{"type": "string"}, "description": "calendar month YYYY-MM in the viewer's zone, instead of from/to (at most 400 days)"},
+			{"name": "search", "in": "query", "schema": map[string]any{"type": "string"}, "description": "rows whose name or label contains this; the summary stays the whole scope's"},
+			{"name": "sort", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"bytes", "in_bytes", "out_bytes", "name", "share", "delta_pct"}}, "description": "row order; default bytes"},
+			{"name": "order", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"asc", "desc"}}, "description": "default desc, asc for sort=name"},
+		},
+		"/api/billing/export": {
+			{"name": "group_by", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"product", "vip", "subnet", "object"}}, "description": "export the grouped overview; without it, the one object named by product/vip/subnet"},
+			{"name": "format", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"csv", "json"}}, "description": "default csv; the file carries its counting basis"},
+			{"name": "split", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"group"}}, "description": "one file per group in a zip"},
+			{"name": "filename", "in": "query", "schema": map[string]any{"type": "string"}, "description": "file name template; placeholders {object} {group} {month} {date} {from} {to}. An unusable name is 400 bad_filename with a suggestion"},
+			{"name": "granularity", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"day", "month"}}},
+			{"name": "month", "in": "query", "schema": map[string]any{"type": "string"}, "description": "calendar month YYYY-MM in the viewer's zone, instead of from/to"},
+		},
+	}
 	errResp := map[string]any{"description": "error", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object", "properties": map[string]any{
 		"error":   map[string]any{"type": "string", "description": "short human-readable message"},
 		"code":    map[string]any{"type": "string", "description": "stable machine-readable code, snake_case; programs branch on this"},
@@ -54,6 +79,7 @@ func (s *Server) openapi(w http.ResponseWriter, r *http.Request) {
 		}
 		if rt.method == "GET" {
 			params = append(params, queryParams...)
+			params = append(params, billingParams[rt.pat]...)
 		}
 		m := paths[rt.pat]
 		if m == nil {

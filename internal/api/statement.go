@@ -267,9 +267,23 @@ func (s *Server) listStatements(check bool) []statementRow {
 	return rows
 }
 
-// GET /api/statements
+// GET /api/statements. A read-only account sees the frozen months of
+// its own bound product line and no other line's: the filter is here,
+// on the server, not in the page. A VIP-bound account has no
+// statements — they are frozen per product line — and gets the empty
+// list, which is the truth.
 func (s *Server) getStatements(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"statements": s.listStatements(false)})
+	rows := s.listStatements(false)
+	if ro, isRO := s.roRole(userOf(r)); isRO {
+		kept := []statementRow{}
+		for _, row := range rows {
+			if ro.Kind == "product" && row.Group == ro.Object {
+				kept = append(kept, row)
+			}
+		}
+		rows = kept
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"statements": rows})
 }
 
 // GET /api/statements/verify
@@ -310,6 +324,18 @@ func (s *Server) getStatementFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, err := os.ReadFile(filepath.Join(s.statementDir(), month, file))
+	if err == nil {
+		if ro, isRO := s.roRole(userOf(r)); isRO {
+			var head struct {
+				Group string `json:"group"`
+			}
+			json.Unmarshal(body, &head)
+			if ro.Kind != "product" || head.Group != ro.Object {
+				writeErr(w, http.StatusForbidden, "readonly_scope", nil)
+				return
+			}
+		}
+	}
 	if errors.Is(err, fs.ErrNotExist) {
 		writeErr(w, http.StatusNotFound, "not_found", nil)
 		return
