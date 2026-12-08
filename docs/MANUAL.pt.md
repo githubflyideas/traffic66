@@ -377,7 +377,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # faturados juntos (Enterprise, MSP)
+product Shop vip=203.0.113.10,203.0.113.11  # faturados juntos (Enterprise, MSP) As linhas agrupam por linha de produto, grupo de IP (uma linha `net` do inventário), IP único, sub-rede ou todos os objetos, cinquenta por página. A caixa de consulta abre uma fatura diretamente: um IP único, vários IPs faturados juntos ou uma faixa CIDR; uma escrita quase certa é recusada com a mais próxima que funciona. Um membro de um grupo leva a esse IP único, com migalhas de pão para voltar.
 ```
 
 As faixas privadas são sempre suas. As alterações valem ao clicar em

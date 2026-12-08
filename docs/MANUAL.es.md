@@ -380,7 +380,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # facturadas juntas (Enterprise, MSP)
+product Shop vip=203.0.113.10,203.0.113.11  # facturadas juntas (Enterprise, MSP) Las filas se agrupan por línea de producto, grupo de IP (una línea `net` del inventario), IP única, subred o todos los objetos, cincuenta por página. El cuadro de búsqueda abre una factura directamente: una IP única, varias IP facturadas juntas o un rango CIDR; una escritura casi correcta se rechaza con la más cercana que funciona. Un miembro de un grupo lleva a esa IP única, con migas de pan para volver.
 ```
 
 Los rangos privados siempre son suyos. Los cambios se aplican con

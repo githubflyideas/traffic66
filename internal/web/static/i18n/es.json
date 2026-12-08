@@ -1095,7 +1095,7 @@
 "bill.title": "Facturación",
 "bill.group_by": "Agrupar por",
 "bill.g_product": "Línea de producto",
-"bill.g_vip": "VIP",
+"bill.g_vip": "IP única",
 "bill.g_subnet": "Subred",
 "bill.g_object": "Todos los objetos",
 "bill.granularity": "Granularidad",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "Seleccione una fila para el detalle diario",
 "bill.period": "Período",
 "bill.statements_of": "Estados congelados",
-"bill.overview_sub": "Todos los objetos de facturación lado a lado, agrupados y comparados con el período anterior."
+"bill.overview_sub": "Todos los objetos de facturación lado a lado, agrupados y comparados con el período anterior.",
+"bill.g_group": "Grupo de IP",
+"bill.g_ip": "IP única",
+"bill.g_list": "Grupo de IP (lista)",
+"bill.query": "Buscar IP",
+"bill.query_go": "Buscar",
+"bill.bad_ip": "Eso no es una IP, una lista de IP ni un rango CIDR. ¿Quiso decir {s}?",
+"bill.prev_page": "Página anterior",
+"bill.next_page": "Página siguiente",
+"bill.page_info": "Filas {a}–{b} de {n}"
 }

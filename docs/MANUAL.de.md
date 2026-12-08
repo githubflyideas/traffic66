@@ -382,7 +382,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # gemeinsam abgerechnet (Enterprise, MSP)
+product Shop vip=203.0.113.10,203.0.113.11  # gemeinsam abgerechnet (Enterprise, MSP) Zeilen gruppieren nach Produktlinie, IP-Gruppe (eine `net`-Zeile im Inventar), einzelner IP, Subnetz oder allen Objekten, fünfzig pro Seite. Das Suchfeld öffnet eine Rechnung direkt: eine einzelne IP, mehrere gemeinsam abgerechnete IPs oder einen CIDR-Bereich eingeben; ein Beinahe-Treffer wird mit der nächsten brauchbaren Schreibweise abgelehnt. Ein Mitglied einer Gruppe führt zu dieser einzelnen IP, mit Brotkrumen zurück.
 ```
 
 Private Adressbereiche gelten immer als Ihre eigenen. Änderungen werden mit

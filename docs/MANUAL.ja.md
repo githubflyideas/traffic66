@@ -331,7 +331,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # まとめて課金する製品ライン（Enterprise 版、MSP 版）
+product Shop vip=203.0.113.10,203.0.113.11  # まとめて課金する製品ライン（Enterprise 版、MSP 版） 行は製品ライン、IPグループ（台帳の `net` 行）、単一IP、サブネット、全オブジェクトでグループ化でき、1ページ50行です。検索ボックスでは単一IP、まとめて請求する複数IP、CIDR範囲を入力して請求を直接開けます。惜しい入力は、使える最も近い表記を提示して拒否されます。グループのメンバーを選ぶとその単一IPへ掘り下げ、パンくずで戻れます。
 ```
 
 プライベートアドレス範囲は常に自社のものとして扱われます。変更は **保存** で反映され、再起動は不要です。

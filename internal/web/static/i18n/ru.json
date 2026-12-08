@@ -1095,7 +1095,7 @@
 "bill.title": "Биллинг",
 "bill.group_by": "Группировка",
 "bill.g_product": "Продуктовая линейка",
-"bill.g_vip": "VIP",
+"bill.g_vip": "Один IP",
 "bill.g_subnet": "Подсеть",
 "bill.g_object": "Все объекты",
 "bill.granularity": "Гранулярность",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "Выберите строку для детализации по дням",
 "bill.period": "Период",
 "bill.statements_of": "Замороженные счета",
-"bill.overview_sub": "Все объекты биллинга рядом, с группировкой и сравнением с прошлым периодом."
+"bill.overview_sub": "Все объекты биллинга рядом, с группировкой и сравнением с прошлым периодом.",
+"bill.g_group": "Группа IP",
+"bill.g_ip": "Один IP",
+"bill.g_list": "Группа IP (список)",
+"bill.query": "Найти IP",
+"bill.query_go": "Найти",
+"bill.bad_ip": "Это не IP, не список IP и не диапазон CIDR. Вы имели в виду {s}?",
+"bill.prev_page": "Предыдущая страница",
+"bill.next_page": "Следующая страница",
+"bill.page_info": "Строки {a}–{b} из {n}"
 }

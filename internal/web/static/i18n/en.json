@@ -1095,7 +1095,7 @@
 "bill.title": "Billing",
 "bill.group_by": "Group by",
 "bill.g_product": "Product line",
-"bill.g_vip": "VIP",
+"bill.g_vip": "Single IP",
 "bill.g_subnet": "Subnet",
 "bill.g_object": "All objects",
 "bill.granularity": "Granularity",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "Select a row for its daily detail",
 "bill.period": "Period",
 "bill.statements_of": "Frozen statements",
-"bill.overview_sub": "Every billing object side by side, grouped and compared with the period before."
+"bill.overview_sub": "Every billing object side by side, grouped and compared with the period before.",
+"bill.g_group": "IP group",
+"bill.g_ip": "Single IP",
+"bill.g_list": "IP group (list)",
+"bill.query": "Look up IP",
+"bill.query_go": "Look up",
+"bill.bad_ip": "That is not an IP, IP list or CIDR range. Did you mean {s}?",
+"bill.prev_page": "Previous page",
+"bill.next_page": "Next page",
+"bill.page_info": "Rows {a}–{b} of {n}"
 }

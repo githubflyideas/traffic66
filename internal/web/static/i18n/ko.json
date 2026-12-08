@@ -1095,7 +1095,7 @@
 "bill.title": "청구",
 "bill.group_by": "그룹 기준",
 "bill.g_product": "제품 라인",
-"bill.g_vip": "VIP",
+"bill.g_vip": "단일 IP",
 "bill.g_subnet": "서브넷",
 "bill.g_object": "모든 개체",
 "bill.granularity": "세분화",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "행을 선택하면 일별 상세",
 "bill.period": "기간",
 "bill.statements_of": "동결된 명세서",
-"bill.overview_sub": "모든 청구 개체를 나란히, 그룹화와 이전 기간 비교."
+"bill.overview_sub": "모든 청구 개체를 나란히, 그룹화와 이전 기간 비교.",
+"bill.g_group": "IP 그룹",
+"bill.g_ip": "단일 IP",
+"bill.g_list": "IP 그룹(목록)",
+"bill.query": "IP 조회",
+"bill.query_go": "조회",
+"bill.bad_ip": "IP, IP 목록 또는 CIDR 범위가 아닙니다. {s}을(를) 말하나요?",
+"bill.prev_page": "이전 페이지",
+"bill.next_page": "다음 페이지",
+"bill.page_info": "{n}개 중 {a}–{b}"
 }

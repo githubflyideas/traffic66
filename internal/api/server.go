@@ -283,6 +283,7 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("POST /api/geo/dbip", setting(&s.geoMu, s.updateDBIP))
 	api("GET /api/billing", s.billing)
 	api("GET /api/billing/overview", s.billingOverviewPage)
+	api("GET /api/billing/lookup", s.billingLookup)
 	api("GET /api/billing/export", s.billingExport)
 	api("GET /api/statements", s.paidOnly("statements", s.getStatements))
 	api("GET /api/statements/file", s.paidOnly("statements", s.getStatementFile))
@@ -365,7 +366,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},
 	{"GET", "/api/geo"}, {"POST", "/api/geo"}, {"DELETE", "/api/geo"}, {"POST", "/api/geo/dbip"},
-	{"GET", "/api/billing"}, {"GET", "/api/billing/overview"}, {"GET", "/api/billing/export"},
+	{"GET", "/api/billing"}, {"GET", "/api/billing/overview"}, {"GET", "/api/billing/lookup"}, {"GET", "/api/billing/export"},
 	{"GET", "/api/statements"}, {"GET", "/api/statements/file"}, {"GET", "/api/statements/verify"}, {"POST", "/api/statements"},
 	{"GET", "/api/readonly"}, {"POST", "/api/readonly"}, {"POST", "/api/readonly/update"},
 	{"POST", "/api/readonly/password"}, {"DELETE", "/api/readonly"},
@@ -801,6 +802,8 @@ var errMessages = map[string]string{
 	"bad_subnet":            "bad subnet",
 	"bad_user":              "invalid user name",
 	"bad_vip":               "invalid address",
+	"bad_ip":                "not an IP address, IP list or CIDR range",
+	"bad_limit":             "bad row limit or offset",
 	"change_password":       "password change required",
 	"brand_invalid":         "the product name or address is not valid",
 	"cross_origin":          "cross-origin request refused",
@@ -848,6 +851,7 @@ var errMessages = map[string]string{
 	"too_many_logins":       "too many sign-in attempts",
 	"too_short":             "password too short",
 	"unknown_product":       "no such product line",
+	"unknown_group":         "no such IP group",
 	"wrong_old":             "the current password is wrong",
 }
 

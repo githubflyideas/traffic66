@@ -1095,7 +1095,7 @@
 "bill.title": "Penagihan",
 "bill.group_by": "Kelompokkan",
 "bill.g_product": "Lini produk",
-"bill.g_vip": "VIP",
+"bill.g_vip": "IP tunggal",
 "bill.g_subnet": "Subnet",
 "bill.g_object": "Semua objek",
 "bill.granularity": "Granularitas",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "Pilih baris untuk rincian harian",
 "bill.period": "Periode",
 "bill.statements_of": "Laporan beku",
-"bill.overview_sub": "Semua objek penagihan berdampingan, dikelompokkan dan dibandingkan dengan periode sebelumnya."
+"bill.overview_sub": "Semua objek penagihan berdampingan, dikelompokkan dan dibandingkan dengan periode sebelumnya.",
+"bill.g_group": "Grup IP",
+"bill.g_ip": "IP tunggal",
+"bill.g_list": "Grup IP (daftar)",
+"bill.query": "Cari IP",
+"bill.query_go": "Cari",
+"bill.bad_ip": "Itu bukan IP, daftar IP, atau rentang CIDR. Maksud Anda {s}?",
+"bill.prev_page": "Halaman sebelumnya",
+"bill.next_page": "Halaman berikutnya",
+"bill.page_info": "Baris {a}–{b} dari {n}"
 }

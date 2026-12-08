@@ -386,7 +386,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # facturés ensemble (Enterprise, MSP)
+product Shop vip=203.0.113.10,203.0.113.11  # facturés ensemble (Enterprise, MSP) Les lignes se regroupent par ligne de produit, groupe d'IP (une ligne `net` de l'inventaire), IP unique, sous-réseau ou tous les objets, cinquante par page. Le champ de recherche ouvre une facture directement : une IP unique, plusieurs IP facturées ensemble ou une plage CIDR ; une saisie presque juste est refusée avec l'orthographe utilisable la plus proche. Un membre d'un groupe mène à cette IP unique, avec un fil d'Ariane pour revenir.
 ```
 
 Les plages privées sont toujours les vôtres. Les changements s'appliquent

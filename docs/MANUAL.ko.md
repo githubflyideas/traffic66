@@ -331,7 +331,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # 함께 과금하는 제품 라인(Enterprise, MSP)
+product Shop vip=203.0.113.10,203.0.113.11  # 함께 과금하는 제품 라인(Enterprise, MSP) 행은 제품 라인, IP 그룹(대장의 `net` 행), 단일 IP, 서브넷, 전체 개체로 그룹화되며 페이지당 50행입니다. 조회 상자에 단일 IP, 함께 청구할 여러 IP, CIDR 범위를 입력하면 청구서를 바로 열 수 있습니다. 아깝게 틀린 입력은 사용할 수 있는 가장 가까운 표기를 제안하며 거부됩니다. 그룹 구성원을 선택하면 해당 단일 IP로 들어가고 이동 경로로 돌아올 수 있습니다.
 ```
 
 사설 주소 대역은 항상 자체 네트워크로 취급합니다. 변경은 **저장**하면 적용되며 재시작이 필요 없습니다.

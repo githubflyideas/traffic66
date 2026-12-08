@@ -1095,7 +1095,7 @@
 "bill.title": "账单",
 "bill.group_by": "分组",
 "bill.g_product": "产品线",
-"bill.g_vip": "VIP",
+"bill.g_vip": "单 IP",
 "bill.g_subnet": "子网",
 "bill.g_object": "全部对象",
 "bill.granularity": "粒度",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "点一行看按日明细",
 "bill.period": "期间",
 "bill.statements_of": "冻结账单",
-"bill.overview_sub": "全部计费对象并排看，可分组、可与上期对比。"
+"bill.overview_sub": "全部计费对象并排看，可分组、可与上期对比。",
+"bill.g_group": "IP 组",
+"bill.g_ip": "单 IP",
+"bill.g_list": "IP 组（列表）",
+"bill.query": "查询 IP",
+"bill.query_go": "查询",
+"bill.bad_ip": "这不是 IP、IP 列表或 CIDR 网段。你是说 {s} 吗？",
+"bill.prev_page": "上一页",
+"bill.next_page": "下一页",
+"bill.page_info": "第 {a}–{b} 行，共 {n} 行"
 }

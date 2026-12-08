@@ -1095,7 +1095,7 @@
 "bill.title": "बिलिंग",
 "bill.group_by": "समूह",
 "bill.g_product": "उत्पाद लाइन",
-"bill.g_vip": "VIP",
+"bill.g_vip": "एकल IP",
 "bill.g_subnet": "सबनेट",
 "bill.g_object": "सभी ऑब्जेक्ट",
 "bill.granularity": "ग्रैन्युलैरिटी",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "दैनिक विवरण के लिए पंक्ति चुनें",
 "bill.period": "अवधि",
 "bill.statements_of": "जमे हुए विवरण",
-"bill.overview_sub": "सभी बिलिंग ऑब्जेक्ट साथ-साथ, समूहबद्ध और पिछली अवधि से तुलना।"
+"bill.overview_sub": "सभी बिलिंग ऑब्जेक्ट साथ-साथ, समूहबद्ध और पिछली अवधि से तुलना।",
+"bill.g_group": "IP समूह",
+"bill.g_ip": "एकल IP",
+"bill.g_list": "IP समूह (सूची)",
+"bill.query": "IP खोजें",
+"bill.query_go": "खोजें",
+"bill.bad_ip": "यह IP, IP सूची या CIDR श्रेणी नहीं है। क्या आपका मतलब {s} था?",
+"bill.prev_page": "पिछला पृष्ठ",
+"bill.next_page": "अगला पृष्ठ",
+"bill.page_info": "{n} में से {a}–{b} पंक्तियाँ"
 }

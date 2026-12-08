@@ -684,6 +684,14 @@ func (inv *Inventory) Text() string {
 	return inv.text
 }
 
+// Networks returns the named networks (the "net" lines: IP groups
+// with a name and a prefix), longest prefix first.
+func (inv *Inventory) Networks() []Network {
+	inv.mu.RLock()
+	defer inv.mu.RUnlock()
+	return append([]Network(nil), inv.networks...)
+}
+
 // Network returns the named network containing a, if any.
 func (inv *Inventory) Network(a netip.Addr) (Network, bool) {
 	a = a.Unmap()

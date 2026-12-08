@@ -81,13 +81,15 @@ func (s *Server) registeredOnly(w http.ResponseWriter, feature string) bool {
 	return false
 }
 
-// billingObject is the selection a billing query is about: one VIP,
-// one product line with all of its VIPs, or one subnet.
+// billingObject is the selection a billing query is about: one IP
+// (kind "vip", the name the routes have always used), a list of IPs
+// billed together, one product line with all of its VIPs, one named
+// IP group (a "net" inventory line), or one subnet.
 type billingObject struct {
-	Kind   string // "vip", "product" or "subnet"
-	Name   string // the VIP's address, the product line's name, or the subnet's masked CIDR
+	Kind   string // "vip", "product", "group" or "subnet"
+	Name   string // the address, the product line's or group's name, or the subnet's masked CIDR
 	Addrs  []netip.Addr
-	Prefix netip.Prefix // the subnet, when Kind is "subnet"
+	Prefix netip.Prefix // the prefix, when Kind is "group" or "subnet"
 }
 
 // resolveBillingObject turns the subnet / product / vip parameters
@@ -111,6 +113,20 @@ func (s *Server) resolveBillingObject(v map[string]string) (billingObject, error
 		}
 		return billingObject{Kind: "product", Name: prod.Name, Addrs: prod.VIPs}, nil
 	}
+	if g := v["group"]; g != "" {
+		// an IP group is a named network: by its inventory name, or
+		// by its prefix written out
+		for _, n := range s.Inv.Networks() {
+			if n.Name == g || n.Prefix.String() == g {
+				return billingObject{Kind: "group", Name: n.Name, Prefix: n.Prefix}, nil
+			}
+		}
+		if p, err := netip.ParsePrefix(g); err == nil {
+			p = p.Masked()
+			return billingObject{Kind: "group", Name: p.String(), Prefix: p}, nil
+		}
+		return billingObject{}, errors.New("unknown_group")
+	}
 	if a := v["vip"]; a != "" {
 		addrs, err := parseVIPs(a)
 		if err != nil {
@@ -128,14 +144,20 @@ func (s *Server) resolveBillingObject(v map[string]string) (billingObject, error
 // billingOut is the answer of a billing query: the object's figures over
 // the window, and the marks that say where the numbers came from.
 type billingOut struct {
-	Kind       string   `json:"kind"`
-	Name       string   `json:"name"`
-	VIPs       []string `json:"vips"`
-	VIPsTotal  int      `json:"vips_total,omitempty"` // the subnet's addresses, when the list is capped
-	From       int64    `json:"from"`
-	To         int64    `json:"to"`
-	Registered bool     `json:"registered"`
-	Notice     string   `json:"notice,omitempty"`
+	Kind string   `json:"kind"`
+	Name string   `json:"name"`
+	VIPs []string `json:"vips"`
+	// Where a single address belongs, so its bill says whose it is:
+	// the product line claiming it, its host name, its named network.
+	Product    string `json:"product,omitempty"`
+	Host       string `json:"host,omitempty"`
+	Network    string `json:"network,omitempty"`
+	Prefix     string `json:"prefix,omitempty"`     // the group's or subnet's prefix
+	VIPsTotal  int    `json:"vips_total,omitempty"` // the subnet's addresses, when the list is capped
+	From       int64  `json:"from"`
+	To         int64  `json:"to"`
+	Registered bool   `json:"registered"`
+	Notice     string `json:"notice,omitempty"`
 	*store.Billing
 	AvgBps  float64 `json:"avg_bps"`
 	PeakBps float64 `json:"peak_bps"`
@@ -154,7 +176,7 @@ type billingOut struct {
 func (s *Server) billingFor(obj billingObject, q store.Query) (*billingOut, error) {
 	var b *store.Billing
 	var err error
-	if obj.Kind == "subnet" {
+	if obj.Kind == "subnet" || obj.Kind == "group" {
 		b, err = s.Store.BillingSubnet(q, obj.Prefix)
 	} else {
 		b, err = s.Store.Billing(q, obj.Addrs)
@@ -172,9 +194,10 @@ func (s *Server) billingOutOf(obj billingObject, q store.Query, b *store.Billing
 		From: q.From.UnixMilli(), To: q.To.UnixMilli(),
 		Registered: s.pagesOpen(),
 		Notice:     s.notice()}
-	if obj.Kind == "subnet" {
+	if obj.Kind == "subnet" || obj.Kind == "group" {
 		// the addresses are the ones the traffic names, not an input:
 		// the member split's, largest first, capped like it is
+		out.Prefix = obj.Prefix.String()
 		for _, m := range b.Members {
 			out.VIPs = append(out.VIPs, m.Addr)
 		}
@@ -182,6 +205,16 @@ func (s *Server) billingOutOf(obj billingObject, q store.Query, b *store.Billing
 	} else {
 		for _, a := range obj.Addrs {
 			out.VIPs = append(out.VIPs, a.String())
+		}
+	}
+	if obj.Kind == "vip" && len(obj.Addrs) == 1 {
+		a := obj.Addrs[0]
+		if p, ok := s.Inv.ProductOf(a); ok {
+			out.Product = p.Name
+		}
+		out.Host = s.Inv.Host(a)
+		if n, ok := s.Inv.Network(a); ok {
+			out.Network = n.Name
 		}
 	}
 	settledEnd := q.To
@@ -278,10 +311,13 @@ func (s *Server) billingRequest(w http.ResponseWriter, r *http.Request) (billing
 		return billingObject{}, store.Query{}, false
 	}
 	v := r.URL.Query()
-	params := map[string]string{"product": v.Get("product"), "vip": v.Get("vip"), "subnet": v.Get("subnet")}
+	params := map[string]string{"product": v.Get("product"), "vip": v.Get("vip"), "subnet": v.Get("subnet"), "group": v.Get("group")}
+	if params["vip"] == "" {
+		params["vip"] = v.Get("ip") // the single-IP spelling of the same ask
+	}
 	ro, isRO := s.roRole(userOf(r))
 	if isRO {
-		if params["subnet"] != "" {
+		if params["subnet"] != "" || params["group"] != "" {
 			// a subnet is not an object a read-only account can be
 			// bound to, so asking for one is outside its scope,
 			// whatever the installation's registration state
@@ -301,8 +337,9 @@ func (s *Server) billingRequest(w http.ResponseWriter, r *http.Request) (billing
 			return billingObject{}, store.Query{}, false
 		}
 		if a := params["vip"]; a != "" {
-			// a read-only account is bound to one address; a list is
-			// never its object, whatever it holds
+			// a read-only account is bound to one object; a list is
+			// never it, and a member of the bound line asked for
+			// alone is a different object than the line itself
 			if strings.ContainsAny(a, ",， ") {
 				writeErr(w, http.StatusForbidden, "readonly_scope", nil)
 				return billingObject{}, store.Query{}, false
@@ -475,6 +512,145 @@ func parseVIPs(s string) ([]netip.Addr, error) {
 		return nil, errors.New("bad_vip")
 	}
 	return out, nil
+}
+
+// billingLookup answers GET /api/billing/lookup?q=…: what the typed
+// text names — one IP, several IPs billed together, a CIDR range, a
+// product line or a named IP group — settled by the server so the
+// page opens the right bill. Input that cannot be an address is
+// refused plainly; input that nearly is (full-width punctuation, a
+// CIDR with host bits, leading zeros) is refused with the nearest
+// spelling that works, never silently reinterpreted.
+func (s *Server) billingLookup(w http.ResponseWriter, r *http.Request) {
+	if !s.registeredOnly(w, "billing") {
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	obj, suggestion, ok := s.lookupObject(q)
+	if !ok {
+		extra := map[string]any(nil)
+		if suggestion != "" {
+			extra = map[string]any{"suggestion": suggestion}
+		}
+		writeErr(w, http.StatusBadRequest, "bad_ip", extra)
+		return
+	}
+	if ro, isRO := s.roRole(userOf(r)); isRO {
+		if obj.Kind != ro.Kind || obj.Name != ro.Object {
+			writeErr(w, http.StatusForbidden, "readonly_scope", nil)
+			return
+		}
+		if ok, retry := s.roRL.allow(ro.User, s.clientIP(r), time.Now()); !ok {
+			w.Header().Set("Retry-After", strconv.Itoa(retry))
+			writeErr(w, http.StatusTooManyRequests, "rate_limited", nil)
+			return
+		}
+		s.audit("billing lookup user=%s from=%s for %s %s", ro.User, s.clientIP(r), obj.Kind, obj.Name)
+	}
+	out := map[string]any{"kind": obj.Kind, "name": obj.Name}
+	if obj.Prefix.IsValid() {
+		out["prefix"] = obj.Prefix.String()
+	}
+	if len(obj.Addrs) > 0 {
+		addrs := make([]string, len(obj.Addrs))
+		for i, a := range obj.Addrs {
+			addrs[i] = a.String()
+		}
+		out["addrs"] = addrs
+	}
+	if obj.Kind == "vip" && len(obj.Addrs) == 1 {
+		a := obj.Addrs[0]
+		if p, ok := s.Inv.ProductOf(a); ok {
+			out["product"] = p.Name
+		}
+		if h := s.Inv.Host(a); h != "" {
+			out["host"] = h
+		}
+		if n, ok := s.Inv.Network(a); ok {
+			out["network"] = n.Name
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// lookupObject settles typed text into a billing object, or refuses
+// it with a suggestion when a near spelling would work.
+func (s *Server) lookupObject(q string) (billingObject, string, bool) {
+	if q == "" {
+		return billingObject{}, "", false
+	}
+	if obj, err := s.resolveBillingObject(map[string]string{"product": q}); err == nil {
+		return obj, "", true
+	}
+	for _, n := range s.Inv.Networks() {
+		if n.Name == q {
+			return billingObject{Kind: "group", Name: n.Name, Prefix: n.Prefix}, "", true
+		}
+	}
+	// full-width punctuation is a typing habit, not an address: the
+	// normalized spelling is offered, not taken
+	norm := strings.NewReplacer("，", ",", "。", ".", "：", ":", "／", "/", "　", " ").Replace(q)
+	if norm != q {
+		if _, _, ok := s.lookupObject(norm); ok {
+			return billingObject{}, norm, false
+		}
+		return billingObject{}, "", false
+	}
+	if strings.Contains(q, "/") {
+		p, err := netip.ParsePrefix(q)
+		if err != nil {
+			// a bare address with a stray slash, or a mask that is
+			// not a number: offer the /24 (IPv6 /64) it stands in
+			if a, aerr := netip.ParseAddr(strings.SplitN(q, "/", 2)[0]); aerr == nil {
+				bits := 24
+				if a.Is6() {
+					bits = 64
+				}
+				return billingObject{}, netip.PrefixFrom(a.Unmap(), bits).Masked().String(), false
+			}
+			return billingObject{}, "", false
+		}
+		if p != p.Masked() {
+			// host bits set: which range was meant is the caller's
+			// to confirm, so the masked range is a suggestion
+			return billingObject{}, p.Masked().String(), false
+		}
+		return billingObject{Kind: "subnet", Name: p.String(), Prefix: p}, "", true
+	}
+	addrs, err := parseVIPs(q)
+	if err == nil {
+		names := make([]string, len(addrs))
+		for i, a := range addrs {
+			names[i] = a.String()
+		}
+		return billingObject{Kind: "vip", Name: strings.Join(names, ","), Addrs: addrs}, "", true
+	}
+	// leading zeros read as octal to some tools and decimal to
+	// others; the plain spelling is offered instead of guessing
+	if fixed := stripLeadingZeros(q); fixed != q {
+		if _, _, ok := s.lookupObject(fixed); ok {
+			return billingObject{}, fixed, false
+		}
+	}
+	return billingObject{}, "", false
+}
+
+func stripLeadingZeros(q string) string {
+	parts := strings.FieldsFunc(q, func(r rune) bool { return r == ',' || r == ' ' || r == '\t' })
+	for i, p := range parts {
+		octets := strings.Split(p, ".")
+		if len(octets) != 4 {
+			continue
+		}
+		for j, o := range octets {
+			for len(o) > 1 && o[0] == '0' {
+				o = o[1:]
+			}
+			octets[j] = o
+		}
+		parts[i] = strings.Join(octets, ".")
+	}
+	return strings.Join(parts, ",")
 }
 
 // percentile95 is the nearest-rank 95th percentile: sorted, the top 5%

@@ -1095,7 +1095,7 @@
 "bill.title": "帳單",
 "bill.group_by": "分組",
 "bill.g_product": "產品線",
-"bill.g_vip": "VIP",
+"bill.g_vip": "單一 IP",
 "bill.g_subnet": "子網",
 "bill.g_object": "全部物件",
 "bill.granularity": "粒度",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "點一行看按日明細",
 "bill.period": "期間",
 "bill.statements_of": "凍結帳單",
-"bill.overview_sub": "全部計費物件並排看，可分組、可與上期對比。"
+"bill.overview_sub": "全部計費物件並排看，可分組、可與上期對比。",
+"bill.g_group": "IP 群組",
+"bill.g_ip": "單一 IP",
+"bill.g_list": "IP 群組（清單）",
+"bill.query": "查詢 IP",
+"bill.query_go": "查詢",
+"bill.bad_ip": "這不是 IP、IP 清單或 CIDR 網段。你是說 {s} 嗎？",
+"bill.prev_page": "上一頁",
+"bill.next_page": "下一頁",
+"bill.page_info": "第 {a}–{b} 列，共 {n} 列"
 }

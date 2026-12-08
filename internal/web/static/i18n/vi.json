@@ -1095,7 +1095,7 @@
 "bill.title": "Hóa đơn",
 "bill.group_by": "Nhóm theo",
 "bill.g_product": "Dòng sản phẩm",
-"bill.g_vip": "VIP",
+"bill.g_vip": "IP đơn",
 "bill.g_subnet": "Mạng con",
 "bill.g_object": "Tất cả đối tượng",
 "bill.granularity": "Độ chi tiết",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "Chọn một hàng để xem chi tiết theo ngày",
 "bill.period": "Kỳ",
 "bill.statements_of": "Báo cáo đã đóng băng",
-"bill.overview_sub": "Mọi đối tượng hóa đơn cạnh nhau, nhóm lại và so với kỳ trước."
+"bill.overview_sub": "Mọi đối tượng hóa đơn cạnh nhau, nhóm lại và so với kỳ trước.",
+"bill.g_group": "Nhóm IP",
+"bill.g_ip": "IP đơn",
+"bill.g_list": "Nhóm IP (danh sách)",
+"bill.query": "Tra cứu IP",
+"bill.query_go": "Tra cứu",
+"bill.bad_ip": "Đó không phải IP, danh sách IP hay dải CIDR. Ý bạn là {s}?",
+"bill.prev_page": "Trang trước",
+"bill.next_page": "Trang sau",
+"bill.page_info": "Dòng {a}–{b} trong {n}"
 }

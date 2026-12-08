@@ -1095,7 +1095,7 @@
 "bill.title": "বিলিং",
 "bill.group_by": "গ্রুপ অনুযায়ী",
 "bill.g_product": "পণ্য লাইন",
-"bill.g_vip": "VIP",
+"bill.g_vip": "একক IP",
 "bill.g_subnet": "সাবনেট",
 "bill.g_object": "সব অবজেক্ট",
 "bill.granularity": "গ্র্যানুলারিটি",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "দৈনিক বিস্তারিতের জন্য সারি বেছে নিন",
 "bill.period": "সময়কাল",
 "bill.statements_of": "হিমায়িত বিবরণী",
-"bill.overview_sub": "সব বিলিং অবজেক্ট পাশাপাশি, গ্রুপ করা এবং আগের সময়ের সঙ্গে তুলনা।"
+"bill.overview_sub": "সব বিলিং অবজেক্ট পাশাপাশি, গ্রুপ করা এবং আগের সময়ের সঙ্গে তুলনা।",
+"bill.g_group": "IP গ্রুপ",
+"bill.g_ip": "একক IP",
+"bill.g_list": "IP গ্রুপ (তালিকা)",
+"bill.query": "IP খুঁজুন",
+"bill.query_go": "খুঁজুন",
+"bill.bad_ip": "এটি IP, IP তালিকা বা CIDR পরিসর নয়। আপনি কি {s} বোঝাতে চেয়েছেন?",
+"bill.prev_page": "আগের পৃষ্ঠা",
+"bill.next_page": "পরের পৃষ্ঠা",
+"bill.page_info": "{n} এর মধ্যে {a}–{b} সারি"
 }

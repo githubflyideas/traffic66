@@ -373,7 +373,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # tính cước chung (Enterprise, MSP)
+product Shop vip=203.0.113.10,203.0.113.11  # tính cước chung (Enterprise, MSP) Các dòng nhóm theo dòng sản phẩm, nhóm IP (dòng `net` trong kho), IP đơn, mạng con hoặc mọi đối tượng, năm mươi dòng mỗi trang. Hộp tra cứu mở hóa đơn trực tiếp: nhập một IP đơn, nhiều IP tính chung hoặc dải CIDR; nhập gần đúng bị từ chối kèm cách viết gần nhất dùng được. Chọn thành viên của nhóm sẽ vào IP đơn đó, với breadcrumb để quay lại.
 ```
 
 Các dải địa chỉ private luôn được coi là của bạn. Thay đổi có hiệu lực khi

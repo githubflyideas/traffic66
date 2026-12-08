@@ -1095,7 +1095,7 @@
 "bill.title": "بلنگ",
 "bill.group_by": "گروپ بندی",
 "bill.g_product": "پروڈکٹ لائن",
-"bill.g_vip": "VIP",
+"bill.g_vip": "واحد IP",
 "bill.g_subnet": "سب نیٹ",
 "bill.g_object": "تمام آبجیکٹس",
 "bill.granularity": "دانے داری",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "روزانہ تفصیل کے لیے قطار منتخب کریں",
 "bill.period": "دورانیہ",
 "bill.statements_of": "منجمد اسٹیٹمنٹس",
-"bill.overview_sub": "تمام بلنگ آبجیکٹس ساتھ ساتھ، گروپ بندی اور پچھلے دورانیے سے موازنہ۔"
+"bill.overview_sub": "تمام بلنگ آبجیکٹس ساتھ ساتھ، گروپ بندی اور پچھلے دورانیے سے موازنہ۔",
+"bill.g_group": "IP گروپ",
+"bill.g_ip": "واحد IP",
+"bill.g_list": "IP گروپ (فہرست)",
+"bill.query": "IP تلاش کریں",
+"bill.query_go": "تلاش کریں",
+"bill.bad_ip": "یہ IP، IP فہرست یا CIDR حد نہیں ہے۔ کیا آپ کا مطلب {s} تھا؟",
+"bill.prev_page": "پچھلا صفحہ",
+"bill.next_page": "اگلا صفحہ",
+"bill.page_info": "{n} میں سے {a}–{b} قطاریں"
 }

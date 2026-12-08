@@ -91,7 +91,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 | Accounts | 3 | 10 | unlimited | unlimited |
 | Reports and pages | “traffic66 UNREGISTERED” mark | clean | clean | clean |
 | Production use by larger organizations | 30 days | ✓ | ✓ | ✓ |
-| Findings, Billing (grouped statistics, export, monthly statements), Interface check, Inventory | – | – | ✓ | ✓ |
+| Findings, Billing (by product line, IP group or single IP; export, monthly statements), Interface check, Inventory | – | – | ✓ | ✓ |
 | Read-only accounts, embedded charts, your own logo | – | – | ✓ | ✓ |
 | LDAP / Active Directory sign-in, syslog to a SIEM | – | – | ✓ | ✓ |
 | White label (your own product name) | – | – | – | ✓ |

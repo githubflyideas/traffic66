@@ -91,14 +91,18 @@ type billingOverview struct {
 	Rows        []billingRow    `json:"rows"`
 	Trend       []billingPeriod `json:"trend"`
 	Truncated   bool            `json:"truncated,omitempty"`
+	TotalRows   int             `json:"total_rows"` // rows in scope, before the page is cut
+	Limit       int             `json:"limit,omitempty"`
+	Offset      int             `json:"offset,omitempty"`
 	Registered  bool            `json:"registered"`
 	Notice      string          `json:"notice,omitempty"`
 }
 
 // overviewObjects lists the objects one grouping covers, in inventory
-// order. A subnet grouping is the /24 (IPv6: /64) each named address
-// stands in; an object grouping is every product line plus every named
-// host that belongs to no line.
+// order: product lines, IP groups (the named networks), single IPs
+// (every VIP and named host, one row each), subnets (the /24, IPv6
+// /64, each named address stands in), or every object (product lines
+// plus named hosts that belong to no line).
 func (s *Server) overviewObjects(groupBy string) []billingObject {
 	prods := s.Inv.Products()
 	var out []billingObject
@@ -115,7 +119,11 @@ func (s *Server) overviewObjects(groupBy string) []billingObject {
 		for _, p := range prods {
 			add(billingObject{Kind: "product", Name: p.Name, Addrs: p.VIPs})
 		}
-	case "vip":
+	case "group":
+		for _, n := range s.Inv.Networks() {
+			add(billingObject{Kind: "group", Name: n.Name, Prefix: n.Prefix})
+		}
+	case "ip":
 		for _, p := range prods {
 			for _, a := range p.VIPs {
 				add(billingObject{Kind: "vip", Name: a.String(), Addrs: []netip.Addr{a}})
@@ -169,6 +177,9 @@ func (s *Server) sortedHosts() []netip.Addr {
 // objectLabel is the human name beside an object: the host name of a
 // VIP, or the product line it belongs to.
 func (s *Server) objectLabel(o billingObject) string {
+	if o.Kind == "group" {
+		return o.Prefix.String()
+	}
 	if o.Kind != "vip" || len(o.Addrs) != 1 {
 		return ""
 	}
@@ -202,6 +213,7 @@ func overviewRange(r *http.Request) (store.Query, error) {
 // the refusal itself and reports false.
 type overviewParams struct {
 	groupBy, granularity, search, sortBy, order string
+	limit, offset                               int // row page; 0 limit is every row (the export)
 	q                                           store.Query
 	ro                                          *roAccount
 }
@@ -216,8 +228,11 @@ func (s *Server) overviewRequest(w http.ResponseWriter, r *http.Request) (overvi
 	if p.groupBy == "" {
 		p.groupBy = "product"
 	}
+	if p.groupBy == "vip" {
+		p.groupBy = "ip" // the older spelling of the single-IP grouping
+	}
 	switch p.groupBy {
-	case "product", "vip", "subnet", "object":
+	case "product", "group", "ip", "subnet", "object":
 	default:
 		writeErr(w, http.StatusBadRequest, "bad_group_by", map[string]any{"suggestion": "product"})
 		return p, false
@@ -252,6 +267,22 @@ func (s *Server) overviewRequest(w http.ResponseWriter, r *http.Request) (overvi
 		return p, false
 	}
 	p.search = strings.TrimSpace(v.Get("search"))
+	if lv := v.Get("limit"); lv != "" {
+		n, err := strconv.Atoi(lv)
+		if err != nil || n < 1 || n > overviewMaxObjects {
+			writeErr(w, http.StatusBadRequest, "bad_limit", map[string]any{"suggestion": "100"})
+			return p, false
+		}
+		p.limit = n
+	}
+	if ov := v.Get("offset"); ov != "" {
+		n, err := strconv.Atoi(ov)
+		if err != nil || n < 0 {
+			writeErr(w, http.StatusBadRequest, "bad_limit", map[string]any{"suggestion": "0"})
+			return p, false
+		}
+		p.offset = n
+	}
 	q, err := overviewRange(r)
 	if err != nil {
 		fail(w, err)
@@ -323,7 +354,7 @@ func (s *Server) buildOverview(p overviewParams) (*billingOverview, error) {
 		if out.InBytes+out.OutBytes >= out.Bytes {
 			row.Inside = out.InBytes + out.OutBytes - out.Bytes
 		}
-		if o.Kind == "subnet" {
+		if o.Kind == "subnet" || o.Kind == "group" {
 			row.Members = out.VIPsTotal
 		} else {
 			row.Members = len(o.Addrs)
@@ -387,6 +418,19 @@ func (s *Server) buildOverview(p overviewParams) (*billingOverview, error) {
 		ov.Rows = kept
 	}
 	sortRows(ov.Rows, p.sortBy, p.order)
+	ov.TotalRows = len(ov.Rows)
+	if p.limit > 0 {
+		ov.Limit, ov.Offset = p.limit, p.offset
+		if p.offset >= len(ov.Rows) {
+			ov.Rows = []billingRow{}
+		} else {
+			end := p.offset + p.limit
+			if end > len(ov.Rows) {
+				end = len(ov.Rows)
+			}
+			ov.Rows = ov.Rows[p.offset:end]
+		}
+	}
 	return ov, nil
 }
 

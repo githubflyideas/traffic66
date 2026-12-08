@@ -2100,6 +2100,8 @@ let billObj = null; // {kind, name} drilled into, as picked on the page
 let billDrillPending = false; // openBilling asked for one object's detail
 let billRange = 'month';
 let billGroup = 'product';
+let billOffset = 0; // row page of the grouped table
+let billTrail = []; // drill path [{kind, name}], for the breadcrumb
 let billGran = 'day';
 const billRanges = ro => ro ? ['today', '7d', '14d', 'custom'] : ['today', '7d', '30d', 'month', 'lastmonth', 'custom'];
 const fmtStep = sec => !sec ? '' : sec < 3600 ? t('bill.min', {n: sec / 60}) : sec < 86400 ? t('bill.hour', {n: sec / 3600}) : t('bill.day', {n: sec / 86400});
@@ -2130,9 +2132,11 @@ views.billing = async (el) => {
         ${seg('blRanges', billRanges(ro).map(k => [k, t('bill.r_' + k)]), billRange, t('bill.window'))}
         <input type="datetime-local" id="blFrom" aria-label="${esc(t('sh.from'))}" ${billRange === 'custom' ? '' : 'hidden'}>
         <input type="datetime-local" id="blTo" aria-label="${esc(t('sh.to'))}" ${billRange === 'custom' ? '' : 'hidden'}>
-        ${ro ? '' : `<label class="bllab">${esc(t('bill.group_by'))} ${seg('blGroup', ['product', 'vip', 'subnet', 'object'].map(k => [k, t('bill.g_' + k)]), billGroup, t('bill.group_by'))}</label>`}
+        ${ro ? '' : `<label class="bllab">${esc(t('bill.group_by'))} ${seg('blGroup', ['product', 'group', 'ip', 'subnet', 'object'].map(k => [k, t('bill.g_' + k)]), billGroup, t('bill.group_by'))}</label>`}
         <label class="bllab">${esc(t('bill.granularity'))} ${seg('blGran', [['day', t('bill.gran_day')], ['month', t('bill.gran_month')]], billGran, t('bill.granularity'))}</label>
         <input id="blSearch" type="search" placeholder="${esc(t('bill.search'))}" aria-label="${esc(t('bill.search'))}">
+        <label class="bllab">${esc(t('bill.query'))} <input id="blQuery" style="min-width:19em" placeholder="203.0.113.10 · 203.0.113.10, 203.0.113.11 · 203.0.113.0/24" aria-label="${esc(t('bill.query'))}"></label>
+        <button class="btn" id="blQueryGo">${esc(t('bill.query_go'))}</button>
         <label class="bllab">${esc(t('bill.sort'))} <select id="blSort">
           ${['bytes', 'in_bytes', 'out_bytes', 'share', 'delta_pct', 'name'].map(k => `<option value="${k}">${esc(k === 'in_bytes' ? t('if.in') : k === 'out_bytes' ? t('if.out') : t('bill.s_' + (k === 'delta_pct' ? 'delta' : k)))}</option>`).join('')}
         </select></label>
@@ -2176,20 +2180,26 @@ views.billing = async (el) => {
     const q = $('#blSearch').value.trim();
     if (q) p.set('search', q);
     p.set('sort', $('#blSort').value);
+    p.set('limit', '50');
+    if (billOffset) p.set('offset', String(billOffset));
     return p;
   };
   const kpi = (lab, n, d) => `<div class="kpi"><div class="lab">${lab}</div><div class="n">${n}</div><div class="d muted">${d || '&nbsp;'}</div></div>`;
-  const loadDetail = async (kind, name) => {
+  const kindLabel = (kind, name) => t('bill.g_' + (kind === 'vip' ? (String(name).includes(',') ? 'list' : 'ip') : kind));
+  const loadDetail = async (kind, name, trail) => {
     billObj = {kind, name};
+    billTrail = trail || [{kind, name}];
     const box = $('#blDetail');
     box.hidden = false;
     const p = rangeParams(new URLSearchParams({tz: String(-new Date().getTimezoneOffset())}));
-    p.set(kind === 'product' ? 'product' : kind === 'subnet' ? 'subnet' : 'vip', name);
+    p.set(kind === 'product' ? 'product' : kind === 'subnet' ? 'subnet' : kind === 'group' ? 'group' : 'vip', name);
     const res = await fetch('/api/billing?' + p).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) { box.innerHTML = `<div class="empty">${esc(res ? failText(res, j) : t('err.network'))}</div>`; return; }
     const inside = Math.max(0, j.in_bytes + j.out_bytes - j.bytes);
-    box.innerHTML = `<div class="ph"><h2>${esc(t('bill.detail'))}: ${esc(name)}</h2><span class="sub">${esc(t('bill.g_' + kind))}</span>
+    const belongs = [j.product, j.host, j.network, j.prefix].filter(Boolean).join(' · ');
+    box.innerHTML = `<div class="ph"><h2>${esc(t('bill.detail'))}: ${esc(name)}</h2><span class="sub">${esc(kindLabel(kind, name))}${belongs ? ' · ' + esc(belongs) : ''}</span>
+        ${billTrail.length > 1 ? `<span class="sub">${billTrail.map((x, i) => i === billTrail.length - 1 ? `<b>${esc(x.name)}</b>` : `<a href="#" data-bltrail="${i}">${esc(x.name)}</a>`).join(' › ')}</span>` : ''}
         <span style="margin-inline-start:auto"><button class="btn sm" id="blDetailExport">CSV</button></span></div>
       <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
         ${kpi(esc(t('bill.total')), fmtBytes(j.bytes), esc(t('bill.total_sub')))}
@@ -2206,7 +2216,7 @@ views.billing = async (el) => {
       ${j.days.map(d => `<tr><td>${esc(d.day)}</td><td class="num">${fmtBytes(d.in_bytes)}</td><td class="num">${fmtBytes(d.out_bytes)}</td><td class="num">${fmtBytes(Math.max(0, d.in_bytes + d.out_bytes - d.bytes))}</td><td class="num"><b>${fmtBytes(d.bytes)}</b></td></tr>`).join('')}</table>` : ''}
       ${(j.members || []).length > 1 ? `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.vip'))}</h3>
       <table><tr><th>${esc(t('bill.vip'))}</th><th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th><th class="num">${esc(t('bill.total'))}</th></tr>
-      ${j.members.map(m => `<tr><td><code>${esc(m.addr)}</code></td><td class="num">${fmtBytes(m.in_bytes)}</td><td class="num">${fmtBytes(m.out_bytes)}</td><td class="num">${fmtBytes(m.bytes)}</td></tr>`).join('')}</table>
+      ${j.members.map(m => `<tr data-blmember="${esc(m.addr)}" tabindex="0" style="cursor:pointer"><td><code>${esc(m.addr)}</code></td><td class="num">${fmtBytes(m.in_bytes)}</td><td class="num">${fmtBytes(m.out_bytes)}</td><td class="num">${fmtBytes(m.bytes)}</td></tr>`).join('')}</table>
       <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.member_note'))}</p>` : ''}
       <div id="blStmtOf"></div>
       <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.note'))}</p>`;
@@ -2216,6 +2226,16 @@ views.billing = async (el) => {
     $('#blLegend').innerHTML = [[t('bill.total'), 'var(--c5)'], [t('if.in'), IF_IN], [t('if.out'), IF_OUT]]
       .map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join('');
     $('#blDetailExport').onclick = () => downloadExport(p, true);
+    box.querySelectorAll('[data-bltrail]').forEach(a => a.onclick = e => {
+      e.preventDefault();
+      const i = +a.dataset.bltrail, x = billTrail[i];
+      loadDetail(x.kind, x.name, billTrail.slice(0, i + 1));
+    });
+    if (!ro) box.querySelectorAll('[data-blmember]').forEach(tr => {
+      const open = () => loadDetail('vip', tr.dataset.blmember, [...billTrail, {kind: 'vip', name: tr.dataset.blmember}]);
+      tr.onclick = open;
+      tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+    });
     if (kind === 'product') stmtOf($('#blStmtOf'), name);
     box.scrollIntoView({block: 'nearest'});
   };
@@ -2264,7 +2284,7 @@ views.billing = async (el) => {
         <th class="num">${esc(t('bill.p95'))}</th></tr>
         ${rows.map((r, i) => `<tr data-blrow="${i}" tabindex="0" style="cursor:pointer">
           <td><b>${esc(r.name)}</b>${r.label ? ` <span class="muted">${esc(r.label)}</span>` : ''}<br>
-            <span class="muted" style="font-size:var(--fs-5)">${esc(t('bill.g_' + r.kind))} · ${esc(t('bill.members_n', {n: nf(r.members)}))}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
+            <span class="muted" style="font-size:var(--fs-5)">${esc(kindLabel(r.kind, r.name))} · ${esc(t('bill.members_n', {n: nf(r.members)}))}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
           <td style="min-width:9em">${bar(r.share || 0, maxShare)}<span class="muted">${nf((r.share || 0) * 100, 1)}%</span></td>
           <td class="num">${fmtBytes(r.in_bytes)}</td><td class="num">${fmtBytes(r.out_bytes)}</td>
           <td class="num">${fmtBytes(r.inside_bytes)}</td><td class="num"><b>${fmtBytes(r.bytes)}</b></td>
@@ -2276,6 +2296,11 @@ views.billing = async (el) => {
           <td class="num"><b>${fmtBytes(sm.inside_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.bytes)}</b></td>
           <td class="num"><b>${fmtBytes(sm.prev_bytes)}</b></td><td class="num"><b>${fmtDelta(sm.delta_pct)}</b></td><td></td></tr>
       </table>` : `<div class="empty">${esc(t('bill.no_objects'))}</div>`}
+      ${(j.total_rows || 0) > 50 ? `<div class="blctl" style="margin-top:8px">
+        <button class="btn sm" id="blPrevPage" ${billOffset ? '' : 'disabled'}>${esc(t('bill.prev_page'))}</button>
+        <span class="muted">${esc(t('bill.page_info', {a: nf(billOffset + 1), b: nf(billOffset + rows.length), n: nf(j.total_rows)}))}</span>
+        <button class="btn sm" id="blNextPage" ${billOffset + rows.length < j.total_rows ? '' : 'disabled'}>${esc(t('bill.next_page'))}</button>
+      </div>` : ''}
       ${ro || prods.length ? '' : `<div class="nmform" style="flex-wrap:wrap;margin-top:10px">
         <select id="blObj" style="min-width:16em" aria-label="${esc(t('bill.object'))}">
           ${invAddrs.map(x => `<option value="v:${esc(x.addr)}">${esc(x.addr)}${x.label ? ' · ' + esc(x.label) : ''}</option>`).join('')}
@@ -2299,6 +2324,9 @@ views.billing = async (el) => {
       tr.onclick = open;
       tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
     });
+    const pp = $('#blPrevPage'), np = $('#blNextPage');
+    if (pp) pp.onclick = () => { billOffset = Math.max(0, billOffset - 50); load(); };
+    if (np) np.onclick = () => { billOffset += 50; load(); };
     const pick = $('#blPick');
     if (pick) {
       $('#blObj').onchange = () => { $('#blVip').hidden = $('#blObj').value !== 'vip'; $('#blSubnet').hidden = $('#blObj').value !== 'subnet'; };
@@ -2315,6 +2343,7 @@ views.billing = async (el) => {
     const msg = $('#blExpMsg');
     msg.textContent = '';
     const p = single ? new URLSearchParams(singleParams) : overviewParams();
+    p.delete('limit'); p.delete('offset'); // the file is the whole scope, not the page shown
     p.set('format', billFmt);
     if (!single && $('#blSplit').checked) p.set('split', 'group');
     const fn = $('#blFile').value.trim();
@@ -2353,14 +2382,33 @@ views.billing = async (el) => {
     $('#blFrom').hidden = $('#blTo').hidden = billRange !== 'custom';
     if (billRange !== 'custom') load();
   });
-  wireSeg('#blGroup', k => { billGroup = k; load(); });
+  wireSeg('#blGroup', k => { billGroup = k; billOffset = 0; load(); });
   wireSeg('#blGran', k => { billGran = k; load(); });
   wireSeg('#blFmt', k => { billFmt = k; });
   $('#blGo').onclick = load;
-  $('#blSort').onchange = load;
+  $('#blSort').onchange = () => { billOffset = 0; load(); };
   let searchTimer = 0;
-  $('#blSearch').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(load, 350); };
+  $('#blSearch').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { billOffset = 0; load(); }, 350); };
   $('#blDownload').onclick = () => downloadExport(null, false);
+  const runQuery = async () => {
+    const q = $('#blQuery').value.trim(), msg = $('#blMsg');
+    if (!q) return;
+    const res = await fetch('/api/billing/lookup?q=' + encodeURIComponent(q)).catch(() => null);
+    const j = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) {
+      if (j.code === 'bad_ip' && j.suggestion) {
+        msg.innerHTML = `${esc(t('bill.bad_ip', {s: j.suggestion}))} <button class="btn sm" id="blUseQ">${esc(t('bill.apply_suggestion'))}</button>`;
+        $('#blUseQ').onclick = () => { $('#blQuery').value = j.suggestion; msg.textContent = ''; runQuery(); };
+      } else {
+        msg.textContent = res ? failText(res, j) : t('err.network');
+      }
+      return;
+    }
+    msg.textContent = '';
+    loadDetail(j.kind, j.name);
+  };
+  $('#blQueryGo').onclick = runQuery;
+  $('#blQuery').onkeydown = e => { if (e.key === 'Enter') runQuery(); };
   if (paid() || ro) {
     const box = document.createElement('div');
     box.className = 'panel c12'; box.id = 'stPanel';

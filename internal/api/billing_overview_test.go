@@ -20,6 +20,7 @@ func overviewServer(t *testing.T) (*Server, time.Time) {
 	s, ts := billingServer(t)
 	if err := s.Inv.Parse("product Shop vip=203.0.113.10,203.0.113.11\n" +
 		"product Other vip=203.0.113.20\n" +
+		"net 203.0.113.0/28 DMZ\n" +
 		"host 198.51.100.9 Spare box\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -68,8 +69,15 @@ func TestBillingOverviewGroupings(t *testing.T) {
 	if trendSum != ov.Summary.Bytes {
 		t.Errorf("trend adds to %d, summary %d", trendSum, ov.Summary.Bytes)
 	}
-	// by VIP: the members' own figures, inside traffic on both sides
-	_, ov = get("/api/billing/overview?group_by=vip&" + win)
+	// by IP group: the named network bills like the addresses in it
+	_, ov = get("/api/billing/overview?group_by=group&" + win)
+	if len(ov.Rows) != 1 || ov.Rows[0].Name != "DMZ" || ov.Rows[0].Kind != "group" ||
+		ov.Rows[0].Label != "203.0.113.0/28" || ov.Rows[0].Bytes != 17000 {
+		t.Errorf("group rows: %+v", ov.Rows)
+	}
+	// by single IP: the members' own figures, inside traffic on both
+	// sides; the older vip spelling answers the same
+	_, ov = get("/api/billing/overview?group_by=ip&" + win)
 	byName := map[string]billingRow{}
 	for _, r := range ov.Rows {
 		byName[r.Name] = r
@@ -94,6 +102,11 @@ func TestBillingOverviewGroupings(t *testing.T) {
 	if len(ov.Rows) != 1 || ov.Rows[0].Name != "Other" || ov.Summary.Bytes != 17000 {
 		t.Errorf("search: %+v", ov)
 	}
+	// pagination cuts the page, never the summary or the row count
+	_, ov = get("/api/billing/overview?group_by=ip&limit=2&offset=1&" + win)
+	if len(ov.Rows) != 2 || ov.TotalRows != 4 || ov.Summary.Objects != 4 {
+		t.Errorf("page: rows %d total_rows %d objects %d", len(ov.Rows), ov.TotalRows, ov.Summary.Objects)
+	}
 	// the refusals carry a suggestion
 	for path, code := range map[string]string{
 		"/api/billing/overview?group_by=banana&" + win:           "bad_group_by",
@@ -101,6 +114,7 @@ func TestBillingOverviewGroupings(t *testing.T) {
 		"/api/billing/overview?sort=banana&" + win:               "bad_sort",
 		"/api/billing/export?group_by=product&format=xml&" + win: "bad_format",
 		"/api/billing/export?group_by=product&split=all&" + win:  "bad_split",
+		"/api/billing/overview?group_by=ip&limit=0&" + win:       "bad_limit",
 	} {
 		w := httptest.NewRecorder()
 		if strings.Contains(path, "export") {
@@ -254,7 +268,7 @@ func TestReadonlyOverviewScope(t *testing.T) {
 	}
 	win := billingWindow(ts)
 	// any grouping it asks for, the answer is its own line only
-	for _, g := range []string{"product", "vip", "subnet", "object"} {
+	for _, g := range []string{"product", "group", "ip", "vip", "subnet", "object"} {
 		w := call("GET", "/api/billing/overview?group_by="+g+"&"+win, "", "shop", "shop-password-1")
 		var ov billingOverview
 		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &ov) != nil ||
@@ -288,9 +302,78 @@ func TestReadonlyOverviewScope(t *testing.T) {
 	if w := call("GET", own, "", "shop", "shop-password-1"); w.Code != 200 {
 		t.Errorf("ro own statement file: %d %s", w.Code, w.Body)
 	}
+	// a member of its own line asked for alone is still another
+	// object than the line: refused, like every other object
+	for _, path := range []string{
+		"/api/billing?ip=203.0.113.10&" + win,
+		"/api/billing?ip=203.0.113.20&" + win,
+		"/api/billing?vip=203.0.113.10,203.0.113.11&" + win,
+		"/api/billing?group=DMZ&" + win,
+		"/api/billing/lookup?q=203.0.113.20",
+		"/api/billing/lookup?q=203.0.113.0/24",
+	} {
+		if w := call("GET", path, "", "shop", "shop-password-1"); w.Code != 403 ||
+			!strings.Contains(w.Body.String(), `"readonly_scope"`) {
+			t.Errorf("ro %s: %d %s, want 403 readonly_scope", path, w.Code, w.Body)
+		}
+	}
+	if w := call("GET", "/api/billing/lookup?q=Shop", "", "shop", "shop-password-1"); w.Code != 200 {
+		t.Errorf("ro lookup own line: %d %s", w.Code, w.Body)
+	}
 	// and the administrator still sees both
 	w = call("GET", "/api/statements", "", "admin", "admin-password-1")
 	if !strings.Contains(w.Body.String(), `"group":"Other"`) {
 		t.Errorf("admin statements: %s", w.Body)
+	}
+}
+
+// The IP lookup settles typed text: one IP, an IP list, a CIDR, a
+// product line or IP group name; near misses are refused with the
+// nearest spelling that works, impossibilities plainly.
+func TestBillingLookup(t *testing.T) {
+	s, _ := overviewServer(t)
+	lookup := func(q string) (*httptest.ResponseRecorder, map[string]any) {
+		w := httptest.NewRecorder()
+		s.billingLookup(w, httptest.NewRequest("GET", "/api/billing/lookup?q="+q, nil))
+		var out map[string]any
+		json.Unmarshal(w.Body.Bytes(), &out)
+		return w, out
+	}
+	for q, want := range map[string][2]string{
+		"203.0.113.10":              {"vip", "203.0.113.10"},
+		"203.0.113.10,203.0.113.11": {"vip", "203.0.113.10,203.0.113.11"},
+		"203.0.113.0/24":            {"subnet", "203.0.113.0/24"},
+		"Shop":                      {"product", "Shop"},
+		"DMZ":                       {"group", "DMZ"},
+		"2001:db8::1":               {"vip", "2001:db8::1"},
+	} {
+		w, out := lookup(q)
+		if w.Code != 200 || out["kind"] != want[0] || out["name"] != want[1] {
+			t.Errorf("lookup %q: %d %v, want %v", q, w.Code, out, want)
+		}
+	}
+	// a single IP says where it belongs
+	if _, out := lookup("203.0.113.10"); out["product"] != "Shop" || out["network"] != "DMZ" {
+		t.Errorf("lookup belonging: %v", out)
+	}
+	// ambiguous forms: refused, with the recommended spelling
+	for q, suggestion := range map[string]string{
+		"203.0.113.10/24":           "203.0.113.0/24",
+		"203.0.113.10/33":           "203.0.113.0/24",
+		"203.0.113.010":             "203.0.113.10",
+		"203。0。113。10":              "203.0.113.10",
+		"203.0.113.10，203.0.113.11": "203.0.113.10,203.0.113.11",
+	} {
+		w, out := lookup(q)
+		if w.Code != 400 || out["code"] != "bad_ip" || out["suggestion"] != suggestion {
+			t.Errorf("lookup %q: %d %v, want 400 bad_ip suggesting %s", q, w.Code, out, suggestion)
+		}
+	}
+	// impossible forms: refused plainly
+	for _, q := range []string{"", "banana", "999.1.1.1", "203.0.113", "203.0.113.10/24/1"} {
+		w, out := lookup(q)
+		if w.Code != 400 || out["code"] != "bad_ip" {
+			t.Errorf("lookup %q: %d %v, want 400 bad_ip", q, w.Code, out)
+		}
 	}
 }

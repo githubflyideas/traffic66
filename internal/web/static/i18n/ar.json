@@ -1095,7 +1095,7 @@
 "bill.title": "الفوترة",
 "bill.group_by": "التجميع حسب",
 "bill.g_product": "خط المنتج",
-"bill.g_vip": "VIP",
+"bill.g_vip": "IP واحد",
 "bill.g_subnet": "الشبكة الفرعية",
 "bill.g_object": "كل الكائنات",
 "bill.granularity": "التفصيل",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "اختر صفًا للتفاصيل اليومية",
 "bill.period": "الفترة",
 "bill.statements_of": "الكشوف المجمدة",
-"bill.overview_sub": "كل كائنات الفوترة جنبًا إلى جنب، مجمعة ومقارنة بالفترة السابقة."
+"bill.overview_sub": "كل كائنات الفوترة جنبًا إلى جنب، مجمعة ومقارنة بالفترة السابقة.",
+"bill.g_group": "مجموعة IP",
+"bill.g_ip": "IP واحد",
+"bill.g_list": "مجموعة IP (قائمة)",
+"bill.query": "بحث عن IP",
+"bill.query_go": "بحث",
+"bill.bad_ip": "هذا ليس IP ولا قائمة IP ولا نطاق CIDR. هل تقصد {s}؟",
+"bill.prev_page": "الصفحة السابقة",
+"bill.next_page": "الصفحة التالية",
+"bill.page_info": "الصفوف {a}–{b} من {n}"
 }

@@ -1095,7 +1095,7 @@
 "bill.title": "Abrechnung",
 "bill.group_by": "Gruppieren nach",
 "bill.g_product": "Produktlinie",
-"bill.g_vip": "VIP",
+"bill.g_vip": "Einzelne IP",
 "bill.g_subnet": "Subnetz",
 "bill.g_object": "Alle Objekte",
 "bill.granularity": "Granularität",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "Zeile wählen für Tagesdetails",
 "bill.period": "Zeitraum",
 "bill.statements_of": "Eingefrorene Abrechnungen",
-"bill.overview_sub": "Alle Abrechnungsobjekte nebeneinander, gruppiert und mit der Vorperiode verglichen."
+"bill.overview_sub": "Alle Abrechnungsobjekte nebeneinander, gruppiert und mit der Vorperiode verglichen.",
+"bill.g_group": "IP-Gruppe",
+"bill.g_ip": "Einzelne IP",
+"bill.g_list": "IP-Gruppe (Liste)",
+"bill.query": "IP suchen",
+"bill.query_go": "Suchen",
+"bill.bad_ip": "Das ist keine IP, IP-Liste oder CIDR-Bereich. Meinten Sie {s}?",
+"bill.prev_page": "Vorherige Seite",
+"bill.next_page": "Nächste Seite",
+"bill.page_info": "Zeilen {a}–{b} von {n}"
 }

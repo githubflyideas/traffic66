@@ -349,7 +349,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # 合併計費的產品線（企業版、MSP 版）
+product Shop vip=203.0.113.10,203.0.113.11  # 合併計費的產品線（企業版、MSP 版）分組可按產品線、IP 群組（台帳 `net` 行）、單一 IP、子網或全部物件，每頁 50 列。查詢框可直接開啟一份帳單：輸入單一 IP、多個合併計費的 IP 或 CIDR 網段；寫得接近但不對會被拒絕並給出建議寫法。點群組裡的成員可下鑽到該單一 IP，麵包屑可返回。
 ```
 
 私網位址段始終視為自有網段。點選 **儲存** 後即生效，無需重新啟動。

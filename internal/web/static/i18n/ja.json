@@ -1095,7 +1095,7 @@
 "bill.title": "請求",
 "bill.group_by": "グループ",
 "bill.g_product": "製品ライン",
-"bill.g_vip": "VIP",
+"bill.g_vip": "単一IP",
 "bill.g_subnet": "サブネット",
 "bill.g_object": "全オブジェクト",
 "bill.granularity": "粒度",
@@ -1128,5 +1128,14 @@
 "bill.drill_hint": "行を選ぶと日別詳細",
 "bill.period": "期間",
 "bill.statements_of": "凍結済み明細",
-"bill.overview_sub": "全請求オブジェクトを並べて、グループ化と前期比較。"
+"bill.overview_sub": "全請求オブジェクトを並べて、グループ化と前期比較。",
+"bill.g_group": "IPグループ",
+"bill.g_ip": "単一IP",
+"bill.g_list": "IPグループ（リスト）",
+"bill.query": "IPを検索",
+"bill.query_go": "検索",
+"bill.bad_ip": "IP、IPリスト、CIDR範囲ではありません。{s} のことですか？",
+"bill.prev_page": "前のページ",
+"bill.next_page": "次のページ",
+"bill.page_info": "{n} 件中 {a}–{b} 件"
 }

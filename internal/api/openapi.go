@@ -31,19 +31,24 @@ func (s *Server) openapi(w http.ResponseWriter, r *http.Request) {
 	// the export shapes and the file-name template without the page.
 	billingParams := map[string][]map[string]any{
 		"/api/billing": {
-			{"name": "product", "in": "query", "schema": map[string]any{"type": "string"}, "description": "product line name; or vip= (comma-separated addresses) or subnet= (CIDR)"},
+			{"name": "product", "in": "query", "schema": map[string]any{"type": "string"}, "description": "product line name; or ip= (one address), vip= (comma-separated addresses billed together), group= (a named IP group) or subnet= (CIDR)"},
 			{"name": "month", "in": "query", "schema": map[string]any{"type": "string"}, "description": "calendar month YYYY-MM in the viewer's zone, instead of from/to"},
 		},
 		"/api/billing/overview": {
-			{"name": "group_by", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"product", "vip", "subnet", "object"}}, "description": "grouping of the rows; default product. A read-only account always gets its bound object only"},
+			{"name": "group_by", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"product", "group", "ip", "subnet", "object"}}, "description": "grouping of the rows: product lines, IP groups (named networks), single IPs, subnets, or every object; default product. A read-only account always gets its bound object only"},
 			{"name": "granularity", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"day", "month"}}, "description": "series and trend bucket; default day"},
 			{"name": "month", "in": "query", "schema": map[string]any{"type": "string"}, "description": "calendar month YYYY-MM in the viewer's zone, instead of from/to (at most 400 days)"},
 			{"name": "search", "in": "query", "schema": map[string]any{"type": "string"}, "description": "rows whose name or label contains this; the summary stays the whole scope's"},
 			{"name": "sort", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"bytes", "in_bytes", "out_bytes", "name", "share", "delta_pct"}}, "description": "row order; default bytes"},
 			{"name": "order", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"asc", "desc"}}, "description": "default desc, asc for sort=name"},
+			{"name": "limit", "in": "query", "schema": map[string]any{"type": "integer"}, "description": "rows per page (the summary covers the whole scope; total_rows says how many)"},
+			{"name": "offset", "in": "query", "schema": map[string]any{"type": "integer"}, "description": "first row of the page"},
+		},
+		"/api/billing/lookup": {
+			{"name": "q", "in": "query", "schema": map[string]any{"type": "string"}, "description": "one IP, comma-separated IPs billed together, a CIDR range, a product line name or an IP group name; a near miss is 400 bad_ip with a suggestion"},
 		},
 		"/api/billing/export": {
-			{"name": "group_by", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"product", "vip", "subnet", "object"}}, "description": "export the grouped overview; without it, the one object named by product/vip/subnet"},
+			{"name": "group_by", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"product", "group", "ip", "subnet", "object"}}, "description": "export the grouped overview; without it, the one object named by product/vip/subnet"},
 			{"name": "format", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"csv", "json"}}, "description": "default csv; the file carries its counting basis"},
 			{"name": "split", "in": "query", "schema": map[string]any{"type": "string", "enum": []string{"group"}}, "description": "one file per group in a zip"},
 			{"name": "filename", "in": "query", "schema": map[string]any{"type": "string"}, "description": "file name template; placeholders {object} {group} {month} {date} {from} {to}. An unusable name is 400 bad_filename with a suggestion"},
