@@ -377,7 +377,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # ditagih bersama (Enterprise, MSP) Baris dikelompokkan menurut lini produk, grup IP (baris `net` di inventaris), IP tunggal, subnet, atau semua objek, lima puluh per halaman. Kotak pencarian membuka tagihan langsung: ketik satu IP, beberapa IP yang ditagih bersama, atau rentang CIDR; masukan yang hampir benar ditolak dengan ejaan terdekat yang bisa dipakai. Memilih anggota grup masuk ke IP tunggal itu, dengan remah roti untuk kembali.
+product Shop vip=203.0.113.10,203.0.113.11  # ditagih bersama (Enterprise, MSP)
 ```
 
 Rentang privat selalu dianggap milik Anda. Perubahan berlaku saat
@@ -473,7 +473,7 @@ kecil bisa tersembunyi di balik sampling.
 
 ### Statistik lalu lintas dan akun hanya-baca
 
-**Penagihan** menampilkan semua objek penagihan berdampingan: kartu ringkasan (total, masuk, keluar, lalu lintas internal, jumlah objek, periode sebelumnya), tren, dan tabel yang dikelompokkan menurut lini produk, VIP, subnet, atau semua objek, dengan pangsa, periode sebelumnya, perubahan, dan persentil 95 per baris. Jendelanya hari ini, 7 atau 30 hari, bulan ini, bulan lalu, atau rentang bebas; granularitasnya harian atau bulanan. Baris dapat dicari, diurutkan, dan membuka rincian harian, pembagian anggota, serta laporan bekunya. Lini produk adalah VIP yang ditagih bersama: di inventaris `product <nama> vip=203.0.113.10,203.0.113.11` (satu alamat hanya milik satu lini).
+**Penagihan** menampilkan semua objek penagihan berdampingan: kartu ringkasan (total, masuk, keluar, lalu lintas internal, jumlah objek, periode sebelumnya), tren, dan tabel yang dikelompokkan menurut lini produk, IP, subnet, atau semua objek, dengan pangsa, periode sebelumnya, perubahan, dan persentil 95 per baris. Jendelanya hari ini, 7 atau 30 hari, bulan ini, bulan lalu, atau rentang bebas; granularitasnya harian atau bulanan. Baris dapat dicari, diurutkan, dan membuka rincian harian, pembagian anggota, serta laporan bekunya. Lini produk adalah VIP yang ditagih bersama: di inventaris `product <nama> vip=203.0.113.10,203.0.113.11` (satu alamat hanya milik satu lini). Baris dikelompokkan menurut lini produk, grup IP (baris `net` di inventaris), IP tunggal, subnet, atau semua objek, lima puluh per halaman. Kotak pencarian membuka tagihan langsung: ketik satu IP, beberapa IP yang ditagih bersama, atau rentang CIDR; masukan yang hampir benar ditolak dengan ejaan terdekat yang bisa dipakai. Memilih anggota grup masuk ke IP tunggal itu, dengan remah roti untuk kembali.
 
 **Ekspor** menulis angka yang sama ke berkas: CSV atau JSON, seluruh pengelompokan atau satu berkas per grup dalam zip, dengan nama berkas pilihan — `{object}`, `{group}`, `{month}`, `{date}`, `{from}`, dan `{to}` diisi, dan nama yang tidak dapat dipakai ditolak dengan usulan. Berkas membawa dasar penghitungannya (masuk + keluar, lalu lintas internal dihitung sekali, rekaman flow yang disampel, jendela dan kelengkapannya), agar tetap jelas arti angkanya di luar halaman. Bulan yang selesai juga dibekukan per lini produk sebagai **laporan bulanan** (angka per jam, SHA-256, tidak pernah ditulis ulang), terdaftar di bawah tabel untuk diunduh, dicetak, dan diperiksa. Penagihan tersedia dengan lisensi Enterprise dan MSP; satu subnet utuh juga dapat ditagih.
 

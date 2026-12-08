@@ -373,7 +373,7 @@ iface  192.0.2.1 3     ISP uplink speed=1000000000 tag=uplink default
 host   10.10.3.27      Finance PC
 snmp   192.0.2.1       public                       # read counters over SNMPv2c
 snmp   192.0.2.9       s3cret  10.99.0.9:161        # other management address
-product Shop vip=203.0.113.10,203.0.113.11  # tính cước chung (Enterprise, MSP) Các dòng nhóm theo dòng sản phẩm, nhóm IP (dòng `net` trong kho), IP đơn, mạng con hoặc mọi đối tượng, năm mươi dòng mỗi trang. Hộp tra cứu mở hóa đơn trực tiếp: nhập một IP đơn, nhiều IP tính chung hoặc dải CIDR; nhập gần đúng bị từ chối kèm cách viết gần nhất dùng được. Chọn thành viên của nhóm sẽ vào IP đơn đó, với breadcrumb để quay lại.
+product Shop vip=203.0.113.10,203.0.113.11  # tính cước chung (Enterprise, MSP)
 ```
 
 Các dải địa chỉ private luôn được coi là của bạn. Thay đổi có hiệu lực khi
@@ -468,7 +468,7 @@ bị lọt qua do lấy mẫu.
 
 ### Thống kê lưu lượng và tài khoản chỉ đọc
 
-Trang **Hóa đơn** hiển thị mọi đối tượng hóa đơn cạnh nhau: thẻ tóm tắt (tổng, vào, ra, lưu lượng nội bộ, số đối tượng, kỳ trước), xu hướng, và bảng nhóm theo dòng sản phẩm, VIP, mạng con hoặc mọi đối tượng, với tỷ trọng, kỳ trước, thay đổi và phân vị 95 ở mỗi hàng. Khoảng thời gian là hôm nay, 7 hoặc 30 ngày, tháng này, tháng trước hoặc khoảng tùy chọn; độ chi tiết theo ngày hoặc theo tháng. Các hàng có thể tìm, sắp xếp, và chọn một hàng sẽ mở chi tiết theo ngày, phần tách thành viên và báo cáo đã đóng băng của nó. Dòng sản phẩm là các VIP được tính cước chung: trong sổ quản lý ghi `product <tên> vip=203.0.113.10,203.0.113.11` (mỗi địa chỉ chỉ thuộc một dòng).
+Trang **Hóa đơn** hiển thị mọi đối tượng hóa đơn cạnh nhau: thẻ tóm tắt (tổng, vào, ra, lưu lượng nội bộ, số đối tượng, kỳ trước), xu hướng, và bảng nhóm theo dòng sản phẩm, IP, mạng con hoặc mọi đối tượng, với tỷ trọng, kỳ trước, thay đổi và phân vị 95 ở mỗi hàng. Khoảng thời gian là hôm nay, 7 hoặc 30 ngày, tháng này, tháng trước hoặc khoảng tùy chọn; độ chi tiết theo ngày hoặc theo tháng. Các hàng có thể tìm, sắp xếp, và chọn một hàng sẽ mở chi tiết theo ngày, phần tách thành viên và báo cáo đã đóng băng của nó. Dòng sản phẩm là các VIP được tính cước chung: trong sổ quản lý ghi `product <tên> vip=203.0.113.10,203.0.113.11` (mỗi địa chỉ chỉ thuộc một dòng). Các dòng nhóm theo dòng sản phẩm, nhóm IP (dòng `net` trong kho), IP đơn, mạng con hoặc mọi đối tượng, năm mươi dòng mỗi trang. Hộp tra cứu mở hóa đơn trực tiếp: nhập một IP đơn, nhiều IP tính chung hoặc dải CIDR; nhập gần đúng bị từ chối kèm cách viết gần nhất dùng được. Chọn thành viên của nhóm sẽ vào IP đơn đó, với breadcrumb để quay lại.
 
 **Xuất** ghi cùng các con số ra tệp: CSV hoặc JSON, toàn bộ nhóm hoặc mỗi nhóm một tệp trong zip, với tên tệp bạn chọn — `{object}`, `{group}`, `{month}`, `{date}`, `{from}` và `{to}` được điền vào, và tên không dùng được sẽ bị từ chối kèm gợi ý. Tệp mang theo cơ sở tính của nó (vào + ra, lưu lượng nội bộ tính một lần, bản ghi luồng được lấy mẫu, khoảng và tính đầy đủ), để ngoài trang vẫn rõ ý nghĩa của các con số. Tháng đã kết thúc cũng được đóng băng theo từng dòng sản phẩm thành **báo cáo tháng** (số theo giờ, SHA-256, không bao giờ viết lại), liệt kê dưới bảng để tải xuống, in và kiểm tra. Hóa đơn có trong giấy phép Enterprise và MSP; cũng có thể tính theo cả một mạng con.
 

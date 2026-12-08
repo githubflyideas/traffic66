@@ -109,7 +109,7 @@ En la interfaz web: **Ayuda** en el menú. En GitHub: [MANUAL.es.md](MANUAL.es.m
 | Cuentas | 3 | 10 | ilimitadas | ilimitadas |
 | Informes y páginas | marca «traffic66 SIN REGISTRAR» | sin marca | sin marca | sin marca |
 | Uso en producción por organizaciones mayores | 30 días | ✓ | ✓ | ✓ |
-| Hallazgos, Facturación (estadísticas agrupadas, exportación, estados mensuales), Comprobación de interfaces, Inventario | – | – | ✓ | ✓ |
+| Hallazgos, Facturación (por línea de producto, grupo de IP o IP única; exportación, estados mensuales), Comprobación de interfaces, Inventario | – | – | ✓ | ✓ |
 | Cuentas de solo lectura, gráficos incrustados, su propio logotipo | – | – | ✓ | ✓ |
 | Inicio de sesión con LDAP / Active Directory, syslog a un SIEM | – | – | ✓ | ✓ |
 | Marca blanca (su propio nombre de producto) | – | – | – | ✓ |

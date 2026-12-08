@@ -109,7 +109,7 @@ Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)
 | Akun | 3 | 10 | tanpa batas | tanpa batas |
 | Laporan dan halaman | tanda "traffic66 BELUM TERDAFTAR" | tanpa tanda | tanpa tanda | tanpa tanda |
 | Penggunaan produksi oleh organisasi besar | 30 hari | ✓ | ✓ | ✓ |
-| Temuan, Penagihan (statistik berkelompok, ekspor, laporan bulanan), Pemeriksaan antarmuka, Inventaris | – | – | ✓ | ✓ |
+| Temuan, Penagihan (menurut lini produk, grup IP, atau IP tunggal; ekspor, laporan bulanan), Pemeriksaan antarmuka, Inventaris | – | – | ✓ | ✓ |
 | Akun hanya-baca, grafik tersemat, logo sendiri | – | – | ✓ | ✓ |
 | Masuk dengan LDAP / Active Directory, syslog ke SIEM | – | – | ✓ | ✓ |
 | White label (nama produk Anda sendiri) | – | – | – | ✓ |
