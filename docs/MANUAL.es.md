@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | **Español** | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | **Español** | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — colector y analizador de tráfico NetFlow, sFlow e IPFIX
 
@@ -101,7 +101,7 @@ Después:
 | Listar usuarios | `./traffic66 passwd -list` |
 | Contraseña solo para esta ejecución (scripts, contenedores) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | Interfaz de terminal en la máquina de traffic66 | `./traffic66 tui` |
-| Interfaz de terminal a un servidor remoto | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| Interfaz de terminal a un servidor remoto | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Idioma de la interfaz de terminal | `./traffic66 tui -lang ja` |
 | Analizar un archivo de captura | `./traffic66 capture.pcap` |
 | Enviar flujos de prueba a un colector | `./traffic66 simulate -to 192.0.2.50` |
@@ -274,6 +274,8 @@ Los cambios se aplican al instante. Salvo la gestión de usuarios, todos los
 usuarios tienen los mismos permisos. Para scripts y contenedores, `TRAFFIC66_PASSWORD=…` (o `-password`)
 acepta en esa ejecución solo `-user` con esa contraseña. Cinco contraseñas
 erróneas en un minuto bloquean la dirección durante un minuto.
+
+La opción `-password` hace lo mismo para una ejecución, pero está obsoleta: una contraseña en la línea de comandos se ve en la lista de procesos, así que use `TRAFFIC66_PASSWORD` o el archivo de contraseñas. Lo mismo vale para `traffic66 tui -password`.
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -492,7 +494,7 @@ paquetes.
 ![Análisis offline: archivos de captura con sus paquetes, flujos y tiempo](images/sandbox.png)
 
 **Interfaz de terminal**: `traffic66 tui` en la máquina de traffic66, o
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 Tres páginas: **1 Top** (clientes, servidores, aplicaciones, puertos, redes (AS) y países/regiones por tasa; ← → cambia, Enter abre acciones), **2 Interfaces** (tasa, uso y conciliación por equipo e interfaz, con el muestreo y la pérdida de cada equipo; Enter despliega la tendencia y los hosts/aplicaciones principales) y **3 Buscar** (registros de flujo para filtros como `ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1`). Teclas: `/` filtro, Retroceso/`c` quitar/borrar, `t` periodo (5 min a 24 horas), `u` bits/s, bytes o paquetes/s, `p` pausa, `+`/`-` intervalo de actualización, `w` abre la misma vista en el navegador, `?` ayuda, `q` salir; `-lang` elige el idioma y `NO_COLOR` quita los colores.
 
 ![Interfaz de terminal: Top](images/tui-top.png)

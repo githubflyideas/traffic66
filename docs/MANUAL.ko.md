@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | **한국어**
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | **한국어** | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — NetFlow, sFlow, IPFIX 수집기 및 트래픽 분석기
 
@@ -93,7 +93,7 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 | 사용자 목록 | `./traffic66 passwd -list` |
 | 이번 실행에만 쓰는 비밀번호(스크립트, 컨테이너) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | traffic66 컴퓨터에서 터미널 UI | `./traffic66 tui` |
-| 원격 서버에 터미널 UI 접속 | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| 원격 서버에 터미널 UI 접속 | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | 터미널 UI 언어 | `./traffic66 tui -lang ja` |
 | 캡처 파일 분석 | `./traffic66 capture.pcap` |
 | 수집기로 테스트 플로우 전송 | `./traffic66 simulate -to 192.0.2.50` |
@@ -257,6 +257,8 @@ Start-ScheduledTask -TaskName traffic66
 
 변경은 즉시 적용됩니다. 사용자 관리를 제외하면 모든 사용자의 권한은 같습니다. 스크립트와 컨테이너에서는 `TRAFFIC66_PASSWORD=…`(또는 `-password`)를 지정하면 그 실행에서는 `-user`와 그 비밀번호만 받습니다. 1분 안에 비밀번호를 다섯 번 틀리면 그 주소는 1분 동안 차단됩니다.
 
+`-password` 옵션도 한 번 실행할 때는 같은 일을 하지만, 더 이상 권장되지 않습니다. 명령줄에 쓴 비밀번호는 프로세스 목록에서 보이므로 `TRAFFIC66_PASSWORD`나 비밀번호 파일을 사용하세요. `traffic66 tui -password`도 마찬가지입니다。
+
 <a id="4-send-flows-from-your-devices"></a>
 
 ### LDAP / Active Directory 로그인
@@ -410,7 +412,7 @@ product Shop vip=203.0.113.10,203.0.113.11  # 함께 과금하는 제품 라인(
 
 ![오프라인 분석: 캡처 파일과 패킷, 플로, 시간](images/sandbox.png)
 
-**터미널 UI**: traffic66 서버에서 `traffic66 tui`, 또는 `traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+**터미널 UI**: traffic66 서버에서 `traffic66 tui`, 또는 `TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 세 페이지: **1 상위**(클라이언트, 서버, 애플리케이션, 포트, 네트워크(AS), 국가/지역을 속도순으로, ← → 전환, Enter 작업), **2 인터페이스**(장비·인터페이스별 속도, 사용률, 대조 및 장비의 샘플링과 손실; Enter로 추이와 상위 호스트/앱 펼치기), **3 검색**(`ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1` 같은 조건으로 플로 레코드 조회). 키: `/` 필터, Backspace/`c` 제거/모두 지우기, `t` 기간(5분~24시간), `u` bit/s·바이트·패킷/초, `p` 일시정지, `+`/`-` 새로고침 간격, `w` 같은 보기를 브라우저에서 열기, `?` 도움말, `q` 종료. `-lang`으로 언어를, `NO_COLOR`로 색 없음을 고릅니다.
 
 ![터미널 UI: 상위](images/tui-top.png)

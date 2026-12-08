@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | **العربية** | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | **العربية** | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 <div dir="rtl">
 
@@ -101,7 +101,7 @@ macOS: شغّل أولًا `xattr -dr com.apple.quarantine .` داخل المج�
 | سرد المستخدمين | `./traffic66 passwd -list` |
 | كلمة مرور لهذا التشغيل فقط (سكربتات، حاويات) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | الواجهة الطرفية على جهاز traffic66 | `./traffic66 tui` |
-| الواجهة الطرفية إلى خادم بعيد | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| الواجهة الطرفية إلى خادم بعيد | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | لغة الواجهة الطرفية | `./traffic66 tui -lang ja` |
 | تحليل ملف التقاط | `./traffic66 capture.pcap` |
 | إرسال تدفقات اختبار إلى مجمّع | `./traffic66 simulate -to 192.0.2.50` |
@@ -273,6 +273,8 @@ LDAP / Active Directory ([أدناه](#تسجيل-الدخول-عبر-ldap--acti
 الصلاحيات نفسها. للسكربتات والحاويات، يقبل `TRAFFIC66_PASSWORD=…` (أو `-password`) المستخدم `-user` فقط
 بكلمة المرور تلك طوال ذلك التشغيل. خمس كلمات مرور خاطئة خلال دقيقة تحظر
 العنوان لمدة دقيقة.
+
+يفعل الخيار `-password` الشيء نفسه لتشغيل واحد، لكنه مهجور: كلمة المرور في سطر الأوامر تظهر في قائمة العمليات، فاستخدم `TRAFFIC66_PASSWORD` أو ملف كلمات المرور بدلًا من ذلك. وينطبق الأمر نفسه على `traffic66 tui -password`.
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -475,7 +477,7 @@ Geolocation by DB-IP"، [db-ip.com](https://db-ip.com))؛ وتحدّثهما **�
 ![التحليل دون اتصال: ملفات الالتقاط مع حزمها وتدفقاتها ووقتها](images/sandbox.png)
 
 **الواجهة الطرفية**: `traffic66 tui` على جهاز traffic66، أو
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 ثلاث صفحات: **1 الأعلى** (العملاء والخوادم والتطبيقات والمنافذ والشبكات (AS) والدول/المناطق حسب المعدل؛ ← → للتبديل، وEnter للإجراءات)، و**2 الواجهات** (المعدل والاستخدام والمطابقة لكل جهاز وواجهة، مع أخذ العينات والفقد لكل جهاز؛ Enter يعرض الاتجاه وأعلى المضيفين/التطبيقات)، و**3 بحث** (سجلات التدفق لعوامل تصفية مثل `ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1`). المفاتيح: `/` تصفية، Backspace/`c` إزالة/مسح، `t` النطاق الزمني (5 دقائق إلى 24 ساعة)، `u` بت/ث أو بايت أو حزم/ث، `p` إيقاف مؤقت، `+`/`-` فترة التحديث، `w` فتح العرض نفسه في المتصفح، `?` مساعدة، `q` خروج؛ `-lang` يختار اللغة و`NO_COLOR` يلغي الألوان.
 
 ![الواجهة الطرفية: الأعلى](images/tui-top.png)

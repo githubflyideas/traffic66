@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | **اردو** | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | **اردو** | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 <div dir="rtl">
 
@@ -101,7 +101,7 @@ macOS: پہلے اس فولڈر میں `xattr -dr com.apple.quarantine .` چلا
 | صارفین کی فہرست | `./traffic66 passwd -list` |
 | صرف اس رن کا پاس ورڈ (اسکرپٹس، کنٹینرز) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | traffic66 مشین پر ٹرمینل UI | `./traffic66 tui` |
-| ریموٹ سرور سے ٹرمینل UI | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| ریموٹ سرور سے ٹرمینل UI | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | ٹرمینل UI کی زبان | `./traffic66 tui -lang ja` |
 | کیپچر فائل کا تجزیہ | `./traffic66 capture.pcap` |
 | کلیکٹر کو آزمائشی flows بھیجیں | `./traffic66 simulate -to 192.0.2.50` |
@@ -273,6 +273,8 @@ LDAP / Active Directory اکاؤنٹ سے بھی سائن اِن کیا جا س�
 یکساں ہیں۔ scripts اور containers کے لیے `TRAFFIC66_PASSWORD=…` (یا `-password`) اس run میں صرف اسی
 پاس ورڈ کے ساتھ `-user` کو قبول کرتا ہے۔ ایک منٹ میں پانچ غلط پاس ورڈ اس address
 کو ایک منٹ کے لیے block کر دیتے ہیں۔
+
+`-password` اختیار بھی ایک بار چلانے کے لیے یہی کام کرتا ہے، لیکن یہ متروک (deprecated) ہے: کمانڈ لائن پر لکھا پاس ورڈ پروسیس فہرست میں نظر آتا ہے، اس لیے `TRAFFIC66_PASSWORD` یا پاس ورڈ فائل استعمال کریں۔ یہی بات `traffic66 tui -password` پر بھی لاگو ہوتی ہے۔
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -484,7 +486,7 @@ detail پڑھتا ہے، اس لیے سست ہوتا ہے اور صرف اتنا
 ![آف لائن تجزیہ: کیپچر فائلیں، ان کے پیکٹ، فلو اور وقت](images/sandbox.png)
 
 **Terminal UI**: traffic66 مشین پر `traffic66 tui`، یا
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`۔
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`۔
 تین صفحات: **1 ٹاپ** (کلائنٹ، سرور، ایپلیکیشنز، پورٹس، نیٹ ورکس (AS) اور ممالک/علاقے شرح کے لحاظ سے؛ ← → بدلیں، Enter اعمال)، **2 انٹرفیس** (ہر آلے اور انٹرفیس کی شرح، استعمال اور مطابقت، ساتھ ہر آلے کی سیمپلنگ اور نقصان؛ Enter رجحان اور سرفہرست ہوسٹ/ایپس کھولتا ہے) اور **3 تلاش** (`ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1` جیسے فلٹرز سے فلو ریکارڈ)۔ کلیدیں: `/` فلٹر، Backspace/`c` ہٹائیں/صاف، `t` وقت کی حد (5 منٹ سے 24 گھنٹے)، `u` بٹ/س، بائٹس یا پیکٹ/س، `p` روکیں، `+`/`-` ریفریش وقفہ، `w` وہی منظر براؤزر میں، `?` مدد، `q` باہر؛ `-lang` زبان چنتا ہے اور `NO_COLOR` رنگ بند کرتا ہے۔
 
 ![Terminal UI: ٹاپ](images/tui-top.png)

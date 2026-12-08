@@ -1,4 +1,4 @@
-[English](../README.md) | [中文](README.zh.md) | [हिन्दी](README.hi.md) | [Español](README.es.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [বাংলা](README.bn.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Bahasa Indonesia](README.id.md) | [اردو](README.ur.md) | **Deutsch** | [日本語](README.ja.md) | [Tiếng Việt](README.vi.md) | [한국어](README.ko.md)
+[English](../README.md) | [中文](README.zh.md) | [हिन्दी](README.hi.md) | [Español](README.es.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [বাংলা](README.bn.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Bahasa Indonesia](README.id.md) | [اردو](README.ur.md) | **Deutsch** | [日本語](README.ja.md) | [Tiếng Việt](README.vi.md) | [한국어](README.ko.md) | [繁體中文](README.zh-tw.md)
 
 # traffic66 — NetFlow-, sFlow- und IPFIX-Collector und Traffic-Analyzer
 
@@ -75,7 +75,7 @@ Für den normalen Betrieb sind keine Parameter nötig: einfach `./traffic66` sta
 - `./traffic66 tui`  
   Terminaloberfläche auf dem traffic66-Rechner.
 
-- `./traffic66 tui -server http://192.168.1.10:8066 -user admin -password 'your-password'`  
+- `TRAFFIC66_PASSWORD='your-password' ./traffic66 tui -server http://192.168.1.10:8066 -user admin`  
   Terminaloberfläche zu einem entfernten traffic66.
 
 - `./traffic66 demo`  

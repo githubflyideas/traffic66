@@ -1,4 +1,4 @@
-**English** | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+**English** | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — NetFlow, sFlow and IPFIX collector and traffic analyzer
 
@@ -87,7 +87,7 @@ Then:
 | List users | `./traffic66 passwd -list` |
 | Password for this run only (scripts, containers) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | Terminal UI on the traffic66 machine | `./traffic66 tui` |
-| Terminal UI to a remote server | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| Terminal UI to a remote server | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Terminal UI language | `./traffic66 tui -lang ja` |
 | Analyse a capture file | `./traffic66 capture.pcap` |
 | Send test flows to a collector | `./traffic66 simulate -to 192.0.2.50` |
@@ -259,6 +259,8 @@ with that password for that run; the accounts in the password file are left
 alone but not used, and users and passwords cannot be changed from the web
 UI or `/api/users` (they answer `409 fixed`). Five wrong passwords in a minute block the
 address for a minute.
+
+The `-password` option does the same for one run, but it is deprecated: a password on the command line is visible in the process list, so use `TRAFFIC66_PASSWORD` or the password file instead. The same goes for `traffic66 tui -password`.
 
 ### Signing in with LDAP / Active Directory
 
@@ -493,7 +495,7 @@ The time range comes from the packets' own timestamps; API callers pass
 ![Offline analysis: capture files with their packets, flows and time](images/sandbox.png)
 
 **Terminal UI**: `traffic66 tui` on the traffic66 machine, or
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 Three pages: **1 Top** (busiest clients, servers, applications, ports,
 networks and countries/regions by rate; ← → switch, Enter for actions),
 **2 Interfaces** (rates, utilisation and reconciliation per device and

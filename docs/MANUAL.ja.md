@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | **日本語** | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | **日本語** | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — NetFlow・sFlow・IPFIX コレクター兼トラフィックアナライザー
 
@@ -93,7 +93,7 @@ macOS：先にそのフォルダで `xattr -dr com.apple.quarantine .` を実行
 | ユーザー一覧 | `./traffic66 passwd -list` |
 | この起動だけのパスワード（スクリプト、コンテナ） | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | traffic66 のマシンでターミナル UI | `./traffic66 tui` |
-| リモートサーバーにターミナル UI で接続 | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| リモートサーバーにターミナル UI で接続 | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | ターミナル UI の言語 | `./traffic66 tui -lang ja` |
 | キャプチャファイルを解析 | `./traffic66 capture.pcap` |
 | コレクタにテストフローを送信 | `./traffic66 simulate -to 192.0.2.50` |
@@ -257,6 +257,8 @@ Start-ScheduledTask -TaskName traffic66
 
 変更はすぐに反映されます。ユーザー管理を除き、すべてのユーザーの権限は同じです。スクリプトやコンテナでは、`TRAFFIC66_PASSWORD=…`（または `-password`）を指定すると、その実行では `-user` とそのパスワードだけを受け付けます。1 分間に 5 回パスワードを間違えると、そのアドレスは 1 分間ブロックされます。
 
+`-password` オプションでも同じことができますが、非推奨です。コマンドライン上のパスワードはプロセス一覧から見えてしまうため、`TRAFFIC66_PASSWORD` かパスワードファイルを使ってください。`traffic66 tui -password` も同様です。
+
 <a id="4-send-flows-from-your-devices"></a>
 
 ### LDAP / Active Directory でのサインイン
@@ -410,7 +412,7 @@ product Shop vip=203.0.113.10,203.0.113.11  # まとめて課金する製品ラ�
 
 ![オフライン分析：キャプチャファイルとパケット数、フロー数、時間](images/sandbox.png)
 
-**ターミナル UI**：traffic66 のマシンで `traffic66 tui`、または `traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`。
+**ターミナル UI**：traffic66 のマシンで `traffic66 tui`、または `TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`。
 3 つのページ：**1 トップ**（クライアント・サーバー・アプリケーション・ポート・ネットワーク (AS)・国・地域をレート順に表示、← → で切替、Enter で操作）、**2 インターフェース**（機器・インターフェースごとのレート、使用率、照合、機器のサンプリングと損失。Enter で推移と上位ホスト/アプリを展開）、**3 検索**（`ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1` のような条件でフローレコードを表示）。キー操作：`/` フィルター、Backspace/`c` 削除/解除、`t` 期間（5 分〜24 時間）、`u` bit/s・バイト・パケット/秒、`p` 一時停止、`+`/`-` 更新間隔、`w` 同じ表示をブラウザーで開く、`?` ヘルプ、`q` 終了。`-lang` で言語を、`NO_COLOR` で色なしを選べます。
 
 ![ターミナル UI：トップ](images/tui-top.png)

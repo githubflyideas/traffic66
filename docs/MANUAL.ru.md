@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | **Русский** | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | **Русский** | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — коллектор и анализатор трафика NetFlow, sFlow и IPFIX
 
@@ -100,7 +100,7 @@ macOS: сначала выполните в папке `xattr -dr com.apple.quar
 | Список пользователей | `./traffic66 passwd -list` |
 | Пароль только на этот запуск (скрипты, контейнеры) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | Терминальный интерфейс на машине traffic66 | `./traffic66 tui` |
-| Терминальный интерфейс к удалённому серверу | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| Терминальный интерфейс к удалённому серверу | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Язык терминального интерфейса | `./traffic66 tui -lang ja` |
 | Анализ файла захвата | `./traffic66 capture.pcap` |
 | Отправить тестовые потоки на коллектор | `./traffic66 simulate -to 192.0.2.50` |
@@ -273,6 +273,8 @@ Directory ([ниже](#вход-через-ldap--active-directory)).
 пользователей одинаковые права. Для скриптов и контейнеров `TRAFFIC66_PASSWORD=…` (или `-password`) на этот
 запуск принимает только `-user` с этим паролем. Пять неверных паролей за
 минуту блокируют адрес на минуту.
+
+Параметр `-password` делает то же самое на один запуск, но он устарел: пароль в командной строке виден в списке процессов, поэтому используйте `TRAFFIC66_PASSWORD` или файл паролей. То же относится к `traffic66 tui -password`.
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -489,7 +491,7 @@ Geolocation by DB-IP", [db-ip.com](https://db-ip.com)); **Настройки**
 ![Офлайн-анализ: файлы захвата с пакетами, потоками и временем](images/sandbox.png)
 
 **Терминальный интерфейс**: `traffic66 tui` на машине с traffic66 или
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 Три страницы: **1 Топ** (клиенты, серверы, приложения, порты, сети (AS) и страны/регионы по скорости; ← → переключают, Enter — действия), **2 Интерфейсы** (скорость, загрузка и сверка по устройствам и интерфейсам, а также выборка и потери каждого устройства; Enter раскрывает график и топ узлов/приложений) и **3 Поиск** (записи потоков по фильтрам вида `ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1`). Клавиши: `/` фильтр, Backspace/`c` убрать/очистить, `t` период (от 5 мин до 24 часов), `u` бит/с, байты или пакеты/с, `p` пауза, `+`/`-` интервал обновления, `w` открыть то же в браузере, `?` справка, `q` выход; `-lang` выбирает язык, `NO_COLOR` отключает цвета.
 
 ![Терминальный интерфейс: Топ](images/tui-top.png)

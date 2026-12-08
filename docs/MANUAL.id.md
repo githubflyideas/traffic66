@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | **Bahasa Indonesia** | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | **Bahasa Indonesia** | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — kolektor dan penganalisis trafik NetFlow, sFlow, dan IPFIX
 
@@ -100,7 +100,7 @@ Lalu:
 | Daftar pengguna | `./traffic66 passwd -list` |
 | Kata sandi untuk sekali jalan (skrip, kontainer) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | Antarmuka terminal di mesin traffic66 | `./traffic66 tui` |
-| Antarmuka terminal ke server jarak jauh | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| Antarmuka terminal ke server jarak jauh | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Bahasa antarmuka terminal | `./traffic66 tui -lang ja` |
 | Analisis file tangkapan | `./traffic66 capture.pcap` |
 | Kirim flow uji ke kolektor | `./traffic66 simulate -to 192.0.2.50` |
@@ -273,6 +273,8 @@ Perubahan langsung berlaku. Selain pengelolaan user, semua user punya hak
 yang sama. Untuk skrip dan container, `TRAFFIC66_PASSWORD=…` (atau `-password`) hanya menerima `-user`
 dengan kata sandi itu untuk run tersebut. Lima kali salah kata sandi dalam
 satu menit memblokir alamat itu selama satu menit.
+
+Opsi `-password` melakukan hal yang sama untuk satu kali jalan, tetapi sudah tidak dianjurkan: kata sandi di baris perintah terlihat di daftar proses, jadi gunakan `TRAFFIC66_PASSWORD` atau berkas kata sandi. Hal yang sama berlaku untuk `traffic66 tui -password`.
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -489,7 +491,7 @@ bekerja pada flow, bukan isi paket.
 ![Analisis offline: file tangkapan beserta paket, flow, dan waktunya](images/sandbox.png)
 
 **Antarmuka terminal**: `traffic66 tui` di mesin traffic66, atau
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 Tiga halaman: **1 Teratas** (klien, server, aplikasi, port, jaringan (AS), dan negara/wilayah menurut laju; ← → berganti, Enter membuka aksi), **2 Antarmuka** (laju, utilisasi, dan rekonsiliasi per perangkat dan antarmuka, beserta sampling dan kehilangan tiap perangkat; Enter membentangkan tren dan host/aplikasi teratas), dan **3 Cari** (catatan flow untuk filter seperti `ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1`). Tombol: `/` filter, Backspace/`c` hapus/bersihkan, `t` periode (5 menit hingga 24 jam), `u` bit/dtk, byte, atau paket/dtk, `p` jeda, `+`/`-` interval penyegaran, `w` buka tampilan yang sama di peramban, `?` bantuan, `q` keluar; `-lang` memilih bahasa dan `NO_COLOR` mematikan warna.
 
 ![Antarmuka terminal: Teratas](images/tui-top.png)

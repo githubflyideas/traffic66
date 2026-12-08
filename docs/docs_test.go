@@ -54,8 +54,8 @@ func TestManualsMatch(t *testing.T) {
 	}
 	en, _, _ := outline(read("MANUAL.md"))
 	files, _ := fs.Glob(FS, "MANUAL*.md")
-	if len(files) != 15 {
-		t.Errorf("%d manuals, want 15", len(files))
+	if len(files) != 16 {
+		t.Errorf("%d manuals, want 16", len(files))
 	}
 	for _, f := range files {
 		levels, anchors, links := outline(read(f))

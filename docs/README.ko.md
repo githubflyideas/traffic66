@@ -1,4 +1,4 @@
-[English](../README.md) | [中文](README.zh.md) | [हिन्दी](README.hi.md) | [Español](README.es.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [বাংলা](README.bn.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Bahasa Indonesia](README.id.md) | [اردو](README.ur.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Tiếng Việt](README.vi.md) | **한국어**
+[English](../README.md) | [中文](README.zh.md) | [हिन्दी](README.hi.md) | [Español](README.es.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [বাংলা](README.bn.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [Bahasa Indonesia](README.id.md) | [اردو](README.ur.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Tiếng Việt](README.vi.md) | **한국어** | [繁體中文](README.zh-tw.md)
 
 # traffic66 — NetFlow, sFlow, IPFIX 수집기 및 트래픽 분석기
 
@@ -72,7 +72,7 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 - `./traffic66 tui`  
   traffic66 컴퓨터에서 터미널 UI.
 
-- `./traffic66 tui -server http://192.168.1.10:8066 -user admin -password 'your-password'`  
+- `TRAFFIC66_PASSWORD='your-password' ./traffic66 tui -server http://192.168.1.10:8066 -user admin`  
   원격 traffic66 에 터미널 UI 로 접속.
 
 - `./traffic66 demo`  

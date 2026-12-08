@@ -1,4 +1,4 @@
-[English](MANUAL.md) | **中文** | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | **中文** | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — NetFlow、sFlow 和 IPFIX 采集器与流量分析器
 
@@ -94,7 +94,7 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 | 列出用户 | `./traffic66 passwd -list` |
 | 只对本次运行生效的密码（脚本、容器） | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | 在 traffic66 机器上打开终端界面 | `./traffic66 tui` |
-| 终端界面连接远程服务器 | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| 终端界面连接远程服务器 | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | 终端界面语言 | `./traffic66 tui -lang ja` |
 | 分析抓包文件 | `./traffic66 capture.pcap` |
 | 向采集器发送测试流量 | `./traffic66 simulate -to 192.0.2.50` |
@@ -258,6 +258,8 @@ Start-ScheduledTask -TaskName traffic66
 | 列出用户 | `traffic66 passwd -list` |
 
 更改立即生效。除管理用户外，所有用户权限相同。用于脚本和容器时，`TRAFFIC66_PASSWORD=…`（或 `-password`）使本次运行只接受 `-user` 及该密码；密码文件里的账号保留但不使用，网页和 `/api/users` 也不能管理用户和密码（返回 `409 fixed`）。同一地址在一分钟内输错五次密码，会被封禁一分钟。
+
+`-password` 选项也能做到同样的事，但已弃用：命令行上的密码在进程列表中看得到，请改用 `TRAFFIC66_PASSWORD` 或密码文件。`traffic66 tui -password` 同样如此。
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -428,7 +430,7 @@ product Shop vip=203.0.113.10,203.0.113.11  # 合并计费的产品线（企业�
 
 ![离线分析：抓包文件及其包数、流数和时间](images/sandbox.png)
 
-**终端界面**：在 traffic66 主机上运行 `traffic66 tui`，或 `traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`。
+**终端界面**：在 traffic66 主机上运行 `traffic66 tui`，或 `TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`。
 三个页面：**1 Top**（按速率排列的客户端、服务端、应用、端口、运营商（AS）和国家/地区，← → 切换，Enter 打开操作），**2 接口**（每台设备、每个接口的速率、利用率和对账，以及设备的采样率和丢失；Enter 展开趋势和 Top 主机/应用），**3 搜索**（按 `ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1` 这类条件查流记录）。按键：`/` 筛选，Backspace/`c` 删除/清除，`t` 时间范围（5 分钟到 24 小时），`u` 比特/秒、字节或包/秒，`p` 暂停，`+`/`-` 刷新间隔，`w` 在浏览器中打开同一视图，`?` 帮助，`q` 退出；`-lang` 选择语言，`NO_COLOR` 关闭颜色。
 
 ![终端界面：Top](images/tui-top.png)

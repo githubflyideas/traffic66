@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | **Tiếng Việt** | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | **Tiếng Việt** | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — Bộ thu thập và phân tích lưu lượng NetFlow, sFlow và IPFIX
 
@@ -100,7 +100,7 @@ Sau đó:
 | Liệt kê người dùng | `./traffic66 passwd -list` |
 | Mật khẩu chỉ cho lần chạy này (script, container) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | Giao diện terminal trên máy traffic66 | `./traffic66 tui` |
-| Giao diện terminal tới máy chủ từ xa | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| Giao diện terminal tới máy chủ từ xa | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Ngôn ngữ giao diện terminal | `./traffic66 tui -lang ja` |
 | Phân tích file capture | `./traffic66 capture.pcap` |
 | Gửi flow thử tới collector | `./traffic66 simulate -to 192.0.2.50` |
@@ -273,6 +273,8 @@ Thay đổi có hiệu lực ngay. Ngoài việc quản lý người dùng, mọ
 có quyền như nhau. Với script và container, `TRAFFIC66_PASSWORD=…` (hoặc `-password`) chỉ chấp nhận `-user`
 với mật khẩu đó trong lần chạy đó. Nhập sai mật khẩu năm lần trong một phút
 sẽ khóa địa chỉ đó trong một phút.
+
+Tùy chọn `-password` cũng làm được như vậy cho một lần chạy, nhưng đã bị loại bỏ dần: mật khẩu trên dòng lệnh nhìn thấy được trong danh sách tiến trình, vì vậy hãy dùng `TRAFFIC66_PASSWORD` hoặc tệp mật khẩu. Điều này cũng áp dụng cho `traffic66 tui -password`.
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -484,7 +486,7 @@ dung gói tin.
 ![Phân tích ngoại tuyến: các file bắt gói tin cùng số gói, số luồng và thời gian](images/sandbox.png)
 
 **Giao diện terminal**: `traffic66 tui` trên máy chạy traffic66, hoặc
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`.
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`.
 Ba trang: **1 Top** (máy khách, máy chủ, ứng dụng, cổng, mạng (AS) và quốc gia/vùng lãnh thổ theo tốc độ; ← → chuyển, Enter mở thao tác), **2 Giao diện** (tốc độ, mức sử dụng và đối soát theo thiết bị và giao diện, cùng tỷ lệ lấy mẫu và mất mát của từng thiết bị; Enter mở rộng xu hướng và máy/ứng dụng hàng đầu) và **3 Tìm kiếm** (bản ghi flow theo bộ lọc như `ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1`). Phím: `/` lọc, Backspace/`c` bỏ/xóa hết, `t` khoảng thời gian (5 phút đến 24 giờ), `u` bit/s, byte hoặc gói/s, `p` tạm dừng, `+`/`-` chu kỳ làm mới, `w` mở cùng chế độ xem trên trình duyệt, `?` trợ giúp, `q` thoát; `-lang` chọn ngôn ngữ, `NO_COLOR` tắt màu.
 
 ![Giao diện terminal: Top](images/tui-top.png)

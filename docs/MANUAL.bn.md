@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | **বাংলা** | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | [हिन्दी](MANUAL.hi.md) | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | **বাংলা** | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — NetFlow, sFlow ও IPFIX কালেক্টর এবং ট্রাফিক অ্যানালাইজার
 
@@ -99,7 +99,7 @@ macOS: আগে ফোল্ডারে `xattr -dr com.apple.quarantine .` চ
 | ইউজার তালিকা | `./traffic66 passwd -list` |
 | শুধু এই রানের পাসওয়ার্ড (স্ক্রিপ্ট, কন্টেইনার) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | traffic66 মেশিনে Terminal UI | `./traffic66 tui` |
-| রিমোট সার্ভারে Terminal UI | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| রিমোট সার্ভারে Terminal UI | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Terminal UI-এর ভাষা | `./traffic66 tui -lang ja` |
 | ক্যাপচার ফাইল বিশ্লেষণ | `./traffic66 capture.pcap` |
 | collector-এ পরীক্ষামূলক flow পাঠান | `./traffic66 simulate -to 192.0.2.50` |
@@ -271,6 +271,8 @@ traffic66 মেশিনে একটি command দিয়েও করা �
 একই। script ও container-এর জন্য `TRAFFIC66_PASSWORD=…` (বা `-password`) ওই run-এ শুধু ওই
 পাসওয়ার্ডসহ `-user`-কে গ্রহণ করে। এক মিনিটের মধ্যে পাঁচবার ভুল পাসওয়ার্ড দিলে
 সেই address এক মিনিটের জন্য block হয়।
+
+`-password` বিকল্পটিও একবার চালানোর জন্য একই কাজ করে, কিন্তু এটি অবচিত (deprecated): কমান্ড লাইনে লেখা পাসওয়ার্ড প্রসেস তালিকায় দেখা যায়, তাই `TRAFFIC66_PASSWORD` বা পাসওয়ার্ড ফাইল ব্যবহার করুন। `traffic66 tui -password`-এর ক্ষেত্রেও একই কথা।
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -482,7 +484,7 @@ browser খোলে (সর্বোচ্চ 3টি ফাইল, 3 GB; Ctrl+
 ![অফলাইন বিশ্লেষণ: ক্যাপচার ফাইল, তাদের প্যাকেট, ফ্লো ও সময়](images/sandbox.png)
 
 **Terminal UI**: traffic66 মেশিনে `traffic66 tui`, অথবা
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`।
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`।
 তিনটি পেজ: **1 টপ** (ক্লায়েন্ট, সার্ভার, অ্যাপ্লিকেশন, পোর্ট, নেটওয়ার্ক (AS) ও দেশ/অঞ্চল রেট অনুযায়ী; ← → বদলান, Enter কাজ), **2 ইন্টারফেস** (প্রতিটি ডিভাইস ও ইন্টারফেসের রেট, ব্যবহার ও মিলান, সঙ্গে প্রতিটি ডিভাইসের স্যাম্পলিং ও ক্ষতি; Enter ট্রেন্ড ও শীর্ষ হোস্ট/অ্যাপ খোলে) এবং **3 অনুসন্ধান** (`ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1` ধরনের ফিল্টারে ফ্লো রেকর্ড)। কী: `/` ফিল্টার, Backspace/`c` সরান/মুছুন, `t` সময়সীমা (৫ মিনিট থেকে ২৪ ঘণ্টা), `u` বিট/সে, বাইট বা প্যাকেট/সে, `p` বিরতি, `+`/`-` রিফ্রেশ বিরতি, `w` একই ভিউ ব্রাউজারে, `?` সাহায্য, `q` বের হন; `-lang` ভাষা বাছে এবং `NO_COLOR` রং বন্ধ করে।
 
 ![Terminal UI: টপ](images/tui-top.png)

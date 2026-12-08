@@ -1,4 +1,4 @@
-[English](MANUAL.md) | [中文](MANUAL.zh.md) | **हिन्दी** | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md)
+[English](MANUAL.md) | [中文](MANUAL.zh.md) | **हिन्दी** | [Español](MANUAL.es.md) | [العربية](MANUAL.ar.md) | [Français](MANUAL.fr.md) | [বাংলা](MANUAL.bn.md) | [Português](MANUAL.pt.md) | [Русский](MANUAL.ru.md) | [Bahasa Indonesia](MANUAL.id.md) | [اردو](MANUAL.ur.md) | [Deutsch](MANUAL.de.md) | [日本語](MANUAL.ja.md) | [Tiếng Việt](MANUAL.vi.md) | [한국어](MANUAL.ko.md) | [繁體中文](MANUAL.zh-tw.md)
 
 # traffic66 — NetFlow, sFlow और IPFIX कलेक्टर तथा ट्रैफ़िक एनालाइज़र
 
@@ -99,7 +99,7 @@ macOS: पहले उस फ़ोल्डर में `xattr -dr com.apple.
 | यूज़र सूची | `./traffic66 passwd -list` |
 | सिर्फ़ इस रन के लिए पासवर्ड (स्क्रिप्ट, कंटेनर) | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66` |
 | traffic66 मशीन पर Terminal UI | `./traffic66 tui` |
-| रिमोट सर्वर से Terminal UI | `./traffic66 tui -server http://192.0.2.50:8066 -user admin -password 'S3cret-pass'` |
+| रिमोट सर्वर से Terminal UI | `TRAFFIC66_PASSWORD='S3cret-pass' ./traffic66 tui -server http://192.0.2.50:8066 -user admin` |
 | Terminal UI की भाषा | `./traffic66 tui -lang ja` |
 | कैप्चर फ़ाइल का विश्लेषण | `./traffic66 capture.pcap` |
 | collector को परीक्षण flows भेजें | `./traffic66 simulate -to 192.0.2.50` |
@@ -271,6 +271,8 @@ LDAP / Active Directory खाते से भी साइन इन किय
 एक जैसे हैं। scripts और containers के लिए `TRAFFIC66_PASSWORD=…` (या `-password`) उस run के लिए केवल
 `-user` को उसी पासवर्ड के साथ स्वीकार करता है। एक मिनट में पाँच ग़लत पासवर्ड
 होने पर उस address को एक मिनट के लिए block कर दिया जाता है।
+
+`-password` विकल्प भी यही करता है, लेकिन यह अप्रचलित (deprecated) है: कमांड लाइन पर लिखा पासवर्ड प्रोसेस सूची में दिखता है, इसलिए `TRAFFIC66_PASSWORD` या पासवर्ड फ़ाइल का उपयोग करें। यही बात `traffic66 tui -password` पर भी लागू होती है।
 
 <a id="4-send-flows-from-your-devices"></a>
 
@@ -482,7 +484,7 @@ ranges पूरे घंटे से शुरू होती हैं; 7 �
 ![ऑफ़लाइन विश्लेषण: कैप्चर फ़ाइलें, उनके पैकेट, फ़्लो और समय](images/sandbox.png)
 
 **Terminal UI**: traffic66 मशीन पर `traffic66 tui`, या
-`traffic66 tui -server http://192.0.2.50:8066 -user admin -password …`।
+`TRAFFIC66_PASSWORD=… traffic66 tui -server http://192.0.2.50:8066 -user admin`।
 तीन पेज: **1 टॉप** (क्लाइंट, सर्वर, ऐप्लिकेशन, पोर्ट, नेटवर्क (AS) और देश/क्षेत्र दर के क्रम में; ← → बदलें, Enter क्रियाएँ), **2 इंटरफ़ेस** (हर डिवाइस और इंटरफ़ेस की दर, उपयोग और मिलान, साथ में हर डिवाइस की सैंपलिंग और हानि; Enter ट्रेंड और टॉप होस्ट/ऐप खोलता है) और **3 खोज** (`ip:10.0.0.5 net:10.0.0.0/8 asn:13335 port:443 cc:US dev:192.0.2.1` जैसे फ़िल्टर से फ़्लो रिकॉर्ड)। कुंजियाँ: `/` फ़िल्टर, Backspace/`c` हटाएँ/साफ़, `t` अवधि (5 मिनट से 24 घंटे), `u` बिट/से, बाइट या पैकेट/से, `p` रोकें, `+`/`-` रीफ़्रेश अंतराल, `w` वही दृश्य ब्राउज़र में, `?` मदद, `q` बाहर; `-lang` भाषा चुनता है और `NO_COLOR` रंग बंद करता है।
 
 ![Terminal UI: टॉप](images/tui-top.png)
