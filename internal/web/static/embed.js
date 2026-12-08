@@ -3,7 +3,8 @@
 // the key from its own link, redrawn every minute.
 (function () {
   'use strict';
-  const LANGS = ['en', 'zh', 'ja', 'ko', 'zh-tw', 'de', 'fr', 'es', 'pt', 'ru', 'ar', 'hi', 'bn', 'ur', 'id', 'vi'];
+  // Ordered by total number of speakers (Ethnologue), like the web UI.
+  const LANGS = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'id', 'ur', 'ru', 'de', 'ja', 'vi', 'ko', 'zh-tw'];
   const RANGES = ['1h', '24h', '7d', '30d'];
   const qs = new URLSearchParams(location.search);
   const root = document.getElementById('em'), ip = root.dataset.ip, key = qs.get('k') || '';

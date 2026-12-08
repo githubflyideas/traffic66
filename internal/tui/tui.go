@@ -72,7 +72,7 @@ func detectLang(explicit string) string {
 			return "zh-tw"
 		}
 		code := c[:2]
-		for _, l := range []string{"en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "ja", "vi", "ko"} {
+		for _, l := range []string{"en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "id", "ur", "ru", "de", "ja", "vi", "ko"} {
 			if code == l {
 				return l
 			}

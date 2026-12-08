@@ -26,7 +26,8 @@ func TestTranslationsComplete(t *testing.T) {
 	ph := regexp.MustCompile(`\{\w+\}`)
 	files, _ := fs.Glob(FS(), "i18n/*.json")
 	// The languages of the UI, by total number of speakers (Ethnologue).
-	for _, want := range []string{"en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "ja", "vi", "ko", "zh-tw"} {
+	for _, want := range langOrder {
+
 		if _, err := fs.Stat(FS(), "i18n/"+want+".json"); err != nil {
 			t.Errorf("missing language %s", want)
 		}
@@ -92,8 +93,12 @@ func TestTranslationsUsed(t *testing.T) {
 	}
 }
 
-// TestLanguageOrder keeps Traditional Chinese immediately after Korean
-// in every UI language list.
+// langOrder is the languages by total number of speakers (Ethnologue),
+// Traditional Chinese last: its readers are fewer than Korean's. The
+// README and manual switchers follow the same order.
+var langOrder = []string{"en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "id", "ur", "ru", "de", "ja", "vi", "ko", "zh-tw"}
+
+// TestLanguageOrder keeps every UI language list in speaker order.
 func TestLanguageOrder(t *testing.T) {
 	check := func(name, src string) {
 		t.Helper()
@@ -111,17 +116,21 @@ func TestLanguageOrder(t *testing.T) {
 		for _, x := range list {
 			codes = append(codes, x[1])
 		}
-		ko, tw := -1, -1
-		for k, c := range codes {
-			if c == "ko" {
-				ko = k
-			}
-			if c == "zh-tw" {
-				tw = k
+		// app.js pairs each code with its name; the names are not codes,
+		// but a two-letter name would be read as one. Keep only the codes
+		// of langOrder, in the order they appear.
+		known := map[string]bool{}
+		for _, c := range langOrder {
+			known[c] = true
+		}
+		var got []string
+		for _, c := range codes {
+			if known[c] {
+				got = append(got, c)
 			}
 		}
-		if ko < 0 || tw != ko+1 {
-			t.Errorf("%s: ko at %d, zh-tw at %d in %v; want zh-tw immediately after ko", name, ko, tw, codes)
+		if strings.Join(got, " ") != strings.Join(langOrder, " ") {
+			t.Errorf("%s: language order %v, want %v", name, got, langOrder)
 		}
 	}
 	app, err := fs.ReadFile(FS(), "app.js")
