@@ -3,6 +3,13 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.22.1
+
+- **Simpler command line.** `traffic66 serve -h` now groups the options (common options first, then collection and data, reverse proxy, and the Enterprise LDAP and syslog options), and every option shows its default. Three options are removed: `-dns-rate` and `-dns-cache` (their defaults are now fixed) and `-tui` on `serve` (run `traffic66 tui` in another terminal instead). A start script that still passes one of these stops with an error; remove it from the script.
+- **Disk guard.** With `-min-free auto` traffic66 now keeps between 1 and 5 GB free on the data disk (before, up to 20 GB on a large disk), so flow detail is kept longer on large disks. The guard itself is unchanged.
+- **Password on the command line.** `-password` still works, but traffic66 now warns when it is used: a password in the command line is visible in the process list. Use the `TRAFFIC66_PASSWORD` environment variable or the password file instead.
+- **Documentation.** The README and the manual are now also in Traditional Chinese, so all 16 interface languages have them. The languages are listed in order of how many people speak them, in the documentation and in the language picker.
+
 ## 2.22.0
 
 - **Backup and restore.** `traffic66 backup` writes a checked snapshot of the data directory; stop traffic66 first. `traffic66 restore FILE` restores it into the default data directory when it is empty, and `traffic66 restore -check FILE` only checks the snapshot. On Windows, backup now gives the right message when traffic66 is still running.
