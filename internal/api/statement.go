@@ -11,6 +11,7 @@ import (
 	"log"
 	"math"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -107,8 +108,19 @@ func (s *Server) freezeMonth(month string, zoneSec int, now time.Time) ([]string
 		return nil, errMonthOpen
 	}
 	var done []string
+	type freezeObj struct {
+		kind, Name string
+		addrs      []netip.Addr
+	}
+	var objs []freezeObj
 	for _, p := range s.Inv.Products() {
-		if len(p.VIPs) == 0 {
+		objs = append(objs, freezeObj{"product", p.Name, p.VIPs})
+	}
+	for _, p := range s.Inv.Pools() {
+		objs = append(objs, freezeObj{"pool", p.Name, p.Addrs})
+	}
+	for _, p := range objs {
+		if len(p.addrs) == 0 {
 			continue
 		}
 		dir := filepath.Join(s.statementDir(), month)
@@ -117,14 +129,18 @@ func (s *Server) freezeMonth(month string, zoneSec int, now time.Time) ([]string
 			continue
 		}
 		q := store.Query{From: from, To: to, ZoneOffset: time.Duration(zoneSec) * time.Second}
-		b, err := s.Store.BillingHourly(q, p.VIPs)
+		b, err := s.Store.BillingHourly(q, p.addrs)
 		if err != nil {
 			return done, fmt.Errorf("%s: %w", p.Name, err)
 		}
 		if b.Bytes == 0 && len(b.Members) == 0 {
 			continue // nothing was carried: nothing to state
 		}
-		out := s.billingOutOf(billingObject{Kind: "product", Name: p.Name, Addrs: p.VIPs}, q, b)
+		obj := billingObject{Kind: p.kind, Name: p.Name, Addrs: p.addrs}
+		out := s.billingOutOf(obj, q, b)
+		if err := s.attachCharge(obj, q, out); err != nil {
+			return done, fmt.Errorf("%s: %w", p.Name, err)
+		}
 		st := statement{Format: statementFormat, Month: month, Group: p.Name, ZoneSec: zoneSec,
 			Frozen: now.UnixMilli(), Version: s.Version, billingOut: out,
 			Complete: out.DataFrom == 0 || out.DataFrom <= from.UnixMilli()+int64(time.Hour/time.Millisecond)}
@@ -199,14 +215,18 @@ func (s *Server) statementLoop() {
 }
 
 type statementRow struct {
-	Month  string  `json:"month"`
-	Group  string  `json:"group"`
-	File   string  `json:"file"`
-	SHA256 string  `json:"sha256"`
-	Frozen int64   `json:"frozen_at"`
-	Bytes  uint64  `json:"bytes"`
-	P95Bps float64 `json:"p95_bps"`
-	Size   int64   `json:"size"`
+	Month    string   `json:"month"`
+	Group    string   `json:"group"`
+	File     string   `json:"file"`
+	SHA256   string   `json:"sha256"`
+	Frozen   int64    `json:"frozen_at"`
+	Bytes    uint64   `json:"bytes"`
+	P95Bps   float64  `json:"p95_bps"`
+	Amount   *float64 `json:"amount,omitempty"`
+	Pool     string   `json:"pool,omitempty"`
+	Currency string   `json:"currency,omitempty"`
+	Decimals int      `json:"currency_decimals,omitempty"`
+	Size     int64    `json:"size"`
 	// OK is set by a check only
 	OK   *bool  `json:"ok,omitempty"`
 	Note string `json:"note,omitempty"`
@@ -377,5 +397,18 @@ func writeStatementCSV(cw *csv.Writer, st *statement) {
 	cw.Write([]string{"p95_bps", strconv.FormatFloat(st.P95Bps, 'f', 0, 64)})
 	cw.Write([]string{"avg_bps", strconv.FormatFloat(st.AvgBps, 'f', 0, 64)})
 	cw.Write([]string{"peak_bps", strconv.FormatFloat(st.PeakBps, 'f', 0, 64)})
+	if st.Method != "" {
+		cw.Write([]string{"method", st.Method})
+		cw.Write([]string{"dir", st.Dir})
+	}
+	if st.Pool != "" {
+		cw.Write([]string{"pool", st.Pool})
+	}
+	if st.Charge != nil {
+		cw.Write([]string{"currency", st.Currency})
+		cw.Write([]string{"price", st.Charge.PriceText})
+		cw.Write([]string{"overage", strconv.FormatFloat(st.Charge.Overage, 'f', -1, 64)})
+		cw.Write([]string{"amount", strconv.FormatFloat(st.Charge.Amount, 'f', -1, 64)})
+	}
 	cw.Flush()
 }

@@ -2106,6 +2106,8 @@ let billGran = 'day';
 const billRanges = ro => ro ? ['today', '7d', '14d', 'custom'] : ['today', '7d', '30d', 'month', 'lastmonth', 'custom'];
 const fmtStep = sec => !sec ? '' : sec < 3600 ? t('bill.min', {n: sec / 60}) : sec < 86400 ? t('bill.hour', {n: sec / 3600}) : t('bill.day', {n: sec / 86400});
 const fmtDelta = d => d == null ? '—' : (d > 0 ? '+' : '') + nf(d, 1) + '%';
+const fmtMoney = (v, cur, dec) => v == null ? '—' : (cur || '¥') + nf(v, dec || 0);
+const methodLabel = (m, dir) => !m ? '—' : t(m === '95' ? 'bill.m_95' : 'bill.m_volume') + (dir ? ' · ' + t('bill.dir_' + dir) : '');
 views.billing = async (el) => {
   if (!paid() && !(me && me.readonly)) return paidPage(el, 'billing');
   const ro = !!(me && me.readonly);
@@ -2132,7 +2134,7 @@ views.billing = async (el) => {
         ${seg('blRanges', billRanges(ro).map(k => [k, t('bill.r_' + k)]), billRange, t('bill.window'))}
         <input type="datetime-local" id="blFrom" aria-label="${esc(t('sh.from'))}" ${billRange === 'custom' ? '' : 'hidden'}>
         <input type="datetime-local" id="blTo" aria-label="${esc(t('sh.to'))}" ${billRange === 'custom' ? '' : 'hidden'}>
-        ${ro ? '' : `<label class="bllab">${esc(t('bill.group_by'))} ${seg('blGroup', ['product', 'group', 'ip', 'subnet', 'object'].map(k => [k, t('bill.g_' + k)]), billGroup, t('bill.group_by'))}</label>`}
+        ${ro ? '' : `<label class="bllab">${esc(t('bill.group_by'))} ${seg('blGroup', ['product', 'pool', 'group', 'ip', 'subnet', 'object'].map(k => [k, t('bill.g_' + k)]), billGroup, t('bill.group_by'))}</label>`}
         <label class="bllab">${esc(t('bill.granularity'))} ${seg('blGran', [['day', t('bill.gran_day')], ['month', t('bill.gran_month')]], billGran, t('bill.granularity'))}</label>
         <input id="blSearch" type="search" placeholder="${esc(t('bill.search'))}" aria-label="${esc(t('bill.search'))}">
         <label class="bllab">${esc(t('bill.query'))} <input id="blQuery" style="min-width:19em" placeholder="203.0.113.10 · 203.0.113.10, 203.0.113.11 · 203.0.113.0/24" aria-label="${esc(t('bill.query'))}"></label>
@@ -2192,22 +2194,32 @@ views.billing = async (el) => {
     const box = $('#blDetail');
     box.hidden = false;
     const p = rangeParams(new URLSearchParams({tz: String(-new Date().getTimezoneOffset())}));
-    p.set(kind === 'product' ? 'product' : kind === 'subnet' ? 'subnet' : kind === 'group' ? 'group' : 'vip', name);
+    p.set(kind === 'product' ? 'product' : kind === 'pool' ? 'pool' : kind === 'subnet' ? 'subnet' : kind === 'group' ? 'group' : 'vip', name);
     const res = await fetch('/api/billing?' + p).catch(() => null);
     const j = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) { box.innerHTML = `<div class="empty">${esc(res ? failText(res, j) : t('err.network'))}</div>`; return; }
     const inside = Math.max(0, j.in_bytes + j.out_bytes - j.bytes);
-    const belongs = [j.product, j.host, j.network, j.prefix].filter(Boolean).join(' · ');
+    const belongs = [j.product, j.host, j.network, j.prefix, j.pool ? t('bill.pool_of', {n: j.pool}) : ''].filter(Boolean).join(' · ');
+    const chg = j.charge;
+    const money = v => fmtMoney(v, j.currency, j.currency_decimals);
     box.innerHTML = `<div class="ph"><h2>${esc(t('bill.detail'))}: ${esc(name)}</h2><span class="sub">${esc(kindLabel(kind, name))}${belongs ? ' · ' + esc(belongs) : ''}</span>
         ${billTrail.length > 1 ? `<span class="sub">${billTrail.map((x, i) => i === billTrail.length - 1 ? `<b>${esc(x.name)}</b>` : `<a href="#" data-bltrail="${i}">${esc(x.name)}</a>`).join(' › ')}</span>` : ''}
         <span style="margin-inline-start:auto"><button class="btn sm" id="blDetailExport">CSV</button></span></div>
-      <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
+      <div class="kpis" style="grid-template-columns:repeat(${chg ? 6 : 5},1fr)">
+        ${chg ? kpi(esc(t('bill.accrued')), money(chg.amount), esc(methodLabel(chg.method, chg.dir)) + ' · ' + esc(chg.price_text || '')) : ''}
         ${kpi(esc(t('bill.total')), fmtBytes(j.bytes), esc(t('bill.total_sub')))}
         ${kpi(esc(t('if.in')), fmtBytes(j.in_bytes), '')}
         ${kpi(esc(t('if.out')), fmtBytes(j.out_bytes), '')}
         ${kpi(esc(t('bill.inside')), fmtBytes(inside), '')}
         ${kpi(esc(t('bill.p95')), fmtBps(j.p95_bps), esc(t('bill.p95_sub', {avg: fmtBps(j.avg_bps), peak: fmtBps(j.peak_bps), step: fmtStep(j.p95_step)})))}
       </div>
+      ${chg ? `<p class="muted" style="font-size:var(--fs-5)">${esc(t(chg.method === '95' ? 'bill.charge_95' : 'bill.charge_volume', {
+        commit: fmtBps(chg.commit_bps), rate: fmtBps(chg.rate95_bps),
+        over: chg.method === '95' ? nf(chg.overage, 1) + ' Mbps' : fmtBytes(chg.overage * 1e9),
+        price: chg.price_text || '', included: fmtBytes(chg.included_bytes || 0)}))}
+        ${chg.samples ? esc(t('bill.samples_note', {n: nf(chg.samples), e: nf(chg.samples_expected)})) : ''}
+        ${(chg.dropped || []).length ? esc(t('bill.dropped_note', {n: nf(chg.dropped.length), at: chg.dropped.slice(0, 3).map(x => new Date(x).toLocaleString(LANG)).join(', ')})) : ''}</p>` : ''}
+      ${(j.pool_members || []).length ? `<p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.pool_members', {n: j.pool_members.join(', ')}))}</p>` : ''}
       <h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.rate_title'))} <span class="muted" style="font-weight:normal">${esc(t('bill.step', {s: fmtStep(j.step)}))}</span></h3>
       <div class="chart" id="blChart" style="height:220px" aria-label="${esc(t('bill.rate_title'))}"></div>
       <div class="legend" id="blLegend"></div>
@@ -2236,7 +2248,7 @@ views.billing = async (el) => {
       tr.onclick = open;
       tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
     });
-    if (kind === 'product') stmtOf($('#blStmtOf'), name);
+    if (kind === 'product' || kind === 'pool') stmtOf($('#blStmtOf'), name);
     box.scrollIntoView({block: 'nearest'});
   };
   const stmtOf = async (box, name) => {
@@ -2245,8 +2257,9 @@ views.billing = async (el) => {
     const rows = (j ? j.statements || [] : []).filter(x => x.group === name);
     if (!rows.length) return;
     box.innerHTML = `<h3 style="margin:16px 0 4px;font-size:var(--fs-3)">${esc(t('bill.statements_of'))}</h3>
-      <table><tr><th>${esc(t('st.col_month'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
+      <table><tr><th>${esc(t('st.col_month'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th class="num">${esc(t('bill.amount'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
       ${rows.map(x => `<tr><td>${esc(x.month)}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td>
+        <td class="num">${x.amount != null ? '<b>' + esc(fmtMoney(x.amount, x.currency, x.currency_decimals)) + '</b>' : x.pool ? esc(t('bill.pool_of', {n: x.pool})) : '—'}</td>
         <td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
         <td class="nw" style="text-align:end"><a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}&format=csv">CSV</a>
         <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}">JSON</a></td></tr>`).join('')}</table>`;
@@ -2263,9 +2276,13 @@ views.billing = async (el) => {
       return;
     }
     const sm = j.summary, rows = j.rows || [];
+    const money = v => fmtMoney(v, j.currency, j.currency_decimals);
     const maxShare = Math.max(0.0001, ...rows.map(r => r.share || 0));
     body.innerHTML = `
       <div class="kpis" style="grid-template-columns:repeat(6,1fr)">
+        ${sm.amount != null ? kpi(esc(t('bill.accrued')), money(sm.amount), `${esc(t('bill.vs_prev'))} ${sm.prev_amount ? fmtDelta((sm.amount - sm.prev_amount) / sm.prev_amount * 100) : '—'}`) : ''}
+        ${sm.forecast_amount != null ? kpi(esc(t('bill.forecast')), money(sm.forecast_amount), esc(t('bill.forecast_sub'))) : ''}
+        ${sm.prev_amount != null ? kpi(esc(t('bill.prev_bill')), money(sm.prev_amount), '') : ''}
         ${kpi(esc(t('bill.total')), fmtBytes(sm.bytes), `${esc(t('bill.vs_prev'))} ${fmtDelta(sm.delta_pct)}`)}
         ${kpi(esc(t('if.in')), fmtBytes(sm.in_bytes), '')}
         ${kpi(esc(t('if.out')), fmtBytes(sm.out_bytes), '')}
@@ -2281,20 +2298,28 @@ views.billing = async (el) => {
         <th class="num">${esc(t('if.in'))}</th><th class="num">${esc(t('if.out'))}</th>
         <th class="num">${esc(t('bill.inside'))}</th><th class="num">${esc(t('bill.total'))}</th>
         <th class="num">${esc(t('bill.prev'))}</th><th class="num">${esc(t('bill.s_delta'))}</th>
-        <th class="num">${esc(t('bill.p95'))}</th></tr>
+        <th class="num">${esc(t('bill.p95'))}</th><th>${esc(t('bill.method'))}</th>
+        <th class="num">${esc(t('bill.commit'))}</th><th class="num">${esc(t('bill.overage'))}</th>
+        <th class="num">${esc(t('bill.price'))}</th><th class="num">${esc(t('bill.amount'))}</th></tr>
         ${rows.map((r, i) => `<tr data-blrow="${i}" tabindex="0" style="cursor:pointer">
           <td><b>${esc(r.name)}</b>${r.label ? ` <span class="muted">${esc(r.label)}</span>` : ''}<br>
-            <span class="muted" style="font-size:var(--fs-5)">${esc(kindLabel(r.kind, r.name))}${r.members > 1 ? ' · ' + esc(t('bill.members_n', {n: nf(r.members)})) : ''}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
+            <span class="muted" style="font-size:var(--fs-5)">${esc(kindLabel(r.kind, r.name))}${r.members > 1 ? ' · ' + esc(t('bill.members_n', {n: nf(r.members)})) : ''}${r.pool ? ' · ' + esc(t('bill.pool_of', {n: r.pool})) : ''}${r.belongs && r.kind === 'vip' ? ' · ' + esc(r.belongs) : ''}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
           <td style="min-width:9em">${bar(r.share || 0, maxShare)}<span class="muted">${nf((r.share || 0) * 100, 1)}%</span></td>
           <td class="num">${fmtBytes(r.in_bytes)}</td><td class="num">${fmtBytes(r.out_bytes)}</td>
           <td class="num">${fmtBytes(r.inside_bytes)}</td><td class="num"><b>${fmtBytes(r.bytes)}</b></td>
           <td class="num">${fmtBytes(r.prev_bytes)}</td>
           <td class="num" style="color:${r.delta_pct > 0 ? 'var(--crit)' : r.delta_pct < 0 ? 'var(--good)' : 'inherit'}">${fmtDelta(r.delta_pct)}</td>
-          <td class="num">${fmtBps(r.p95_bps)}</td></tr>`).join('')}
+          <td class="num">${fmtBps(r.p95_bps)}</td>
+          <td>${esc(methodLabel(r.method, r.dir))}</td>
+          <td class="num">${r.charge && r.charge.method === '95' ? fmtBps(r.charge.commit_bps) : r.charge ? fmtBytes(r.charge.included_bytes || 0) : '—'}</td>
+          <td class="num">${r.charge ? (r.charge.method === '95' ? nf(r.charge.overage, 1) + ' Mbps' : fmtBytes(r.charge.overage * 1e9)) : '—'}</td>
+          <td class="num">${r.charge ? esc(r.charge.price_text || '') : '—'}</td>
+          <td class="num"><b>${r.charge ? money(r.charge.amount) : '—'}</b></td></tr>`).join('')}
         <tr><td><b>${esc(t('bill.total'))}</b></td><td></td>
           <td class="num"><b>${fmtBytes(sm.in_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.out_bytes)}</b></td>
           <td class="num"><b>${fmtBytes(sm.inside_bytes)}</b></td><td class="num"><b>${fmtBytes(sm.bytes)}</b></td>
-          <td class="num"><b>${fmtBytes(sm.prev_bytes)}</b></td><td class="num"><b>${fmtDelta(sm.delta_pct)}</b></td><td></td></tr>
+          <td class="num"><b>${fmtBytes(sm.prev_bytes)}</b></td><td class="num"><b>${fmtDelta(sm.delta_pct)}</b></td><td></td><td></td><td></td><td></td><td></td>
+          <td class="num"><b>${sm.amount != null ? money(sm.amount) : '—'}</b></td></tr>
       </table>` : `<div class="empty">${esc(t('bill.no_objects'))}</div>`}
       ${(j.total_rows || 0) > 50 ? `<div class="blctl" style="margin-top:8px">
         <button class="btn sm" id="blPrevPage" ${billOffset ? '' : 'disabled'}>${esc(t('bill.prev_page'))}</button>
@@ -2439,6 +2464,8 @@ ${j.complete ? '' : `<p><b>${esc(t('st.partial'))}</b></p>`}
 ${row(t('bill.vip'), (j.vips || []).map(v => `<code>${esc(v)}</code>`).join(', '))}
 ${row(t('if.in'), esc(fmtBytes(j.in_bytes)))}${row(t('if.out'), esc(fmtBytes(j.out_bytes)))}${row(t('bill.total'), `<b>${esc(fmtBytes(j.bytes))}</b>`)}
 ${row(t('bill.p95'), esc(fmtBps(j.p95_bps)) + ' <span class="m">(' + esc(fmtStep(j.p95_step)) + ')</span>')}
+${j.charge ? row(t('bill.amount'), '<b>' + esc(fmtMoney(j.charge.amount, j.currency, j.currency_decimals)) + '</b> <span class="m">' + esc(methodLabel(j.charge.method, j.charge.dir)) + ' · ' + esc(j.charge.price_text || '') + '</span>') : ''}
+${j.pool ? row(t('bill.method'), esc(t('bill.pool_of', {n: j.pool}))) : ''}
 ${row(t('st.avg'), esc(fmtBps(j.avg_bps)))}${row(t('st.peak'), esc(fmtBps(j.peak_bps)) + (j.peak_at ? ' <span class="m">' + esc(new Date(j.peak_at).toLocaleString(LANG)) + '</span>' : ''))}</table>
 ${(j.days || []).length ? `<h2>${esc(t('bill.daily_title'))}</h2><table><tr><th>${esc(t('st.day'))}</th><th class="n">${esc(t('if.in'))}</th><th class="n">${esc(t('if.out'))}</th><th class="n">${esc(t('bill.total'))}</th></tr>
 ${j.days.map(d => `<tr><td>${esc(day(d))}</td><td class="n">${esc(fmtBytes(d.in_bytes))}</td><td class="n">${esc(fmtBytes(d.out_bytes))}</td><td class="n">${esc(fmtBytes(d.bytes))}</td></tr>`).join('')}</table>` : ''}
@@ -2458,7 +2485,7 @@ async function stmtPanel(box) {
     box.innerHTML = `<div class="ph"><h2>${esc(t('st.title'))}</h2><span class="sub">${esc(t('st.sub'))}</span>
       <span style="margin-inline-start:auto;display:flex;gap:6px">${adm() ? `<button class="btn sm" id="stFreeze">${esc(t('st.freeze'))}</button>` : ''}${me && me.readonly ? '' : `<button class="btn sm" id="stVerify">${esc(t('st.verify'))}</button>`}</span></div>
       <div id="stMsg" style="font-size:var(--fs-5);min-height:1.2em;margin:4px 0"></div>
-      ${rows.length ? `<table><tr><th>${esc(t('st.col_month'))}</th><th>${esc(t('bill.product'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
+      ${rows.length ? `<table><tr><th>${esc(t('st.col_month'))}</th><th>${esc(t('bill.product'))}</th><th class="num">${esc(t('bill.total'))}</th><th class="num">${esc(t('bill.p95'))}</th><th class="num">${esc(t('bill.amount'))}</th><th>${esc(t('st.frozen_at'))}</th><th><span class="vh">#</span></th></tr>
       ${rows.map((x, i) => `<tr><td>${esc(x.month)}</td><td>${esc(x.group || x.file)} ${x.ok === false ? `<b style="color:var(--crit)">${esc(t('st.bad_one'))}</b>` : x.ok ? '✓' : ''}</td><td class="num">${fmtBytes(x.bytes)}</td><td class="num">${fmtBps(x.p95_bps)}</td><td class="nw">${x.frozen_at ? esc(new Date(x.frozen_at).toLocaleDateString(LANG)) : ''}</td>
         <td class="nw" style="text-align:end"><button class="btn sm" data-stp="${i}">${esc(t('st.print'))}</button> <button class="btn sm" data-sth="${i}">HTML</button> <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}&format=csv">CSV</a> <a class="btn sm" href="/api/statements/file?month=${encodeURIComponent(x.month)}&file=${encodeURIComponent(x.file)}">JSON</a></td></tr>`).join('')}</table>`
       : `<div class="empty">${esc(t('st.none'))}</div>`}
@@ -3370,7 +3397,7 @@ views.names = async (el) => {
   const inv = await api('inventory').catch(() => ({text: ''}));
   el.innerHTML = `${setTabs('names')}<div class="grid">
     ${panel('c12', t('src.names'), t('src.names_sub'), `${admOnly(`<div class="nmform" id="nmForm">
-        <select id="nmK" aria-label="${esc(t('nm.type'))}">${NM_KINDS.map(k => `<option value="${k}">${t('nm.k_' + k)}</option>`).join('')}</select>
+        <select id="nmK" aria-label="${esc(t('nm.type'))}">${NM_KINDS.filter(k => k !== 'pool').map(k => `<option value="${k}">${t('nm.k_' + k)}</option>`).join('')}</select>
         <input id="nmA" aria-label="${esc(t('nm.address'))}" autocomplete="off" spellcheck="false"><input id="nmI" aria-label="${esc(t('nm.ifindex'))}" autocomplete="off" inputmode="numeric" placeholder="${esc(t('nm.ifindex'))}" hidden>
         <input id="nmN" aria-label="${esc(t('nm.name'))}" autocomplete="off" spellcheck="false"><select id="nmC" aria-label="${esc(t('nm.community'))}" hidden></select>
         <button class="primary" id="nmAdd">${t('nm.add')}</button><button class="btn" id="nmCancel" hidden>${t('nm.cancel')}</button></div>
@@ -3381,7 +3408,10 @@ net    192.168.3.0/24  ${esc(t('src.ex_net'))}
 device 192.168.1.1     ${esc(t('src.ex_device'))}
 iface  192.168.1.1 3   ${esc(t('src.ex_iface'))}
 snmp   192.168.1.1     public
-product Shop           vip=203.0.113.10,203.0.113.11</pre></div><textarea class="inv" id="inv" spellcheck="false" ${adm() ? '' : 'readonly'}>${esc(inv.text || '')}</textarea>
+product Shop           vip=203.0.113.10,203.0.113.11
+product Public web     vip=203.0.113.5 billing=95 commit=300Mbps price=3000/Mbps
+pool All services      members=Shop,Public_web billing=volume included=1TB price=10/GB
+currency ¥</pre></div><textarea class="inv" id="inv" spellcheck="false" ${adm() ? '' : 'readonly'}>${esc(inv.text || '')}</textarea>
       ${admOnly(`<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="primary" id="invSave">${t('src.save')}</button><span id="invMsg" class="muted" style="font-size:var(--fs-5)"></span></div>`)}</details>`)}
   </div>`;
   if (adm()) {
@@ -3398,22 +3428,24 @@ product Shop           vip=203.0.113.10,203.0.113.11</pre></div><textarea class=
 
 // Names: the inventory as a form and a table. Each row is one line of the
 // inventory text; comments and other lines are kept as they are.
-const NM_KINDS = ['host', 'net', 'device', 'iface', 'snmp', 'product'];
+const NM_KINDS = ['host', 'net', 'device', 'iface', 'snmp', 'product', 'pool'];
 function nmParse(text) {
   return text.split('\n').map((line, i) => {
     const f = line.trim().split(/\s+/), k = (f[0] || '').toLowerCase();
     if (!NM_KINDS.includes(k)) return null;
-    if (k === 'product') {
-      const vi = f.findIndex(w => w.startsWith('vip='));
+    if (k === 'product' || k === 'pool') {
+      const vi = f.findIndex(w => w.startsWith(k === 'product' ? 'vip=' : 'members='));
       if (vi < 1) return null;
-      return {i, k, a: f.slice(1, vi).join(' '), x: '', n: f[vi].slice(4), c: ''};
+      // the pricing fields after vip=/members= ride along untouched:
+      // editing the addresses must not silently unprice the line
+      return {i, k, a: f.slice(1, vi).join(' '), x: '', n: f[vi].slice(k === 'product' ? 4 : 8), c: '', extra: f.slice(vi + 1).join(' ')};
     }
     let words = f.slice(k === 'iface' ? 3 : 2), c = '';
     if (k === 'net') words = words.filter(w => { const m = /^country=(\w\w)$/i.exec(w); if (m) c = m[1].toUpperCase(); return !m; });
     return {i, k, a: f[1] || '', x: k === 'iface' ? (f[2] || '') : '', n: words.join(' '), c};
   }).filter(Boolean);
 }
-const nmLine = r => r.k === 'product' ? `product ${r.a} vip=${r.n.replace(/[，、;；\s]+/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '')}` : [r.k, r.a, r.k === 'iface' ? r.x : '', r.n, r.k === 'net' && r.c ? 'country=' + r.c : ''].filter(Boolean).join(' ');
+const nmLine = r => r.k === 'product' || r.k === 'pool' ? `${r.k} ${r.a} ${r.k === 'product' ? 'vip' : 'members'}=${r.n.replace(/[，、;；\s]+/g, ',').replace(/,+/g, ',').replace(/^,|,$/g, '')}${r.extra ? ' ' + r.extra : ''}` : [r.k, r.a, r.k === 'iface' ? r.x : '', r.n, r.k === 'net' && r.c ? 'country=' + r.c : ''].filter(Boolean).join(' ');
 function namesForm() {
   const tab = $('#nmTab'); if (!tab) return;
   let editing = null;
@@ -3436,8 +3468,8 @@ function namesForm() {
     $('#nmC').value = cur;
   }).catch(() => {});
   tab.innerHTML = `<tr><th>${t('nm.type')}</th><th>${t('nm.address')}</th><th>${t('nm.name')}</th><th><span class="vh">#</span></th></tr>` + (rows.map(r => `<tr><td class="nw">${t('nm.k_' + r.k)}</td>
-      <td class="nw">${r.k === 'product' ? `<b>${esc(r.a)}</b>` : `<code>${esc(r.a)}${r.k === 'iface' ? ' #' + esc(r.x) : ''}</code>`}</td><td>${r.k === 'product' ? `<code>${esc(r.n.split(',').join(', '))}</code>` : `${r.c ? `<span class="tag">${esc(country(r.c))}</span> ` : ''}${r.k === 'snmp' ? `<span class="muted">${esc(t('nm.community'))}:</span> ` : ''}${esc(r.n.replace(/\s*\bspeed=\d+/, ''))}${/\bspeed=(\d+)/.test(r.n) ? ` <span class="muted">${fmtBps(+r.n.match(/\bspeed=(\d+)/)[1])}</span>` : ''}`}</td>
-      <td class="nw" style="text-align:end">${admOnly(`<button class="btn" data-nme="${r.i}">${t('nm.edit')}</button> <button class="btn" data-nmd="${r.i}">${t('nm.delete')}</button>`)}</td></tr>`).join('') ||
+      <td class="nw">${r.k === 'product' || r.k === 'pool' ? `<b>${esc(r.a)}</b>` : `<code>${esc(r.a)}${r.k === 'iface' ? ' #' + esc(r.x) : ''}</code>`}</td><td>${r.k === 'product' || r.k === 'pool' ? `<code>${esc(r.n.split(',').join(', '))}</code>${r.extra ? ` <span class="muted">${esc(r.extra)}</span>` : ''}` : `${r.c ? `<span class="tag">${esc(country(r.c))}</span> ` : ''}${r.k === 'snmp' ? `<span class="muted">${esc(t('nm.community'))}:</span> ` : ''}${esc(r.n.replace(/\s*\bspeed=\d+/, ''))}${/\bspeed=(\d+)/.test(r.n) ? ` <span class="muted">${fmtBps(+r.n.match(/\bspeed=(\d+)/)[1])}</span>` : ''}`}</td>
+      <td class="nw" style="text-align:end">${admOnly(`${r.k === 'pool' ? '' : `<button class="btn" data-nme="${r.i}">${t('nm.edit')}</button> `}<button class="btn" data-nmd="${r.i}">${t('nm.delete')}</button>`)}</td></tr>`).join('') ||
     `<tr><td colspan="4" class="empty">${t('nm.empty')}</td></tr>`);
   const msg = (ok, text) => { const m = $('#nmMsg'); m.style.color = ok ? 'var(--good)' : 'var(--crit)'; m.textContent = text; };
   const save = async lines => {
@@ -3455,7 +3487,8 @@ function namesForm() {
   $('#nmK').onchange = sync; sync();
   $('#nmCancel').onclick = reset;
   $('#nmAdd').onclick = async () => {
-    const r = {k: $('#nmK').value, a: $('#nmA').value.trim(), x: $('#nmI').value.trim(), n: $('#nmN').value.trim().replace(/\s+/g, ' '), c: $('#nmC').value};
+    const r = {k: $('#nmK').value, a: $('#nmA').value.trim(), x: $('#nmI').value.trim(), n: $('#nmN').value.trim().replace(/\s+/g, ' '), c: $('#nmC').value,
+      extra: editing != null ? (rows.find(x => x.i === editing) || {}).extra || '' : ''};
     if (!r.a || !r.n || (r.k === 'iface' && !r.x)) { msg(false, t('nm.missing')); return; }
     const ip = /^(\d{1,3}(\.\d{1,3}){3}|[0-9a-fA-F:]*:[0-9a-fA-F:.]*)$/;
     if (r.k === 'product') {

@@ -134,6 +134,9 @@ func (s *Store) foldTx(tx *sql.Tx, from, to time.Time) error {
 	if _, err := tx.Exec(billInsert(src)); err != nil {
 		return fmt.Errorf("fold billing summaries: %w", err)
 	}
+	if err := s.foldSamples(tx, from, to); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(`INSERT INTO meta VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v`,
 		foldKey, to.UTC().Format(time.RFC3339Nano)); err != nil {
 		return fmt.Errorf("fold watermark: %w", err)

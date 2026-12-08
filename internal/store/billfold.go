@@ -78,7 +78,7 @@ func (s *Store) rebuildBillHours(from, to time.Time) error {
 			return fmt.Errorf("rebuild billing summaries: %w", err)
 		}
 	}
-	return nil
+	return s.rebuildSampleHours(from, to)
 }
 
 // buildBill fills r_bill from the flow files sealed before it

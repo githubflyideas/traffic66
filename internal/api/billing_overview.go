@@ -48,21 +48,30 @@ type billingPeriod struct {
 }
 
 type billingRow struct {
-	Kind      string          `json:"kind"`
-	Name      string          `json:"name"`
-	Label     string          `json:"label,omitempty"`
-	InBytes   uint64          `json:"in_bytes"`
-	OutBytes  uint64          `json:"out_bytes"`
-	Inside    uint64          `json:"inside_bytes"`
-	Bytes     uint64          `json:"bytes"`
-	Share     float64         `json:"share"` // of the summary total, 0..1
-	PrevBytes uint64          `json:"prev_bytes"`
-	DeltaPct  *float64        `json:"delta_pct,omitempty"` // against the period before; absent when that was zero
-	AvgBps    float64         `json:"avg_bps"`
-	P95Bps    float64         `json:"p95_bps"`
-	P95Step   int64           `json:"p95_step,omitempty"`
-	PeakBps   float64         `json:"peak_bps"`
-	Members   int             `json:"members"`
+	Kind      string   `json:"kind"`
+	Name      string   `json:"name"`
+	Label     string   `json:"label,omitempty"`
+	InBytes   uint64   `json:"in_bytes"`
+	OutBytes  uint64   `json:"out_bytes"`
+	Inside    uint64   `json:"inside_bytes"`
+	Bytes     uint64   `json:"bytes"`
+	Share     float64  `json:"share"` // of the summary total, 0..1
+	PrevBytes uint64   `json:"prev_bytes"`
+	DeltaPct  *float64 `json:"delta_pct,omitempty"` // against the period before; absent when that was zero
+	AvgBps    float64  `json:"avg_bps"`
+	P95Bps    float64  `json:"p95_bps"`
+	P95Step   int64    `json:"p95_step,omitempty"`
+	PeakBps   float64  `json:"peak_bps"`
+	Members   int      `json:"members"`
+	// pricing: the row's own charge when it is a priced entity;
+	// Pool when it is billed through a pool (no amount of its own,
+	// or the bill would count twice); Method/Dir the pricing it
+	// stands under; Belongs the product line a single IP is in
+	Charge    *chargeOut      `json:"charge,omitempty"`
+	Pool      string          `json:"pool,omitempty"`
+	Method    string          `json:"method,omitempty"`
+	Dir       string          `json:"dir,omitempty"`
+	Belongs   string          `json:"belongs,omitempty"`
 	Complete  bool            `json:"complete"`
 	DataFrom  int64           `json:"data_from,omitempty"`
 	SettledTo int64           `json:"settled_to,omitempty"`
@@ -77,7 +86,13 @@ type billingSummary struct {
 	Objects   int      `json:"objects"`
 	PrevBytes uint64   `json:"prev_bytes"`
 	DeltaPct  *float64 `json:"delta_pct,omitempty"`
-	Complete  bool     `json:"complete"`
+	// the AWS-style headline: accrued amount, the window before it,
+	// and the forecast to the window's end; absent when nothing in
+	// scope is priced
+	Amount   *float64 `json:"amount,omitempty"`
+	PrevAmt  *float64 `json:"prev_amount,omitempty"`
+	Forecast *float64 `json:"forecast_amount,omitempty"`
+	Complete bool     `json:"complete"`
 }
 
 type billingOverview struct {
@@ -95,6 +110,8 @@ type billingOverview struct {
 	Limit       int             `json:"limit,omitempty"`
 	Offset      int             `json:"offset,omitempty"`
 	Registered  bool            `json:"registered"`
+	Currency    string          `json:"currency"`
+	Decimals    int             `json:"currency_decimals"`
 	Notice      string          `json:"notice,omitempty"`
 }
 
@@ -115,6 +132,10 @@ func (s *Server) overviewObjects(groupBy string) []billingObject {
 		}
 	}
 	switch groupBy {
+	case "pool":
+		for _, p := range s.Inv.Pools() {
+			add(billingObject{Kind: "pool", Name: p.Name, Addrs: p.Addrs})
+		}
 	case "product":
 		for _, p := range prods {
 			add(billingObject{Kind: "product", Name: p.Name, Addrs: p.VIPs})
@@ -148,8 +169,16 @@ func (s *Server) overviewObjects(groupBy string) []billingObject {
 		}
 	case "object":
 		inLine := map[netip.Addr]bool{}
+		for _, p := range s.Inv.Pools() {
+			add(billingObject{Kind: "pool", Name: p.Name, Addrs: p.Addrs})
+			for _, a := range p.Addrs {
+				inLine[a] = true
+			}
+		}
 		for _, p := range prods {
-			add(billingObject{Kind: "product", Name: p.Name, Addrs: p.VIPs})
+			if _, inPool := s.Inv.PoolOfProduct(p.Name); !inPool {
+				add(billingObject{Kind: "product", Name: p.Name, Addrs: p.VIPs})
+			}
 			for _, a := range p.VIPs {
 				inLine[a] = true
 			}
@@ -232,7 +261,7 @@ func (s *Server) overviewRequest(w http.ResponseWriter, r *http.Request) (overvi
 		p.groupBy = "ip" // the older spelling of the single-IP grouping
 	}
 	switch p.groupBy {
-	case "product", "group", "ip", "subnet", "object":
+	case "product", "pool", "group", "ip", "subnet", "object":
 	default:
 		writeErr(w, http.StatusBadRequest, "bad_group_by", map[string]any{"suggestion": "product"})
 		return p, false
@@ -250,7 +279,7 @@ func (s *Server) overviewRequest(w http.ResponseWriter, r *http.Request) (overvi
 		p.sortBy = "bytes"
 	}
 	switch p.sortBy {
-	case "bytes", "in_bytes", "out_bytes", "name", "share", "delta_pct":
+	case "bytes", "in_bytes", "out_bytes", "name", "share", "delta_pct", "amount":
 	default:
 		writeErr(w, http.StatusBadRequest, "bad_sort", map[string]any{"suggestion": "bytes"})
 		return p, false
@@ -318,10 +347,12 @@ func (s *Server) buildOverview(p overviewParams) (*billingOverview, error) {
 	} else {
 		objs = s.overviewObjects(p.groupBy)
 	}
+	cur := s.Inv.Currency()
 	ov := &billingOverview{
 		From: p.q.From.UnixMilli(), To: p.q.To.UnixMilli(),
 		GroupBy: p.groupBy, Granularity: p.granularity,
 		Registered: s.pagesOpen(), Notice: s.notice(),
+		Currency: cur.Symbol, Decimals: cur.Decimals,
 		Rows: []billingRow{}, Trend: []billingPeriod{},
 	}
 	span := p.q.To.Sub(p.q.From)
@@ -389,6 +420,14 @@ func (s *Server) buildOverview(p overviewParams) (*billingOverview, error) {
 		if !row.Complete {
 			ov.Summary.Complete = false
 		}
+	}
+	sa, err := s.summaryAmounts(p, prev)
+	if err != nil {
+		return nil, err
+	}
+	ov.Summary.Amount, ov.Summary.PrevAmt, ov.Summary.Forecast = sa.Amount, sa.Prev, sa.Forecast
+	for i := range ov.Rows {
+		s.rowCharge(&ov.Rows[i], sa)
 	}
 	sort.Strings(trendOrder)
 	for _, k := range trendOrder {
@@ -464,6 +503,17 @@ func sortRows(rows []billingRow, by, order string) {
 		case "share":
 			if a.Share != b.Share {
 				return a.Share < b.Share
+			}
+		case "amount":
+			av, bv := -1.0, -1.0
+			if a.Charge != nil {
+				av = a.Charge.Amount
+			}
+			if b.Charge != nil {
+				bv = b.Charge.Amount
+			}
+			if av != bv {
+				return av < bv
 			}
 		case "delta_pct":
 			av, bv := math.Inf(-1), math.Inf(-1)
@@ -649,13 +699,15 @@ func exportMeta(p overviewParams, ov *billingOverview) map[string]any {
 		"group_by":          ov.GroupBy,
 		"granularity":       ov.Granularity,
 		"complete":          ov.Summary.Complete,
+		"currency":          ov.Currency,
+		"pricing":           "amounts follow each object's inventory pricing: billing=95 (5-minute samples, direction as written, commit floor) or billing=volume (included allowance, then per GB); tiers price the overage in bands; a pool member's amount is the pool's, counted once",
 		"tz_offset_seconds": int(p.q.ZoneOffset.Seconds()),
 		"generated_at":      time.Now().UnixMilli(),
 	}
 }
 
 func writeMetaComments(cw *csv.Writer, meta map[string]any) {
-	keys := []string{"basis", "units", "sampled", "from", "to", "prev_from", "prev_to",
+	keys := []string{"basis", "units", "sampled", "pricing", "currency", "from", "to", "prev_from", "prev_to",
 		"group_by", "granularity", "complete", "tz_offset_seconds", "generated_at"}
 	for _, k := range keys {
 		cw.Write([]string{"# " + k + ": " + fmt.Sprint(meta[k])})
@@ -758,15 +810,15 @@ func (s *Server) billingGroupedExport(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte{0xEF, 0xBB, 0xBF})
 	cw := csv.NewWriter(w)
 	writeMetaComments(cw, meta)
-	cw.Write([]string{"group_kind", "group_name", "period", "in_bytes", "out_bytes",
-		"inside_bytes", "bytes", "share_pct", "prev_bytes", "delta_pct"})
+	cw.Write(rowCSVHeader)
 	for _, row := range ov.Rows {
 		writeRowCSVBody(cw, row)
 	}
 	cw.Write([]string{"summary", "", "total",
 		strconv.FormatUint(ov.Summary.InBytes, 10), strconv.FormatUint(ov.Summary.OutBytes, 10),
 		strconv.FormatUint(ov.Summary.Inside, 10), strconv.FormatUint(ov.Summary.Bytes, 10),
-		"100", strconv.FormatUint(ov.Summary.PrevBytes, 10), pctText(ov.Summary.DeltaPct)})
+		"100", strconv.FormatUint(ov.Summary.PrevBytes, 10), pctText(ov.Summary.DeltaPct),
+		"", "", "", "", "", "", "", amtText(ov.Summary.Amount)})
 	cw.Flush()
 }
 
@@ -779,9 +831,19 @@ func pctText(d *float64) string {
 
 // writeRowCSV is one group's file: the same columns as the grouped
 // export, its periods and its total.
+var rowCSVHeader = []string{"group_kind", "group_name", "period", "in_bytes", "out_bytes",
+	"inside_bytes", "bytes", "share_pct", "prev_bytes", "delta_pct",
+	"method", "dir", "pool", "rate95_bps", "commit_bps", "overage", "price", "amount"}
+
+func amtText(a *float64) string {
+	if a == nil {
+		return ""
+	}
+	return strconv.FormatFloat(*a, 'f', -1, 64)
+}
+
 func writeRowCSV(cw *csv.Writer, row billingRow) {
-	cw.Write([]string{"group_kind", "group_name", "period", "in_bytes", "out_bytes",
-		"inside_bytes", "bytes", "share_pct", "prev_bytes", "delta_pct"})
+	cw.Write(rowCSVHeader)
 	writeRowCSVBody(cw, row)
 }
 
@@ -793,11 +855,21 @@ func writeRowCSVBody(cw *csv.Writer, row billingRow) {
 		}
 		cw.Write([]string{row.Kind, csvCell(row.Name), per.Period,
 			strconv.FormatUint(per.InBytes, 10), strconv.FormatUint(per.OutBytes, 10),
-			strconv.FormatUint(inside, 10), strconv.FormatUint(per.Bytes, 10), "", "", ""})
+			strconv.FormatUint(inside, 10), strconv.FormatUint(per.Bytes, 10), "", "", "",
+			"", "", "", "", "", "", "", ""})
+	}
+	method, dir, rate95, commit, overage, price, amount := row.Method, row.Dir, "", "", "", "", ""
+	if row.Charge != nil {
+		rate95 = strconv.FormatFloat(row.Charge.Rate95, 'f', 0, 64)
+		commit = strconv.FormatFloat(row.Charge.Commit, 'f', 0, 64)
+		overage = strconv.FormatFloat(row.Charge.Overage, 'f', -1, 64)
+		price = row.Charge.PriceText
+		amount = strconv.FormatFloat(row.Charge.Amount, 'f', -1, 64)
 	}
 	cw.Write([]string{row.Kind, csvCell(row.Name), "total",
 		strconv.FormatUint(row.InBytes, 10), strconv.FormatUint(row.OutBytes, 10),
 		strconv.FormatUint(row.Inside, 10), strconv.FormatUint(row.Bytes, 10),
 		strconv.FormatFloat(row.Share*100, 'f', 2, 64),
-		strconv.FormatUint(row.PrevBytes, 10), pctText(row.DeltaPct)})
+		strconv.FormatUint(row.PrevBytes, 10), pctText(row.DeltaPct),
+		method, dir, csvCell(row.Pool), rate95, commit, overage, price, amount})
 }

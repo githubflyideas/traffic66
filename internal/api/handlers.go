@@ -860,6 +860,7 @@ func (s *Server) putInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Col.SetSampling(s.Inv.Unsampled())
+	s.Store.SetBillingObjects(s.Inv.BillingObjects())
 	writeJSON(w, http.StatusOK, map[string]string{"ok": "saved"})
 }
 

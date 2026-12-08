@@ -25,5 +25,32 @@ snmp 192.0.2.1 public
 # product <name> vip=<address>[,<address>...]
 # a product line: the service addresses (VIPs) billed together on the
 # Traffic statistics page (registered installations); one address belongs
-# to one product line only, and vip= is the last field
+# to one product line only
 product Shop vip=203.0.113.10,203.0.113.11
+#
+# Pricing stands on the product line, after vip=, in any order:
+#   billing=95 commit=300Mbps price=3000/Mbps dir=max
+#     the 95th percentile of 5-minute samples (the highest 5% set
+#     aside), dir=max reading the higher of inbound/outbound in each
+#     sample (the default), in, out or sum the others; commit is the
+#     floor that is always billed
+#   billing=volume included=1TB price=10/GB dir=sum
+#     total volume (dir defaults to in+out), the included allowance
+#     free, the rest per GB
+#   tiers=10TB:10,50TB:8,*:6   (volume) or tiers=100Mbps:3000,*:2000 (95)
+#     the overage priced in bands instead of one price
+# A line with no billing fields shows volumes only, no amount.
+# product Public web vip=203.0.113.5 billing=95 commit=300Mbps price=3000/Mbps
+#
+# pool <name> members=<product or address>[,...] billing=...
+# several product lines and single addresses billed as one: the
+# samples are merged first, then the 95th or the total is taken, and
+# the commit or allowance is shared. A member name writes a space
+# as _. The pool's amount is the bill; member lines show no amount
+# of their own.
+# pool All services members=Shop,Public_web billing=95 commit=500Mbps price=2500/Mbps
+#
+# currency <symbol> [decimal places]
+# how amounts are written; yen with no decimals until this line
+# says otherwise (currency $ 2, currency €)
+# currency ¥

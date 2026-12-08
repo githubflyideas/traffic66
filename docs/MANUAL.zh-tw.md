@@ -588,6 +588,8 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -trusted-proxies 127.0.0.1
 ```
 
+**計費。** 產品線可以在清單行上帶價格，帳單頁隨即在量旁邊顯示金額：本期應計、月底預測、上期帳單。`product Public web vip=203.0.113.5 billing=95 commit=300Mbps price=3000/Mbps` 按五分鐘樣本的 95 分位計費——整月最高 5% 的樣本棄置，每樣本取入向與出向較高者（`dir=max`，預設；另有 `dir=in`、`dir=out`、`dir=sum`）——`commit` 是保底，始終計費。`product Shop vip=203.0.113.10 billing=volume included=1TB price=10/GB` 按總量計費（`dir` 預設入加出），含包量免費，超出按 GB 計。`tiers=10TB:10,50TB:8,*:6`（總量）或 `tiers=100Mbps:3000,*:2000`（95 分位）把超量分檔定價，代替單一單價。`pool All services members=Shop,Public_web billing=95 commit=500Mbps price=2500/Mbps` 把多條產品線和單地址合併計費：樣本先合併再算，保底或含包量共享；成員名空格寫 `_`，成員行不顯示自身金額，不會重複計。`currency ¥`（或 `currency $ 2`）規定金額寫法，預設日元無小數。五分鐘樣本只為已定價對象保存，保留 13 個月；沒有計費欄位的行只顯示量和 95 值，不猜金額。
+
 可以寫單個位址，也可以寫 CIDR 網段，逗號分隔（`-trusted-proxies 127.0.0.1,10.0.0.0/8`）。不設定的話，traffic66 分不清代理後面的各個使用者：針對某個帳戶的失敗登入會全部記在代理位址名下累加，唯讀帳戶的限速也會被代理後面的所有人共享。只填寫你自己控制的代理——受信任對端傳來的這個標頭會被直接採信、不做核對，不是你的代理的對端一旦被信任，就能任意填報用戶端位址。其他任何對端傳來的這個標頭都會被忽略，這也是它預設關閉的原因。
 
 **nginx**（預設的 `proxy_set_header Host $proxy_host;` 會傳送內部位址，所以要設定）：

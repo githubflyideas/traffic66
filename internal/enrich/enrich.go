@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/githubflyideas/traffic66/internal/atomicfile"
+	"github.com/githubflyideas/traffic66/internal/billprice"
 	"github.com/githubflyideas/traffic66/internal/geo"
 )
 
@@ -90,7 +91,9 @@ type Inventory struct {
 	unsampled map[netip.Addr]bool
 	snmp      []SNMPTarget
 	products  []Product // in the order their lines are written
-	watches   []Watch   // in the order their lines are written
+	pools     []Pool    // billing pools, in the order their lines are written
+	currency  Currency
+	watches   []Watch // in the order their lines are written
 	// autoIfs are interface names learned from the devices (SNMP ifName);
 	// names written in the inventory always win.
 	autoIfs map[string]Iface
@@ -114,6 +117,33 @@ type SNMPTarget struct {
 type Product struct {
 	Name string
 	VIPs []netip.Addr
+	// Billing is the pricing written on the line (billing=95 ... or
+	// billing=volume ...), nil when the line prices nothing: the
+	// line's volume and 95th percentile are shown, no amount guessed.
+	Billing *billprice.Config
+}
+
+// Pool is a "pool" inventory line: several product lines and single
+// addresses billed as one — one 95th percentile over the merged
+// samples, or one volume, sharing one commit or allowance. Members
+// are product names (a space written as "_") or single addresses.
+// A member product's own billing fields, if it has any, do not price
+// it while it stands in a pool: the pool's amount is the bill, and
+// the member rows say so instead of counting twice.
+type Pool struct {
+	Name    string
+	Members []string // member product names, in the order written
+	Addrs   []netip.Addr
+	Billing *billprice.Config
+	line    int
+}
+
+// Currency is how amounts are written: the symbol and its decimal
+// places, from a "currency" inventory line. The default is yen,
+// no decimals.
+type Currency struct {
+	Symbol   string
+	Decimals int
 }
 
 // Watch is a "watch" inventory line: limits on the traffic of one product
@@ -234,6 +264,56 @@ func parseWatch(f []string) (Watch, error) {
 	return w, nil
 }
 
+// splitFields reads a line's name and its key=value fields: the name
+// is every word before the first field, the fields after it may stand
+// in any order, and an unknown or repeated field is refused with the
+// fields that exist — a mistyped key must not price nothing quietly.
+func splitFields(f []string) (string, map[string]string, error) {
+	i := 0
+	for i < len(f) && !strings.Contains(f[i], "=") {
+		i++
+	}
+	fields := map[string]string{}
+	for _, kv := range f[i:] {
+		k, v, ok := strings.Cut(kv, "=")
+		k = strings.ToLower(k)
+		if !ok || v == "" {
+			return "", nil, fmt.Errorf("bad field %q (key=value)", kv)
+		}
+		if fields[k] != "" {
+			return "", nil, fmt.Errorf("%s is written twice", k)
+		}
+		switch k {
+		case "vip", "members":
+		default:
+			if !billprice.Fields[k] {
+				return "", nil, fmt.Errorf("unknown field %s (vip, members, billing, commit, included, price, dir, tiers)", k)
+			}
+		}
+		fields[k] = v
+	}
+	return strings.Join(f[:i], " "), fields, nil
+}
+
+func findProduct(prods []Product, name string) (Product, bool) {
+	for _, p := range prods {
+		if p.Name == name {
+			return p, true
+		}
+	}
+	return Product{}, false
+}
+
+// defaultDecimals is how many decimal places a currency symbol is
+// usually written with; the line may say otherwise.
+func defaultDecimals(symbol string) int {
+	switch symbol {
+	case "¥", "￥", "₩", "円", "JPY", "KRW":
+		return 0
+	}
+	return 2
+}
+
 func NewInventory() *Inventory {
 	return &Inventory{devices: map[netip.Addr]string{}, places: map[netip.Addr]Place{}, ifaces: map[string]Iface{}, hosts: map[netip.Addr]string{}, unsampled: map[netip.Addr]bool{}, autoIfs: map[string]Iface{}}
 }
@@ -262,7 +342,9 @@ func LoadInventory(path string) (*Inventory, error) {
 //	iface  10.0.0.1 3     Uplink ISP-A 1G   [speed=1000000000]
 //	host   10.10.3.27     Finance PC
 //	snmp   10.0.0.1 public [192.168.1.1[:161]]
-//	product Shop vip=203.0.113.10,203.0.113.11
+//	product Shop vip=203.0.113.10,203.0.113.11 [billing=95 commit=300Mbps price=3000/Mbps]
+//	pool All members=Shop,Mail_Service billing=volume included=1TB price=10/GB
+//	currency ¥
 //
 // An snmp line polls the device's interface counters with SNMPv2c; the
 // optional last field is where to send the queries when the management
@@ -275,10 +357,10 @@ func (inv *Inventory) Parse(text string) error {
 	hosts := map[netip.Addr]string{}
 	uns := map[netip.Addr]bool{}
 	var snmps []SNMPTarget
-	var prods []Product
+	bl := &billingLines{prodVIP: map[netip.Addr]string{},
+		currency: Currency{Symbol: "¥", Decimals: 0}}
 	var watches []Watch
-	watchLine := map[string]int{}      // target -> its line, for the message when it is written twice
-	prodVIP := map[netip.Addr]string{} // VIP -> the product that claimed it
+	watchLine := map[string]int{} // target -> its line, for the message when it is written twice
 	for n, line := range strings.Split(text, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
@@ -426,52 +508,19 @@ func (inv *Inventory) Parse(text string) error {
 				return bad("bad address " + f[1])
 			}
 			hosts[a] = strings.Join(f[2:], " ")
-		case "product":
-			// product <name> vip=<addr>[,<addr>...]: the name is every
-			// word before the vip= field, so a name with spaces is written
-			// as it is read.
-			vi := -1
-			for i, w := range f {
-				if strings.HasPrefix(w, "vip=") {
-					vi = i
-					break
-				}
+		case "product", "pool", "currency":
+			var err error
+			switch strings.ToLower(f[0]) {
+			case "product":
+				err = bl.productLine(f, n)
+			case "pool":
+				err = bl.poolLine(f, n)
+			case "currency":
+				err = bl.currencyLine(f, n)
 			}
-			if vi < 0 {
-				return bad("product needs vip=<addr>[,<addr>...]")
+			if err != nil {
+				return err
 			}
-			if vi != len(f)-1 {
-				return bad("vip= must be the last field of a product line")
-			}
-			name := strings.Join(f[1:vi], " ")
-			if name == "" {
-				return bad("product needs a name and vip=<addr>[,<addr>...]")
-			}
-			for _, p := range prods {
-				if p.Name == name {
-					return bad("product " + name + " is written twice")
-				}
-			}
-			var vips []netip.Addr
-			for _, s := range strings.Split(strings.TrimPrefix(f[vi], "vip="), ",") {
-				a, err := netip.ParseAddr(strings.TrimSpace(s))
-				if err != nil {
-					return bad("bad VIP address " + s)
-				}
-				a = a.Unmap()
-				if other, dup := prodVIP[a]; dup {
-					if other == name {
-						return bad("VIP " + a.String() + " is listed twice in product " + name)
-					}
-					return bad("VIP " + a.String() + " already belongs to product " + other)
-				}
-				prodVIP[a] = name
-				vips = append(vips, a)
-			}
-			if len(vips) == 0 {
-				return bad("product " + name + " lists no VIP")
-			}
-			prods = append(prods, Product{Name: name, VIPs: vips})
 		case "watch":
 			w, err := parseWatch(f[1:])
 			if err != nil {
@@ -491,7 +540,7 @@ func (inv *Inventory) Parse(text string) error {
 	}
 	for i := range watches {
 		w := &watches[i]
-		for _, p := range prods {
+		for _, p := range bl.prods {
 			if p.Name == w.Target {
 				w.Product, w.Addrs = p.Name, p.VIPs
 			}
@@ -507,11 +556,16 @@ func (inv *Inventory) Parse(text string) error {
 			return fmt.Errorf("line %d: %s has more than %d addresses", w.line, w.Target, WatchMaxAddrs)
 		}
 	}
+	if err := bl.resolvePools(); err != nil {
+		return err
+	}
 	sort.SliceStable(nets, func(i, j int) bool { return nets[i].Prefix.Bits() > nets[j].Prefix.Bits() })
 	inv.mu.Lock()
 	inv.places = places
 	inv.networks, inv.devices, inv.ifaces, inv.hosts, inv.unsampled, inv.snmp, inv.text = nets, devs, ifs, hosts, uns, snmps, text
-	inv.products = prods
+	inv.products = bl.prods
+	inv.pools = bl.pools
+	inv.currency = bl.currency
 	inv.watches = watches
 	inv.mu.Unlock()
 	return nil
@@ -795,7 +849,7 @@ func (inv *Inventory) Products() []Product {
 	defer inv.mu.RUnlock()
 	out := make([]Product, len(inv.products))
 	for i, p := range inv.products {
-		out[i] = Product{Name: p.Name, VIPs: append([]netip.Addr(nil), p.VIPs...)}
+		out[i] = Product{Name: p.Name, VIPs: append([]netip.Addr(nil), p.VIPs...), Billing: p.Billing}
 	}
 	return out
 }
@@ -806,7 +860,7 @@ func (inv *Inventory) Product(name string) (Product, bool) {
 	defer inv.mu.RUnlock()
 	for _, p := range inv.products {
 		if p.Name == name {
-			return Product{Name: p.Name, VIPs: append([]netip.Addr(nil), p.VIPs...)}, true
+			return Product{Name: p.Name, VIPs: append([]netip.Addr(nil), p.VIPs...), Billing: p.Billing}, true
 		}
 	}
 	return Product{}, false
@@ -820,11 +874,73 @@ func (inv *Inventory) ProductOf(a netip.Addr) (Product, bool) {
 	for _, p := range inv.products {
 		for _, v := range p.VIPs {
 			if v == a {
-				return Product{Name: p.Name, VIPs: append([]netip.Addr(nil), p.VIPs...)}, true
+				return Product{Name: p.Name, VIPs: append([]netip.Addr(nil), p.VIPs...), Billing: p.Billing}, true
 			}
 		}
 	}
 	return Product{}, false
+}
+
+// Pools returns the billing pools, in the order their lines are
+// written, each with copies of its member and address lists.
+func (inv *Inventory) Pools() []Pool {
+	inv.mu.RLock()
+	defer inv.mu.RUnlock()
+	out := make([]Pool, len(inv.pools))
+	for i, p := range inv.pools {
+		out[i] = Pool{Name: p.Name, Members: append([]string(nil), p.Members...),
+			Addrs: append([]netip.Addr(nil), p.Addrs...), Billing: p.Billing}
+	}
+	return out
+}
+
+// Pool returns the billing pool of the given name.
+func (inv *Inventory) Pool(name string) (Pool, bool) {
+	for _, p := range inv.Pools() {
+		if p.Name == name {
+			return p, true
+		}
+	}
+	return Pool{}, false
+}
+
+// PoolOfProduct returns the pool a product line stands in, if any.
+func (inv *Inventory) PoolOfProduct(name string) (Pool, bool) {
+	for _, p := range inv.Pools() {
+		for _, m := range p.Members {
+			if m == name {
+				return p, true
+			}
+		}
+	}
+	return Pool{}, false
+}
+
+// Currency is how amounts are written; yen with no decimals until a
+// currency line says otherwise.
+func (inv *Inventory) Currency() Currency {
+	inv.mu.RLock()
+	defer inv.mu.RUnlock()
+	if inv.currency.Symbol == "" {
+		return Currency{Symbol: "¥", Decimals: 0}
+	}
+	return inv.currency
+}
+
+// BillingObjects is every priced object and its addresses, keyed
+// "product:<name>" or "pool:<name>": the objects whose 5-minute
+// samples the store materialises. Unpriced objects are not in it.
+func (inv *Inventory) BillingObjects() map[string][]netip.Addr {
+	out := map[string][]netip.Addr{}
+	for _, p := range inv.Products() {
+		if p.Billing != nil {
+			out["product:"+p.Name] = p.VIPs
+		}
+	}
+	for _, p := range inv.Pools() {
+		out["pool:"+p.Name] = p.Addrs
+	}
+	return out
 }
 
 func (inv *Inventory) Host(a netip.Addr) string {

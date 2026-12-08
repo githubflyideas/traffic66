@@ -106,6 +106,13 @@ func (s *Server) resolveBillingObject(v map[string]string) (billingObject, error
 		p = p.Masked()
 		return billingObject{Kind: "subnet", Name: p.String(), Prefix: p}, nil
 	}
+	if p := v["pool"]; p != "" {
+		pool, ok := s.Inv.Pool(p)
+		if !ok {
+			return billingObject{}, errors.New("unknown_pool")
+		}
+		return billingObject{Kind: "pool", Name: pool.Name, Addrs: pool.Addrs}, nil
+	}
 	if p := v["product"]; p != "" {
 		prod, ok := s.Inv.Product(p)
 		if !ok {
@@ -168,6 +175,17 @@ type billingOut struct {
 	// only comparable between bills taken over the same bucket width.
 	P95Bps  float64 `json:"p95_bps"`
 	P95Step int64   `json:"p95_step,omitempty"`
+	// Charge is the priced window, when the object is priced (a pool,
+	// or a product line in no pool). Pool names the pool a member
+	// line is billed through instead; Method/Dir the pricing it
+	// stands under. Currency is how the amount is written.
+	Charge      *chargeOut `json:"charge,omitempty"`
+	Pool        string     `json:"pool,omitempty"`
+	Method      string     `json:"method,omitempty"`
+	Dir         string     `json:"dir,omitempty"`
+	Currency    string     `json:"currency,omitempty"`
+	Decimals    int        `json:"currency_decimals,omitempty"`
+	PoolMembers []string   `json:"pool_members,omitempty"`
 }
 
 // billingFor runs the one aggregation behind the statistics page, its
@@ -184,7 +202,68 @@ func (s *Server) billingFor(obj billingObject, q store.Query) (*billingOut, erro
 	if err != nil {
 		return nil, err
 	}
-	return s.billingOutOf(obj, q, b), nil
+	out := s.billingOutOf(obj, q, b)
+	if err := s.attachCharge(obj, q, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// attachCharge prices a detail answer: the object's own charge when
+// it is a priced entity, its pool's name and method when it is
+// billed through one. A single IP shows the object it belongs to
+// (Product, above) and that object's method, never an invented
+// amount of its own.
+func (s *Server) attachCharge(obj billingObject, q store.Query, out *billingOut) error {
+	cur := s.Inv.Currency()
+	out.Currency, out.Decimals = cur.Symbol, cur.Decimals
+	switch obj.Kind {
+	case "pool":
+		pool, ok := s.Inv.Pool(obj.Name)
+		if !ok {
+			return nil
+		}
+		out.PoolMembers = pool.Members
+		co, err := s.entityCharge(pricedEntity{obj: obj, config: pool.Billing, key: "pool:" + obj.Name}, q, out)
+		if err != nil {
+			return err
+		}
+		out.Charge, out.Method, out.Dir = co, co.Method, co.Dir
+		if co.Samples > 0 {
+			out.P95Bps, out.P95Step = co.Rate95, 300
+		}
+	case "product":
+		prod, ok := s.Inv.Product(obj.Name)
+		if !ok {
+			return nil
+		}
+		if pool, inPool := s.Inv.PoolOfProduct(obj.Name); inPool {
+			out.Pool, out.Method, out.Dir = pool.Name, pool.Billing.Method, pool.Billing.Dir
+			return nil
+		}
+		if prod.Billing == nil {
+			return nil
+		}
+		co, err := s.entityCharge(pricedEntity{obj: obj, config: prod.Billing, key: "product:" + obj.Name}, q, out)
+		if err != nil {
+			return err
+		}
+		out.Charge, out.Method, out.Dir = co, co.Method, co.Dir
+		if co.Samples > 0 {
+			out.P95Bps, out.P95Step = co.Rate95, 300
+		}
+	case "vip":
+		if len(obj.Addrs) == 1 {
+			if prod, ok := s.Inv.ProductOf(obj.Addrs[0]); ok {
+				if pool, inPool := s.Inv.PoolOfProduct(prod.Name); inPool {
+					out.Pool, out.Method, out.Dir = pool.Name, pool.Billing.Method, pool.Billing.Dir
+				} else if prod.Billing != nil {
+					out.Method, out.Dir = prod.Billing.Method, prod.Billing.Dir
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // billingOutOf adds the headline figures to a billing result: the same
@@ -311,13 +390,13 @@ func (s *Server) billingRequest(w http.ResponseWriter, r *http.Request) (billing
 		return billingObject{}, store.Query{}, false
 	}
 	v := r.URL.Query()
-	params := map[string]string{"product": v.Get("product"), "vip": v.Get("vip"), "subnet": v.Get("subnet"), "group": v.Get("group")}
+	params := map[string]string{"product": v.Get("product"), "pool": v.Get("pool"), "vip": v.Get("vip"), "subnet": v.Get("subnet"), "group": v.Get("group")}
 	if params["vip"] == "" {
 		params["vip"] = v.Get("ip") // the single-IP spelling of the same ask
 	}
 	ro, isRO := s.roRole(userOf(r))
 	if isRO {
-		if params["subnet"] != "" || params["group"] != "" {
+		if params["subnet"] != "" || params["group"] != "" || params["pool"] != "" {
 			// a subnet is not an object a read-only account can be
 			// bound to, so asking for one is outside its scope,
 			// whatever the installation's registration state
@@ -447,6 +526,17 @@ func (s *Server) billingExport(w http.ResponseWriter, r *http.Request) {
 		"settled_to":        out.SettledTo,
 		"tz_offset_seconds": int(q.ZoneOffset.Seconds()),
 		"generated_at":      time.Now().UnixMilli(),
+		"currency":          out.Currency,
+		"method":            out.Method,
+		"dir":               out.Dir,
+		"pool":              out.Pool,
+	}
+	if out.Charge != nil {
+		meta["amount"] = out.Charge.Amount
+		meta["overage"] = out.Charge.Overage
+		meta["price"] = out.Charge.PriceText
+		meta["rate95_bps"] = out.Charge.Rate95
+		meta["commit_bps"] = out.Charge.Commit
 	}
 	setDownload(w, name)
 	if format == "json" {
@@ -586,6 +676,9 @@ func (s *Server) lookupObject(q string) (billingObject, string, bool) {
 		if n.Name == q {
 			return billingObject{Kind: "group", Name: n.Name, Prefix: n.Prefix}, "", true
 		}
+	}
+	if pool, ok := s.Inv.Pool(q); ok {
+		return billingObject{Kind: "pool", Name: pool.Name, Addrs: pool.Addrs}, "", true
 	}
 	// full-width punctuation is a typing habit, not an address: the
 	// normalized spelling is offered, not taken

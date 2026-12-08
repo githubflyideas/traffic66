@@ -161,6 +161,19 @@ func (g *DiskGuard) Check() {
 			bytes += n
 			free = g.free()
 		}
+		// no flow file left to give up and still below the floor:
+		// the billing samples go next, oldest month first, so they
+		// are inside the guard like everything else
+		for free < target {
+			n, err := g.St.DropOldestSampleMonth()
+			if err != nil {
+				log.Printf("store: disk guard: %v", err)
+			}
+			if n == 0 {
+				break
+			}
+			free = g.free()
+		}
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()

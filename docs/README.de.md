@@ -109,7 +109,7 @@ In der Weboberfläche: **Hilfe** im Menü. Auf GitHub: [MANUAL.de.md](MANUAL.de.
 | Konten | 3 | 10 | unbegrenzt | unbegrenzt |
 | Berichte und Seiten | Zeichen „traffic66 NICHT REGISTRIERT“ | ohne Zeichen | ohne Zeichen | ohne Zeichen |
 | Produktivbetrieb größerer Organisationen | 30 Tage | ✓ | ✓ | ✓ |
-| Befunde, Abrechnung (nach Produktlinie, IP-Gruppe oder einzelner IP; Export, Monatsabrechnungen), Schnittstellenprüfung, Inventar | – | – | ✓ | ✓ |
+| Befunde, Abrechnung (nach Produktlinie, Abrechnungspool, IP-Gruppe oder einzelner IP; 95.-Perzentil- und Volumenpreise mit Beträgen; Export, Monatsabrechnungen), Schnittstellenprüfung, Inventar | – | – | ✓ | ✓ |
 | Nur-Lese-Konten, eingebettete Diagramme, eigenes Logo | – | – | ✓ | ✓ |
 | Anmeldung über LDAP / Active Directory, Syslog an ein SIEM | – | – | ✓ | ✓ |
 | White Label (Ihr eigener Produktname) | – | – | – | ✓ |

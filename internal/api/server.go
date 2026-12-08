@@ -851,6 +851,7 @@ var errMessages = map[string]string{
 	"too_many_logins":       "too many sign-in attempts",
 	"too_short":             "password too short",
 	"unknown_product":       "no such product line",
+	"unknown_pool":          "no such billing pool",
 	"unknown_group":         "no such IP group",
 	"wrong_old":             "the current password is wrong",
 }

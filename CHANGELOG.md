@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## Unreleased
+
+- **Billing amounts.** A product line can carry its price on its inventory line: `billing=95 commit=300Mbps price=3000/Mbps` bills the 95th percentile of 5-minute samples (the highest 5% of the month set aside, each sample the higher of inbound and outbound unless `dir=` says otherwise), `billing=volume included=1TB price=10/GB` bills total volume, and `tiers=` prices the overage in bands. `pool` lines bill several product lines and single addresses as one, sharing the commit or allowance, and `currency` says how amounts are written (yen by default). The Billing page shows the accrued amount, a forecast to the period's end and the previous period's bill beside the volumes; exports and monthly statements carry the amounts too. Five-minute samples are kept only for priced objects, for 13 months. A line with no billing fields shows volumes only.
+
 ## 2.22.1
 
 - **Simpler command line.** `traffic66 serve -h` now groups the options (common options first, then collection and data, reverse proxy, and the Enterprise LDAP and syslog options), and every option shows its default. Three options are removed: `-dns-rate` and `-dns-cache` (their defaults are now fixed) and `-tui` on `serve` (run `traffic66 tui` in another terminal instead). A start script that still passes one of these stops with an error; remove it from the script.

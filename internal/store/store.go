@@ -8,6 +8,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"log"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -142,6 +143,11 @@ type Store struct {
 	billReady atomic.Bool
 	bStop     context.CancelFunc // stops the backfill in progress
 
+	// the priced objects whose 5-minute samples are materialised
+	// (billsamples.go), keyed "product:<name>" or "pool:<name>"
+	billMu   sync.RWMutex
+	billObjs map[string][]netip.Addr
+
 	dsMu sync.Mutex // guards the cached start of the data
 	dsAt time.Time  // when dsTS was read
 	dsTS time.Time
@@ -216,7 +222,7 @@ func Open(opt Options) (*Store, error) {
 		return nil, fmt.Errorf("cannot open the database in %s: %w", opt.Dir, err)
 	}
 	s := &Store{opt: opt, conn: c, DB: sql.OpenDB(c)}
-	for _, q := range append(append(append(schema, viewSchema...), convSchema...), billSchema...) {
+	for _, q := range append(append(append(append(schema, viewSchema...), convSchema...), billSchema...), bill5Schema...) {
 		if _, err := s.DB.Exec(q); err != nil {
 			return nil, fmt.Errorf("schema: %w", err)
 		}
@@ -612,6 +618,11 @@ func (s *Store) Retain(now time.Time) error {
 	// the billing summaries are kept as long as the other summaries:
 	// a bill is written for a month, and disputed for longer
 	if err := del("r_bill", rollCut); err != nil {
+		return err
+	}
+	// the 5-minute billing samples are kept thirteen months, so a
+	// bill from a year ago can still be re-derived in a dispute
+	if err := del("r_bill5", now.UTC().AddDate(-1, -1, 0)); err != nil {
 		return err
 	}
 	if err := del("ifc", rawCut); err != nil {

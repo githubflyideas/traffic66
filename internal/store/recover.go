@@ -139,5 +139,17 @@ func (s *Store) rebuildRange(from, to time.Time) error {
 		tx.Rollback()
 		return fmt.Errorf("rebuild summaries: %w", err)
 	}
+	if _, err := tx.Exec(`DELETE FROM r_bill5 WHERE ts >= ? AND ts < ?`, from.UTC(), to.UTC()); err != nil {
+		tx.Rollback()
+		return fmt.Errorf("rebuild summaries: %w", err)
+	}
+	srcLit := fmt.Sprintf("(SELECT * FROM %s WHERE ts >= %s AND ts < %s)",
+		s.Source(from, to), tsLiteral(from), tsLiteral(to))
+	for key, addrs := range s.billingObjects() {
+		if err := s.insertSamples(tx, key, addrs, srcLit, from, to); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("rebuild summaries: %w", err)
+		}
+	}
 	return tx.Commit()
 }

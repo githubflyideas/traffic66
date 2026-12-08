@@ -150,7 +150,7 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 	} else {
 		return done, err
 	}
-	for _, t := range append([]string{"r_ts", "r_host", "r_dim", "ifc", "r_bill", "r_conv", "r_conv_day"}, viewTables...) {
+	for _, t := range append([]string{"r_ts", "r_host", "r_dim", "ifc", "r_bill", "r_bill5", "r_conv", "r_conv_day"}, viewTables...) {
 		if _, err := s.DB.Exec(`DELETE FROM `+t+` WHERE `+cond, args...); err != nil {
 			return done, err
 		}

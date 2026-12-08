@@ -417,6 +417,9 @@ func serve(args []string, demo bool) {
 	if err != nil {
 		fatalf("inventory %s: %v", invPath, err)
 	}
+	// the priced objects' 5-minute samples are materialised from
+	// here on (and backfilled over the records that remain)
+	st.SetBillingObjects(inv.BillingObjects())
 	asn := enrich.NewASNDB()
 	asnPath := f.asn
 	if asnPath == "" {

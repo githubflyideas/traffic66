@@ -116,8 +116,11 @@ host 10.20.0.8 Backup server
 host 10.20.0.15 File server
 host 10.20.0.53 DNS server
 host 203.0.113.5 Public website
-product Public web vip=203.0.113.5
-product Server zone vip=10.20.0.8,10.20.0.15,10.20.0.53
+currency ¥
+product Public web vip=203.0.113.5 billing=95 commit=10Mbps price=3000/Mbps
+product Server zone vip=10.20.0.8,10.20.0.15,10.20.0.53 billing=volume included=10GB tiers=100GB:10,1TB:8,*:6 dir=sum
+product Branch link vip=10.40.0.8 billing=volume included=100GB price=20/GB dir=out
+pool Demo estate members=Public_web,Branch_link billing=95 commit=20Mbps price=2500/Mbps
 # interface counters of the NetFlow/IPFIX devices, read over SNMP
 snmp 10.0.0.1 demo 127.0.0.1:16161
 snmp 10.0.0.3 demo 127.0.0.1:16163
