@@ -26,7 +26,7 @@ Windows: descompacte `traffic66-windows-amd64.zip` e execute `traffic66.exe` (cl
 
 macOS: antes, execute `xattr -dr com.apple.quarantine .` na pasta.
 
-Conferir o download: `sha256sum -c SHA256SUMS --ignore-missing`; atualização, volta atrás e proxy reverso no [manual](MANUAL.pt.md#12-install-upgrade-reverse-proxy-monitoring).
+Baixe `SHA256SUMS` para a mesma pasta do arquivo e confira: `sha256sum -c SHA256SUMS --ignore-missing`; atualização, volta atrás e proxy reverso no [manual](MANUAL.pt.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Depois:
 
@@ -37,6 +37,8 @@ Depois:
 - Requisitos: nada para instalar. Não exponha a interface web diretamente à internet: use-a na rede interna ou atrás de um proxy reverso com HTTPS.
 
 ## Comandos comuns
+
+O uso normal não precisa de parâmetros: basta executar `./traffic66`. As opções abaixo são só para casos especiais.
 
 - `./traffic66`  
   Iniciar com os padrões acima.
@@ -52,6 +54,8 @@ Depois:
 
 - `./traffic66 -data /var/lib/traffic66`  
   Guardar os dados em outro diretório (padrão: `traffic66-data` ao lado do programa).
+- `./traffic66 -min-free auto`  
+  Manter espaço livre no disco de dados; o detalhe de fluxos mais antigo sai primeiro e os resumos ficam (`0` desliga).
 
 - `./traffic66 passwd`  
   Definir ou redefinir a senha do admin (com `-data DIR` se usar um).
@@ -75,13 +79,13 @@ Depois:
   Interface de terminal conectada a um traffic66 remoto.
 
 - `./traffic66 demo`  
-  Experimentar com equipamentos simulados. A primeira execução gera antes um dia de histórico simulado (alguns segundos, mais em discos lentos) e depois abre a interface web.
+  Experimentar com equipamentos simulados. A primeira execução gera antes um dia de histórico simulado e o mesmo dia da semana passada (alguns segundos, mais em discos lentos) e depois abre a interface web.
 
 - `./traffic66 backup`  
   Cópia de segurança do diretório de dados (pare o traffic66 antes; cópia verificada).
 
-- `./traffic66 restore -data DIRETÓRIO ARQUIVO`  
-  Restaurar uma cópia (`-check ARQUIVO` só verifica).
+- `./traffic66 restore ARQUIVO`  
+  Restaurar uma cópia (`-check ARQUIVO` só verifica). Adicione `-data DIRETÓRIO` só se usar um diretório de dados personalizado.
 
 ## Capturas de tela
 

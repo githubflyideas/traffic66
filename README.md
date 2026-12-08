@@ -4,9 +4,7 @@
 
 **▶ [Live demo (read-only, sample data)](https://githubflyideas.github.io/traffic66/demo/)**
 
-<img width="1280" height="720" alt="traffic66" src="https://github.com/user-attachments/assets/00e1407d-5dc4-4060-8ee6-dd3a78c88af4" />
-
-A single-binary NetFlow / sFlow / IPFIX collector and traffic analyzer for IPv4 and IPv6, with a web UI and a terminal UI.
+A single-binary NetFlow / sFlow / IPFIX collector and traffic analyzer for IPv4 and IPv6, with a web UI and a terminal UI in 16 languages.
 
 Your traffic data stays on your own server: no telemetry, nothing is uploaded anywhere.
 
@@ -17,6 +15,8 @@ Just download and run
 ```bash
 # Linux x86_64 (also: linux-arm64, darwin-amd64, darwin-arm64 .tar.gz, windows-amd64.zip)
 wget https://github.com/githubflyideas/traffic66/releases/latest/download/traffic66-linux-amd64.tar.gz
+wget https://github.com/githubflyideas/traffic66/releases/latest/download/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
 tar -zxvf traffic66-linux-amd64.tar.gz
 cd traffic66-linux-amd64
 
@@ -35,7 +35,7 @@ nohup ./traffic66 > traffic66.log 2>&1 &
 
 Windows: unzip `traffic66-windows-amd64.zip`, install [Npcap](https://npcap.com/#download) for local capture, then in an admin `cmd` in that folder run `traffic66.exe -capture Wi-Fi` (names from `traffic66.exe interfaces`).
 
-Check the download: `sha256sum -c SHA256SUMS --ignore-missing` (upgrade, roll back and reverse proxy: [manual](docs/MANUAL.md#12-install-upgrade-reverse-proxy-monitoring)).
+Upgrade, roll back and reverse proxy: [manual](docs/MANUAL.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Devices: send sFlow to UDP 6343, NetFlow v5/v9 to UDP 2055, IPFIX to UDP 4739 on this host.
 
@@ -51,17 +51,20 @@ Nothing to install. Keep the web UI on an internal network or behind a reverse p
 
 ## Parameters
 
+Normal use needs no parameters: just run `./traffic66`. The options below are only for special cases.
+
 ```bash
 ./traffic66 -capture eth0                     # capture a local interface (name or number)
 ./traffic66 -addr :9000                       # web UI port / bind address (default :8066)
 ./traffic66 -listen sflow=:6343,netflow=:9995,ipfix=:4739   # collector ports
 ./traffic66 -data /var/lib/traffic66          # data directory (default: traffic66-data next to the program)
+./traffic66 -min-free auto                    # keep free space on the data disk; oldest flow detail is removed first, summaries stay (0 turns it off)
 ./traffic66 interfaces                        # list capturable interfaces
 ./traffic66 passwd                            # set the admin password
 ./traffic66 tui                               # terminal UI (remote: -server http://IP:8066)
-./traffic66 demo                              # simulated devices; the first start builds sample history (a few seconds, longer on slow disks), then opens the web UI
+./traffic66 demo                              # simulated devices; the first start builds one day of sample history plus the same day last week (a few seconds, longer on slow disks), then opens the web UI
 ./traffic66 backup                            # checked snapshot of the data directory (stop traffic66 first)
-./traffic66 restore -data DIR FILE            # restore a snapshot into DIR (-check FILE only checks it)
+./traffic66 restore FILE                      # restore a snapshot (add -data DIR only for a custom data directory; -check FILE only checks it)
 ```
 
 macOS: run `xattr -dr com.apple.quarantine .` in the folder first. PowerShell: use `.\traffic66.exe`.

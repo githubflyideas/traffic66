@@ -26,7 +26,7 @@ Windows: descomprima `traffic66-windows-amd64.zip` y ejecute `traffic66.exe` (ba
 
 macOS: primero ejecute `xattr -dr com.apple.quarantine .` en la carpeta.
 
-Comprobar la descarga: `sha256sum -c SHA256SUMS --ignore-missing`; actualizar, volver atrás y proxy inverso, en el [manual](MANUAL.es.md#12-install-upgrade-reverse-proxy-monitoring).
+Descargue `SHA256SUMS` en la misma carpeta que el archivo y compruébelo: `sha256sum -c SHA256SUMS --ignore-missing`; actualizar, volver atrás y proxy inverso, en el [manual](MANUAL.es.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Después:
 
@@ -37,6 +37,8 @@ Después:
 - Requisitos: nada que instalar. No exponga la interfaz web directamente a Internet: úsela en la red interna o detrás de un proxy inverso con HTTPS.
 
 ## Comandos habituales
+
+El uso normal no necesita parámetros: basta ejecutar `./traffic66`. Las opciones siguientes son solo para casos especiales.
 
 - `./traffic66`  
   Arrancar con los valores por defecto de arriba.
@@ -52,6 +54,8 @@ Después:
 
 - `./traffic66 -data /var/lib/traffic66`  
   Guardar los datos en otro directorio (por defecto: `traffic66-data` junto al programa).
+- `./traffic66 -min-free auto`  
+  Mantener espacio libre en el disco de datos; primero se quita el detalle de flujos más antiguo y quedan los resúmenes (`0` lo desactiva).
 
 - `./traffic66 passwd`  
   Fijar o restablecer la contraseña de admin (añada `-data DIR` si usa uno).
@@ -75,13 +79,13 @@ Después:
   Interfaz de terminal conectada a un traffic66 remoto.
 
 - `./traffic66 demo`  
-  Probarlo con equipos simulados. El primer arranque genera antes un día de historial simulado (unos segundos, más en discos lentos) y después abre la interfaz web.
+  Probarlo con equipos simulados. El primer arranque genera antes un día de historial simulado y el mismo día de la semana pasada (unos segundos, más en discos lentos) y después abre la interfaz web.
 
 - `./traffic66 backup`  
   Copia de seguridad del directorio de datos (detenga traffic66 antes; copia comprobada).
 
-- `./traffic66 restore -data DIRECTORIO ARCHIVO`  
-  Restaurar una copia (`-check ARCHIVO` solo comprueba).
+- `./traffic66 restore ARCHIVO`  
+  Restaurar una copia (`-check ARCHIVO` solo comprueba). Añada `-data DIRECTORIO` solo si usa un directorio de datos personalizado.
 
 ## Capturas de pantalla
 

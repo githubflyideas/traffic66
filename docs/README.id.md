@@ -26,7 +26,7 @@ Windows: ekstrak `traffic66-windows-amd64.zip` lalu jalankan `traffic66.exe` (kl
 
 macOS: jalankan dulu `xattr -dr com.apple.quarantine .` di folder itu.
 
-Periksa unduhan: `sha256sum -c SHA256SUMS --ignore-missing`; pembaruan, kembali ke versi lama dan reverse proxy ada di [manual](MANUAL.id.md#12-install-upgrade-reverse-proxy-monitoring).
+Unduh `SHA256SUMS` ke folder yang sama dengan arsip, lalu periksa: `sha256sum -c SHA256SUMS --ignore-missing`; pembaruan, kembali ke versi lama dan reverse proxy ada di [manual](MANUAL.id.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Lalu:
 
@@ -37,6 +37,8 @@ Lalu:
 - Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS.
 
 ## Perintah umum
+
+Penggunaan normal tidak memerlukan parameter: cukup jalankan `./traffic66`. Opsi di bawah hanya untuk kasus khusus.
 
 - `./traffic66`  
   Mulai dengan pengaturan bawaan di atas.
@@ -52,6 +54,8 @@ Lalu:
 
 - `./traffic66 -data /var/lib/traffic66`  
   Simpan data di direktori lain (bawaan: `traffic66-data` di samping program).
+- `./traffic66 -min-free auto`  
+  Jaga ruang kosong di disk data; detail flow tertua dihapus dulu, ringkasan tetap ada (`0` mematikan).
 
 - `./traffic66 passwd`  
   Atur atau reset kata sandi admin (tambahkan `-data DIR` bila dipakai).
@@ -75,13 +79,13 @@ Lalu:
   Antarmuka terminal ke traffic66 jarak jauh.
 
 - `./traffic66 demo`  
-  Coba dengan perangkat simulasi. Saat pertama kali dijalankan, program membuat riwayat simulasi satu hari dulu (beberapa detik, lebih lama di disk lambat), lalu membuka antarmuka web.
+  Coba dengan perangkat simulasi. Saat pertama kali dijalankan, program membuat riwayat simulasi satu hari dan hari yang sama pada minggu lalu dulu (beberapa detik, lebih lama di disk lambat), lalu membuka antarmuka web.
 
 - `./traffic66 backup`  
   Cadangkan direktori data (hentikan traffic66 dulu; snapshot terperiksa).
 
-- `./traffic66 restore -data DIREKTORI BERKAS`  
-  Pulihkan snapshot (`-check BERKAS` hanya memeriksa).
+- `./traffic66 restore BERKAS`  
+  Pulihkan snapshot (`-check BERKAS` hanya memeriksa). Tambahkan `-data DIREKTORI` hanya bila memakai direktori data khusus.
 
 ## Tangkapan layar
 

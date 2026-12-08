@@ -26,7 +26,7 @@ Windows: giải nén `traffic66-windows-amd64.zip` rồi chạy `traffic66.exe` 
 
 macOS: trước tiên chạy `xattr -dr com.apple.quarantine .` trong thư mục đó.
 
-Kiểm tra tệp tải về: `sha256sum -c SHA256SUMS --ignore-missing`; nâng cấp, quay lại và reverse proxy xem [hướng dẫn](MANUAL.vi.md#12-install-upgrade-reverse-proxy-monitoring).
+Tải `SHA256SUMS` vào cùng thư mục với gói rồi kiểm tra: `sha256sum -c SHA256SUMS --ignore-missing`; nâng cấp, quay lại và reverse proxy xem [hướng dẫn](MANUAL.vi.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Sau đó:
 
@@ -37,6 +37,8 @@ Sau đó:
 - Yêu cầu: không cần cài thêm gì. Đừng để giao diện web lộ trực tiếp ra Internet: dùng trong mạng nội bộ hoặc sau reverse proxy có HTTPS.
 
 ## Lệnh thường dùng
+
+Dùng bình thường không cần tham số: chỉ cần chạy `./traffic66`. Các tùy chọn dưới đây chỉ dành cho trường hợp đặc biệt.
 
 - `./traffic66`  
   Chạy với các mặc định ở trên.
@@ -52,6 +54,8 @@ Sau đó:
 
 - `./traffic66 -data /var/lib/traffic66`  
   Lưu dữ liệu ở thư mục khác (mặc định: `traffic66-data` cạnh chương trình).
+- `./traffic66 -min-free auto`  
+  Giữ dung lượng trống trên ổ dữ liệu; chi tiết flow cũ nhất bị xóa trước, phần tổng hợp vẫn còn (`0` để tắt).
 
 - `./traffic66 passwd`  
   Đặt hoặc đặt lại mật khẩu admin (thêm `-data DIR` nếu có dùng).
@@ -75,13 +79,13 @@ Sau đó:
   Giao diện terminal kết nối tới traffic66 từ xa.
 
 - `./traffic66 demo`  
-  Dùng thử với thiết bị mô phỏng. Lần chạy đầu tiên sẽ tạo trước một ngày lịch sử mô phỏng (vài giây, lâu hơn trên ổ đĩa chậm), xong mới mở giao diện web.
+  Dùng thử với thiết bị mô phỏng. Lần chạy đầu tiên sẽ tạo trước một ngày lịch sử mô phỏng và cùng ngày của tuần trước (vài giây, lâu hơn trên ổ đĩa chậm), xong mới mở giao diện web.
 
 - `./traffic66 backup`  
   Sao lưu thư mục dữ liệu (dừng traffic66 trước; bản sao có kiểm tra).
 
-- `./traffic66 restore -data THƯ_MỤC TỆP`  
-  Khôi phục bản sao (`-check TỆP` chỉ kiểm tra).
+- `./traffic66 restore TỆP`  
+  Khôi phục bản sao (`-check TỆP` chỉ kiểm tra). Chỉ thêm `-data THƯ_MỤC` khi dùng thư mục dữ liệu tùy chỉnh.
 
 ## Ảnh chụp màn hình
 

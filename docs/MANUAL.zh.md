@@ -56,16 +56,10 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 
 然后：
 
-- **Linux 建议：** 调大内核 UDP 接收缓冲。默认值（`net.core.rmem_max`，通常 212992，约 208 KB）对流量导出偏小：繁忙时内核可能在 traffic66 读到之前丢弃数据报，丢掉的流量就没了。设为 16 MB 并永久生效的方法：
-
-```
-echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
-```
-
-可以验证：`sysctl net.core.rmem_max` 应输出 `16777216`。运行后看 `netstat -su`，`receive buffer errors` 应保持 0；这个数字在涨，说明缓冲还是太小（或设置没有生效）。
 - Web 界面：`http://<服务器IP>:8066`，监听所有网卡。
 - 登录：用户 `admin`，密码 `traffic66`。首次登录必须设置新密码。
 - 把设备的流量导出指向服务器 IP：sFlow UDP 6343，NetFlow v5/v9 UDP 2055，IPFIX UDP 4739（监听所有网卡；每个端口都接收所有协议）。
+- **Linux 可选：** 不改系统设置也能直接用。以后如果 `netstat -su` 显示接收缓冲错误在涨，再考虑调大 `net.core.rmem_max`；命令见下面 Linux 服务示例。
 
 <a id="2-examples"></a>
 
@@ -566,7 +560,7 @@ tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/
 systemctl start traffic66
 ```
 
-**备份。** 停止 traffic66 后，`traffic66 backup` 把数据目录打成一个 `.tar.gz`，并为每个文件记下 SHA-256，写完后读回校验才保留。`-no-raw` 不含流明细（占体积的大头），汇总数据仍在数据库里，所以过去的总量和计费数字不受影响。`traffic66 restore -check 文件` 随时可以检查快照；`traffic66 restore -data 目录 文件` 把快照恢复到一个空目录，加 `-force` 则把已有内容移到旁边，不会删除。请把快照放在另一块磁盘或另一台机器上。
+**备份。** 停止 traffic66 后，`traffic66 backup` 把数据目录打成一个 `.tar.gz`，并为每个文件记下 SHA-256，写完后读回校验才保留。`-no-raw` 不含流明细（占体积的大头），汇总数据仍在数据库里，所以过去的总量和计费数字不受影响。`traffic66 restore -check 文件` 随时可以检查快照；`traffic66 restore 文件` (只有改了数据目录时才加 `-data 目录`) 把快照恢复到一个空目录，加 `-force` 则把已有内容移到旁边，不会删除。请把快照放在另一块磁盘或另一台机器上。
 
 回退时，停止 traffic66，放回旧程序并恢复备份。旧版本不会去猜测新数据格式写入的数据：它会停止并提示是哪个版本写入的。可以用另一个 `-data` 目录启动它，或换回新版本。每次启动时，如果数据上次是由其他版本写入的，日志会记录下来。
 

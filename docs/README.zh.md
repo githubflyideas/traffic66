@@ -23,7 +23,7 @@ Windows：解压 `traffic66-windows-amd64.zip`，运行 `traffic66.exe`（双击
 
 macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 
-核对下载的文件：`sha256sum -c SHA256SUMS --ignore-missing`；升级、回退和反向代理见[手册](MANUAL.zh.md#12-install-upgrade-reverse-proxy-monitoring)。
+把 `SHA256SUMS` 下载到压缩包所在目录，再核对：`sha256sum -c SHA256SUMS --ignore-missing`；升级、回退和反向代理见[手册](MANUAL.zh.md#12-install-upgrade-reverse-proxy-monitoring)。
 
 然后：
 
@@ -34,6 +34,8 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 - 运行要求：不用装任何依赖。不要把 Web 界面直接暴露到公网：放在内网，或放在带 HTTPS 的反向代理后面。
 
 ## 常用命令
+
+正常使用不需要任何参数，直接运行 `./traffic66` 就能用。下面这些只在特殊情况下才需要。
 
 - `./traffic66`  
   按上面的默认设置启动。
@@ -49,6 +51,8 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 
 - `./traffic66 -data /var/lib/traffic66`  
   数据放到其他目录（默认是程序旁边的 `traffic66-data`）。
+- `./traffic66 -min-free auto`  
+  保留数据盘可用空间；先删最旧的 flow 明细，汇总保留（`0` 关闭）。
 
 - `./traffic66 passwd`  
   设置或重置 admin 密码（用了 `-data` 就加上 `-data 目录`）。
@@ -72,13 +76,13 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
   终端界面连接远程的 traffic66。
 
 - `./traffic66 demo`  
-  用模拟设备试用。首次启动会先生成一天的模拟历史（几秒钟，慢磁盘上更久），完成后才打开 Web 界面。
+  用模拟设备试用。首次启动会先生成一天和上周同一天的模拟历史（几秒钟，慢磁盘上更久），完成后才打开 Web 界面。
 
 - `./traffic66 backup`  
   备份数据目录（先停止 traffic66；快照带校验）。
 
-- `./traffic66 restore -data 目录 文件`  
-  从快照恢复（`-check 文件` 只检查不恢复）。
+- `./traffic66 restore 文件`  
+  从快照恢复（`-check 文件` 只检查不恢复）。 只有改了数据目录时才加 `-data 目录`。
 
 ## 截图
 

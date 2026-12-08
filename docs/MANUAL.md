@@ -55,16 +55,10 @@ macOS: first run `xattr -dr com.apple.quarantine .` in the folder.
 
 Then:
 
-- **Linux, recommended:** raise the kernel's UDP receive buffer. The default (`net.core.rmem_max`, usually 212992 — about 208 KB) is small for flow export: at busy moments the kernel can drop datagrams before traffic66 reads them, and that traffic is gone. To set 16 MB permanently:
-
-```
-echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
-```
-
-You can verify with `sysctl net.core.rmem_max` — it should print `16777216`. Later, `netstat -su` should keep showing `0 receive buffer errors`; a growing number there means the buffer is still too small (or was not applied).
 - Web UI: `http://<server IP>:8066`. It listens on all network interfaces.
 - Sign in: user `admin`, password `traffic66`. The first sign-in makes you set a new password.
 - Point your devices at the server IP: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (all interfaces; every port accepts every protocol).
+- **Linux, optional:** no system change is needed to start. If `netstat -su` later shows growing receive-buffer errors under load, raising `net.core.rmem_max` can help; the command is in the Linux service example below.
 
 ## 2. Examples
 
@@ -683,7 +677,7 @@ tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/
 systemctl start traffic66
 ```
 
-**Backup.** With traffic66 stopped, `traffic66 backup` writes the data directory as one `.tar.gz` with a SHA-256 for every file, and reads it back before keeping it. `-no-raw` leaves out the flow detail, which is most of the size; the summaries, and so past totals and billing figures, stay in the database. `traffic66 restore -check FILE` checks a snapshot at any time. `traffic66 restore -data DIR FILE` restores it into an empty directory; with `-force` a directory that holds something is moved aside, never deleted. Keep snapshots on another disk or machine.
+**Backup.** With traffic66 stopped, `traffic66 backup` writes the data directory as one `.tar.gz` with a SHA-256 for every file, and reads it back before keeping it. `-no-raw` leaves out the flow detail, which is most of the size; the summaries, and so past totals and billing figures, stay in the database. `traffic66 restore -check FILE` checks a snapshot at any time. `traffic66 restore FILE` restores it into the default data directory when it is empty (add `-data DIR` only for a custom directory); with `-force` a directory that holds something is moved aside, never deleted. Keep snapshots on another disk or machine.
 
 To roll back, stop traffic66 and put back the old program and restore the backup. A version never guesses at data written in a newer format: it stops with a message naming the version that wrote it. Start it with another `-data` directory, or go back to the newer version. Each start logs when the data was last written by another version.
 

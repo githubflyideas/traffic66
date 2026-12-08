@@ -3,6 +3,14 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.22.0
+
+- **Backup and restore.** `traffic66 backup` writes a checked snapshot of the data directory; stop traffic66 first. `traffic66 restore FILE` restores it into the default data directory when it is empty, and `traffic66 restore -check FILE` only checks the snapshot. On Windows, backup now gives the right message when traffic66 is still running.
+- **Disk guard.** traffic66 keeps free space on the data disk by default (`-min-free auto`). When space runs low, the oldest flow detail is removed first and the summaries stay. `-min-free 0` turns this off.
+- **Data that cannot be opened.** The message now says what to restore from or move aside.
+- **API.** Empty lists are always `[]`, never `null`.
+- **Documentation.** The README and manuals now describe backup, restore and the disk guard, make clear that normal use needs no parameters, and present the Linux UDP receive-buffer change as optional.
+
 ## 2.21.1
 
 - **Sources page.** When a device sends NetFlow or IPFIX packets but no flow can be counted, the page says why: its templates carry no IP addresses (and how many records arrived without them), or no flow record has followed the templates at all. In both cases the device's template fields are shown.

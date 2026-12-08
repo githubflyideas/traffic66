@@ -23,7 +23,7 @@ Windows：`traffic66-windows-amd64.zip` を展開し `traffic66.exe` を実行�
 
 macOS：先にそのフォルダで `xattr -dr com.apple.quarantine .` を実行。
 
-ダウンロードの確認：`sha256sum -c SHA256SUMS --ignore-missing`。アップグレード、ロールバック、リバースプロキシは[マニュアル](MANUAL.ja.md#12-install-upgrade-reverse-proxy-monitoring)を参照。
+アーカイブと同じフォルダに `SHA256SUMS` をダウンロードして確認：`sha256sum -c SHA256SUMS --ignore-missing`。アップグレード、ロールバック、リバースプロキシは[マニュアル](MANUAL.ja.md#12-install-upgrade-reverse-proxy-monitoring)を参照。
 
 その後：
 
@@ -34,6 +34,8 @@ macOS：先にそのフォルダで `xattr -dr com.apple.quarantine .` を実行
 - 動作要件：追加インストール不要。Web UI をインターネットに直接公開しないでください。社内ネットワーク内か、HTTPS のリバースプロキシの背後で使ってください。
 
 ## よく使うコマンド
+
+通常の利用にパラメータは不要です。`./traffic66` を実行するだけです。以下のオプションは特別な場合だけに使います。
 
 - `./traffic66`  
   上記の既定値で起動。
@@ -49,6 +51,8 @@ macOS：先にそのフォルダで `xattr -dr com.apple.quarantine .` を実行
 
 - `./traffic66 -data /var/lib/traffic66`  
   データを別のディレクトリに保存（既定はプログラム横の `traffic66-data`）。
+- `./traffic66 -min-free auto`  
+  データディスクの空き容量を確保。古いフロー詳細から先に削除され、集計は残ります（`0` で無効）。
 
 - `./traffic66 passwd`  
   admin のパスワードを設定・リセット（`-data` を使う場合は `-data DIR` を付ける）。
@@ -72,13 +76,13 @@ macOS：先にそのフォルダで `xattr -dr com.apple.quarantine .` を実行
   リモートの traffic66 にターミナル UI で接続。
 
 - `./traffic66 demo`  
-  模擬機器で試す。初回起動ではまず 1 日分の模擬履歴を作り（数秒、遅いディスクではもっと）、終わってから Web UI を開きます。
+  模擬機器で試す。初回起動ではまず 1 日分と先週の同じ曜日の模擬履歴を作り（数秒、遅いディスクではもっと）、終わってから Web UI を開きます。
 
 - `./traffic66 backup`  
   データディレクトリのバックアップ（traffic66 を停止してから。チェック付きスナップショット）。
 
-- `./traffic66 restore -data ディレクトリ ファイル`  
-  スナップショットから復元（`-check ファイル` は検査のみ）。
+- `./traffic66 restore ファイル`  
+  スナップショットから復元（`-check ファイル` は検査のみ）。 データディレクトリを変更している場合だけ `-data ディレクトリ` を付けてください。
 
 ## スクリーンショット
 

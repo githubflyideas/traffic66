@@ -26,7 +26,7 @@ Windows: `traffic66-windows-amd64.zip` entpacken und `traffic66.exe` starten (Do
 
 macOS: zuerst im Ordner `xattr -dr com.apple.quarantine .` ausführen.
 
-Download prüfen: `sha256sum -c SHA256SUMS --ignore-missing`; Aktualisieren, Zurückkehren und Reverse Proxy stehen im [Handbuch](MANUAL.de.md#12-install-upgrade-reverse-proxy-monitoring).
+`SHA256SUMS` in denselben Ordner wie das Archiv herunterladen und dann prüfen: `sha256sum -c SHA256SUMS --ignore-missing`; Aktualisieren, Zurückkehren und Reverse Proxy stehen im [Handbuch](MANUAL.de.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Dann:
 
@@ -37,6 +37,8 @@ Dann:
 - Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS.
 
 ## Häufige Befehle
+
+Für den normalen Betrieb sind keine Parameter nötig: einfach `./traffic66` starten. Die folgenden Optionen sind nur für besondere Fälle.
 
 - `./traffic66`  
   Mit den Standardwerten oben starten.
@@ -52,6 +54,8 @@ Dann:
 
 - `./traffic66 -data /var/lib/traffic66`  
   Daten in einem anderen Verzeichnis ablegen (Standard: `traffic66-data` neben dem Programm).
+- `./traffic66 -min-free auto`  
+  Freien Platz auf der Datenfestplatte erhalten; die ältesten Flow-Details werden zuerst entfernt, Zusammenfassungen bleiben (`0` schaltet es aus).
 
 - `./traffic66 passwd`  
   admin-Passwort setzen oder zurücksetzen (mit `-data DIR`, falls verwendet).
@@ -75,13 +79,13 @@ Dann:
   Terminaloberfläche zu einem entfernten traffic66.
 
 - `./traffic66 demo`  
-  Mit simulierten Geräten ausprobieren. Der erste Start erzeugt zunächst einen Tag simulierter Historie (wenige Sekunden, auf langsamen Datenträgern länger) und öffnet dann die Weboberfläche.
+  Mit simulierten Geräten ausprobieren. Der erste Start erzeugt zunächst einen Tag simulierter Historie und denselben Tag der Vorwoche (wenige Sekunden, auf langsamen Datenträgern länger) und öffnet dann die Weboberfläche.
 
 - `./traffic66 backup`  
   Datenverzeichnis sichern (traffic66 vorher anhalten; geprüfter Snapshot).
 
-- `./traffic66 restore -data VERZEICHNIS DATEI`  
-  Snapshot wiederherstellen (`-check DATEI` prüft nur).
+- `./traffic66 restore DATEI`  
+  Snapshot wiederherstellen (`-check DATEI` prüft nur). `-data VERZEICHNIS` nur bei einem eigenen Datenverzeichnis ergänzen.
 
 ## Bildschirmfotos
 

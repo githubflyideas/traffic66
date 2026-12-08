@@ -23,7 +23,7 @@ Windows: `traffic66-windows-amd64.zip` 을 풀고 `traffic66.exe` 실행(더블�
 
 macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 
-다운로드 확인: `sha256sum -c SHA256SUMS --ignore-missing`. 업그레이드, 되돌리기, 리버스 프록시는 [설명서](MANUAL.ko.md#12-install-upgrade-reverse-proxy-monitoring)를 보세요.
+압축 파일과 같은 폴더에 `SHA256SUMS`를 내려받아 확인: `sha256sum -c SHA256SUMS --ignore-missing`. 업그레이드, 되돌리기, 리버스 프록시는 [설명서](MANUAL.ko.md#12-install-upgrade-reverse-proxy-monitoring)를 보세요.
 
 그다음:
 
@@ -34,6 +34,8 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 - 요구 사항: 따로 설치할 것 없음. 웹 UI를 인터넷에 직접 노출하지 마세요. 내부망에서 쓰거나 HTTPS 리버스 프록시 뒤에 두세요.
 
 ## 자주 쓰는 명령
+
+일반적인 사용에는 매개변수가 필요 없습니다. `./traffic66`만 실행하면 됩니다. 아래 옵션은 특별한 경우에만 사용합니다.
 
 - `./traffic66`  
   위 기본값으로 시작.
@@ -49,6 +51,8 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 
 - `./traffic66 -data /var/lib/traffic66`  
   데이터를 다른 디렉터리에 저장(기본: 프로그램 옆 `traffic66-data`).
+- `./traffic66 -min-free auto`  
+  데이터 디스크의 여유 공간 유지. 오래된 플로 상세부터 지우고 요약은 남깁니다(`0`이면 끔).
 
 - `./traffic66 passwd`  
   admin 비밀번호 설정·재설정(`-data` 를 쓰면 `-data DIR` 추가).
@@ -72,13 +76,13 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
   원격 traffic66 에 터미널 UI 로 접속.
 
 - `./traffic66 demo`  
-  가상 장비로 체험. 첫 시작 때 하루치 모의 기록을 먼저 만들고(몇 초, 느린 디스크에서는 더 오래), 끝나면 웹 UI를 엽니다.
+  가상 장비로 체험. 첫 시작 때 하루치와 지난주 같은 날의 모의 기록을 먼저 만들고(몇 초, 느린 디스크에서는 더 오래), 끝나면 웹 UI를 엽니다.
 
 - `./traffic66 backup`  
   데이터 디렉터리 백업(traffic66을 멈춘 뒤; 검사 포함 스냅숏).
 
-- `./traffic66 restore -data 디렉터리 파일`  
-  스냅숏에서 복원(`-check 파일`은 검사만).
+- `./traffic66 restore 파일`  
+  스냅숏에서 복원(`-check 파일`은 검사만). 데이터 디렉터리를 따로 지정한 경우에만 `-data 디렉터리`를 추가하세요.
 
 ## 스크린샷
 

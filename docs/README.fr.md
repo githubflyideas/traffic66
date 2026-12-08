@@ -26,7 +26,7 @@ Windows : décompressez `traffic66-windows-amd64.zip` et lancez `traffic66.exe` 
 
 macOS : lancez d'abord `xattr -dr com.apple.quarantine .` dans le dossier.
 
-Vérifier le téléchargement : `sha256sum -c SHA256SUMS --ignore-missing` ; mise à jour, retour arrière et proxy inverse dans le [manuel](MANUAL.fr.md#12-install-upgrade-reverse-proxy-monitoring).
+Téléchargez `SHA256SUMS` dans le même dossier que l'archive, puis vérifiez : `sha256sum -c SHA256SUMS --ignore-missing` ; mise à jour, retour arrière et proxy inverse dans le [manuel](MANUAL.fr.md#12-install-upgrade-reverse-proxy-monitoring).
 
 Ensuite :
 
@@ -37,6 +37,8 @@ Ensuite :
 - Configuration requise : rien à installer. N'exposez pas l'interface web directement sur Internet : gardez-la sur le réseau interne ou derrière un proxy inverse en HTTPS.
 
 ## Commandes courantes
+
+L'usage normal ne demande aucun paramètre : lancez simplement `./traffic66`. Les options ci-dessous ne servent qu'aux cas particuliers.
 
 - `./traffic66`  
   Démarrer avec les valeurs par défaut ci-dessus.
@@ -52,6 +54,8 @@ Ensuite :
 
 - `./traffic66 -data /var/lib/traffic66`  
   Garder les données dans un autre répertoire (par défaut : `traffic66-data` à côté du programme).
+- `./traffic66 -min-free auto`  
+  Garder de l'espace libre sur le disque de données ; le détail des flux le plus ancien part d'abord, les résumés restent (`0` désactive).
 
 - `./traffic66 passwd`  
   Définir ou réinitialiser le mot de passe admin (ajoutez `-data DIR` si vous en utilisez un).
@@ -75,13 +79,13 @@ Ensuite :
   Interface terminal connectée à un traffic66 distant.
 
 - `./traffic66 demo`  
-  Essayer avec des équipements simulés. Le premier démarrage génère d'abord une journée d'historique simulé (quelques secondes, plus sur un disque lent), puis ouvre l'interface web.
+  Essayer avec des équipements simulés. Le premier démarrage génère d'abord une journée d'historique simulé et le même jour de la semaine précédente (quelques secondes, plus sur un disque lent), puis ouvre l'interface web.
 
 - `./traffic66 backup`  
   Sauvegarder le répertoire de données (arrêtez traffic66 avant ; sauvegarde vérifiée).
 
-- `./traffic66 restore -data RÉPERTOIRE FICHIER`  
-  Restaurer une sauvegarde (`-check FICHIER` vérifie seulement).
+- `./traffic66 restore FICHIER`  
+  Restaurer une sauvegarde (`-check FICHIER` vérifie seulement). Ajoutez `-data RÉPERTOIRE` seulement avec un répertoire de données personnalisé.
 
 ## Captures d'écran
 
