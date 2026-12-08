@@ -12,7 +12,7 @@ import (
 func TestBillingSamples(t *testing.T) {
 	s := openFoldStore(t)
 	defer s.Close()
-	base := time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC)
+	base := time.Now().UTC().Add(-2 * time.Hour).Truncate(5 * time.Minute)
 	mk := func(at time.Time, src, dst string, wire uint64) Row {
 		return Row{TS: at, Src: src, Dst: dst, Client: src, Server: dst,
 			Bytes: wire, Wire: wire, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit}
