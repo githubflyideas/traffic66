@@ -282,8 +282,6 @@ type serveFlags struct {
 	tlsCert, tlsKey, publicURL, trustedProxies         string
 	tls                                                bool
 	dnsUpstream                                        string
-	dnsRate                                            float64
-	dnsTTL                                             time.Duration
 	noDNS                                              bool
 	threats                                            multiFlag
 	captures                                           multiFlag
@@ -293,13 +291,18 @@ type serveFlags struct {
 	mem                                                float64
 	l2                                                 int
 	hold                                               time.Duration
-	tuiAfter                                           bool
 }
 
 // Parts compiled in separately add their flags and start with the
-// collector, once the licence and the detector exist.
+// collector, once the licence and the detector exist. Each part names
+// the help group its flags belong to, such as "Enterprise · LDAP".
+type extFlagGroup struct {
+	Group string
+	Add   func(fs *flag.FlagSet)
+}
+
 var (
-	extFlags []func(fs *flag.FlagSet)
+	extFlags []extFlagGroup
 	extServe []func(x serveExt) (stop func())
 )
 
@@ -315,7 +318,7 @@ func serve(args []string, demo bool) {
 	if demo {
 		cmdName = "demo"
 	}
-	fs := withHelp(flag.NewFlagSet(cmdName, flag.ExitOnError), cmdName)
+	fs := flag.NewFlagSet(cmdName, flag.ExitOnError)
 	var f serveFlags
 	defData := defaultDir("traffic66-data")
 	if demo {
@@ -327,29 +330,44 @@ func serve(args []string, demo bool) {
 	fs.StringVar(&f.tlsCert, "tls-cert", "", "serve the web UI over HTTPS with this certificate")
 	fs.StringVar(&f.tlsKey, "tls-key", "", "the private key for -tls-cert")
 	fs.StringVar(&f.publicURL, "public-url", "", "the address browsers use behind a reverse proxy, e.g. https://traffic66.example.org (see the manual)")
-	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For names the client, as IP addresses or CIDR ranges, comma separated (see the manual)")
+	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For names the client, IP addresses or CIDR ranges, comma separated (see the manual)")
+	groups := append([]flagGroup{}, serveFlagGroups...)
 	for _, x := range extFlags {
-		x(fs)
+		before := map[string]bool{}
+		fs.VisitAll(func(fl *flag.Flag) { before[fl.Name] = true })
+		x.Add(fs)
+		title := x.Group
+		if title == "" {
+			title = "Enterprise"
+		}
+		g := flagGroup{title: title}
+		fs.VisitAll(func(fl *flag.Flag) {
+			if !before[fl.Name] {
+				g.names = append(g.names, fl.Name)
+			}
+		})
+		groups = append(groups, g)
 	}
-	fs.StringVar(&f.listen, "listen", defaultListen, "UDP collectors as name=addr, comma separated; every port accepts every protocol; empty disables")
+	fs.StringVar(&f.listen, "listen", defaultListen, "UDP collectors as name=addr, comma separated; empty disables collecting")
 	fs.StringVar(&f.user, "user", "admin", "login user")
-	fs.StringVar(&f.password, "password", "", "login password for this run instead of the stored ones (or set TRAFFIC66_PASSWORD); only -user can sign in and accounts cannot be managed from the web UI")
+	fs.StringVar(&f.password, "password", "", "login password for this run (deprecated: visible in the process list; use TRAFFIC66_PASSWORD or the password file)")
 	fs.StringVar(&f.asn, "asn", "", "ASN/country table (TSV: start end asn cc org, optionally .gz); default <data>/asn.tsv[.gz] if present")
 	fs.StringVar(&f.inventory, "inventory", "", "inventory file with network, device and host names (default <data>/inventory.txt)")
 	fs.Var(&f.threats, "threat", "threat list as name=path (repeatable); default <data>/threats/*.txt")
 	fs.Var(&f.captures, "capture", "capture locally on this interface (repeatable); see 'traffic66 interfaces'")
-	fs.IntVar(&f.retention, "retention-days", 7, "days of flow detail to keep (rollups keep 180 days)")
-	fs.StringVar(&f.archive, "archive-dir", "", "move flow files past their retention here instead of deleting them; still searchable, never deleted by traffic66 (Enterprise, MSP)")
-	fs.StringVar(&f.minFree, "min-free", "auto", "free space to keep on the data disk, such as 5GB; below it the oldest flow files are removed (or moved to -archive-dir) until the space is back, and the summaries are kept. auto is a twentieth of the disk, between 1 and 20 GB; 0 turns it off")
-	fs.Float64Var(&f.mem, "memory", 0.10, "share of physical memory for the database cache, and the same again as a soft limit for the rest of the program (each at least 256 MB)")
+	fs.IntVar(&f.retention, "retention-days", 7, "days of flow detail to keep (summaries keep 180 days)")
+	fs.StringVar(&f.archive, "archive-dir", "", "move flow files past their retention here instead of deleting them (Enterprise, MSP; see the manual)")
+	fs.StringVar(&f.minFree, "min-free", "auto", "free space to keep on the data disk, such as 5GB; auto is a twentieth of the disk, between 1 and 5 GB; 0 turns it off (see the manual)")
+	fs.Float64Var(&f.mem, "memory", 0.10, "share of physical memory for the database cache, and the same again as a soft limit for the program (see the manual)")
 	fs.IntVar(&f.l2, "l2-overhead", 18, "bytes added per packet to IP-layer counts to match interface counters")
 	fs.DurationVar(&f.hold, "sampling-wait", 5*time.Minute, "how long to hold NetFlow/IPFIX records waiting for the sampling rate")
-	fs.StringVar(&f.dnsUpstream, "dns-upstream", "", "DNS server for reverse lookups (registered installations; default: system resolver)")
-	fs.Float64Var(&f.dnsRate, "dns-rate", dnsDefaultRate, "maximum reverse lookups per second (registered installations)")
-	fs.DurationVar(&f.dnsTTL, "dns-cache", dnsDefaultTTL, "how long reverse lookup results are cached (registered installations)")
+	fs.StringVar(&f.dnsUpstream, "dns-upstream", "", "DNS server for reverse lookups (registered installations)")
 	fs.BoolVar(&f.noDNS, "no-dns", false, "disable reverse lookups")
-	fs.BoolVar(&f.tuiAfter, "tui", false, "also open the terminal UI in this terminal")
+	withHelp(fs, cmdName, groups)
 	fs.Parse(args)
+	if f.password != "" && offline == nil {
+		fmt.Fprintln(os.Stderr, "traffic66: warning: -password is deprecated: a password on the command line is visible in the process list; use TRAFFIC66_PASSWORD or the password file instead")
+	}
 	if demo {
 		// The demo shows every page, because what it shows is simulated.
 		// That only holds if nothing real can reach it: it takes no flows
@@ -719,15 +737,7 @@ func serve(args []string, demo bool) {
 		tui.OpenBrowser("http://" + displayAddr(ln.Addr()))
 	}
 
-	if f.tuiAfter {
-		err := tui.Run(ctx, tui.Options{URL: "http://" + displayAddr(ln.Addr()), Token: tok})
-		stop()
-		if err != nil {
-			log.Printf("tui: %v", err)
-		}
-	} else {
-		<-ctx.Done()
-	}
+	<-ctx.Done()
 	log.Printf("shutting down")
 	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	hs.Shutdown(sctx)
@@ -905,9 +915,14 @@ func runTUI(args []string) {
 	server := fs.String("server", "http://127.0.0.1:8066", "traffic66 web address")
 	data := fs.String("data", "", "data directory of a local traffic66 (for automatic login)")
 	user := fs.String("user", "", "login user (not needed for a local traffic66)")
-	pass := fs.String("password", "", "login password")
-	lang := fs.String("lang", "", "language code, e.g. en, zh, ja, ko (default: from environment)")
+	pass := fs.String("password", "", "login password (deprecated: visible in the process list; use TRAFFIC66_PASSWORD)")
+	lang := fs.String("lang", "", "language code, e.g. en, zh, ja, ko; empty uses the environment")
 	fs.Parse(args)
+	if *pass != "" {
+		fmt.Fprintln(os.Stderr, "traffic66: warning: -password is deprecated: a password on the command line is visible in the process list; use TRAFFIC66_PASSWORD instead")
+	} else {
+		*pass = os.Getenv("TRAFFIC66_PASSWORD")
+	}
 	opt := tui.Options{URL: strings.TrimRight(*server, "/"), User: *user, Password: *pass, Lang: *lang}
 	if *user == "" {
 		for _, d := range []string{*data, defaultDir("traffic66-data"), defaultDir("traffic66-demo"), "traffic66-data", "traffic66-demo"} {
@@ -1286,10 +1301,6 @@ func (f *serveFlags) check() error {
 		return fmt.Errorf("-l2-overhead %d: use 0 to 64 bytes", f.l2)
 	case f.hold < 0 || f.hold > time.Hour:
 		return fmt.Errorf("-sampling-wait %s: use 0 to 1h", f.hold)
-	case !f.noDNS && !(f.dnsRate > 0):
-		return fmt.Errorf("-dns-rate %g: use a rate above 0, or -no-dns", f.dnsRate)
-	case f.dnsTTL < 0:
-		return fmt.Errorf("-dns-cache %s: use 0 or more", f.dnsTTL)
 	}
 	for _, part := range strings.Split(f.listen, ",") {
 		part = strings.TrimSpace(part)
@@ -1323,33 +1334,26 @@ func parsePublicURL(v string) (*url.URL, error) {
 	return u, nil
 }
 
-// Reverse lookups are part of every installation; tuning them is a
-// registered feature. dnsDefault* are what an unregistered installation
-// uses whatever its flags say.
+// Reverse lookups are part of every installation, at a fixed rate with a
+// fixed cache; choosing the upstream server is a registered feature.
 const (
 	dnsDefaultRate = 20
 	dnsDefaultTTL  = 120 * time.Second
 )
 
-// dnsOptions turns the -dns-* flags into the resolver's options. On an
-// unregistered installation the upstream, rate and cache flags are
-// ignored for the defaults, and the ones that were set are named so the
-// log can say so.
+// dnsOptions turns the -dns-upstream flag into the resolver's options. On
+// an unregistered installation the flag is ignored for the system
+// resolver, and named so the log can say so.
 func dnsOptions(f serveFlags, registered bool) (dnsres.Options, []string) {
+	opt := dnsres.Options{PerSecond: dnsDefaultRate, TTL: dnsDefaultTTL}
 	if registered {
-		return dnsres.Options{Upstream: f.dnsUpstream, PerSecond: f.dnsRate, TTL: f.dnsTTL}, nil
+		opt.Upstream = f.dnsUpstream
+		return opt, nil
 	}
-	var ignored []string
 	if f.dnsUpstream != "" {
-		ignored = append(ignored, "-dns-upstream")
+		return opt, []string{"-dns-upstream"}
 	}
-	if f.dnsRate != dnsDefaultRate {
-		ignored = append(ignored, "-dns-rate")
-	}
-	if f.dnsTTL != dnsDefaultTTL {
-		ignored = append(ignored, "-dns-cache")
-	}
-	return dnsres.Options{PerSecond: dnsDefaultRate, TTL: dnsDefaultTTL}, ignored
+	return opt, nil
 }
 
 // defaultListen is the UDP collectors a serving installation opens.

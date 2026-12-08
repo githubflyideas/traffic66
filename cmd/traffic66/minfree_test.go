@@ -20,8 +20,8 @@ func TestParseMinFree(t *testing.T) {
 	}
 	for _, in := range []string{"", "auto", "AUTO"} {
 		got, err := parseMinFree(in, dir)
-		if err != nil || got < 1<<30 || got > 20<<30 {
-			t.Errorf("%q: %d, %v; want between 1 and 20 GiB", in, got, err)
+		if err != nil || got < 1<<30 || got > 5<<30 {
+			t.Errorf("%q: %d, %v; want between 1 and 5 GiB", in, got, err)
 		}
 	}
 	for _, in := range []string{"abc", "-1GB", "GB", "5XB"} {

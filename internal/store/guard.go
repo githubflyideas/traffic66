@@ -83,15 +83,15 @@ func (s *Store) forgetDetailStart() {
 }
 
 // DefaultMinFree is the free space the guard keeps: a twentieth of the disk,
-// at least 1 GiB and at most 20 GiB.
+// at least 1 GiB and at most 5 GiB.
 func DefaultMinFree(dir string) uint64 {
 	const gib = 1 << 30
 	min := diskfree.Total(dir) / 20
 	switch {
 	case min < gib:
 		return gib
-	case min > 20*gib:
-		return 20 * gib
+	case min > 5*gib:
+		return 5 * gib
 	}
 	return min
 }

@@ -5,10 +5,14 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 )
 
 // Every command's help has the same parts, in the same order: how to call
-// it, what it does, examples, and its flags.
+// it, what it does, examples, and its flags. The flags of serve (and the
+// demo) are grouped, so a new user reads the first group and stops; the
+// other commands have few flags and one list. Every flag line names its
+// default, "off" and "empty" included, so nothing is left to guess.
 type cmdHelp struct {
 	usage, about string
 	examples     []string
@@ -68,8 +72,34 @@ var helps = map[string]cmdHelp{
 	}},
 }
 
-// printHelp writes the help of a command; fs gives its flags, if any.
-func printHelp(w io.Writer, name string, fs *flag.FlagSet) {
+// flagGroup is one headed section of a command's flag list.
+type flagGroup struct {
+	title string
+	names []string
+}
+
+// serveFlagGroups is the flag layout of serve and the demo. Parts
+// compiled in separately bring their own groups (extFlags).
+var serveFlagGroups = []flagGroup{
+	{"Common options", []string{"addr", "data", "listen", "tls", "user", "password", "retention-days", "min-free"}},
+	{"Collection and data", []string{"capture", "archive-dir", "memory", "no-dns", "dns-upstream"}},
+	{"Reverse proxy", []string{"public-url", "trusted-proxies", "tls-cert", "tls-key"}},
+}
+
+// hiddenFlags work as before but are not shown in help: tuning and file
+// locations the defaults and the web UI already cover. The manual still
+// documents them.
+var hiddenFlags = map[string]bool{
+	"l2-overhead":   true,
+	"sampling-wait": true,
+	"asn":           true,
+	"inventory":     true,
+	"threat":        true,
+}
+
+// printHelp writes the help of a command; fs gives its flags, if any, and
+// groups their layout (nil: one alphabetical list).
+func printHelp(w io.Writer, name string, fs *flag.FlagSet, groups ...[]flagGroup) {
 	h := helps[name]
 	fmt.Fprintf(w, "Usage: %s\n\n%s\n", h.usage, h.about)
 	if len(h.examples) > 0 {
@@ -78,22 +108,98 @@ func printHelp(w io.Writer, name string, fs *flag.FlagSet) {
 			fmt.Fprintf(w, "  %s\n", e)
 		}
 	}
-	n := 0
-	if fs != nil {
-		fs.VisitAll(func(*flag.Flag) { n++ })
+	if fs == nil {
+		return
 	}
-	if n > 0 {
-		fmt.Fprint(w, "\nFlags:\n")
-		out := fs.Output()
-		fs.SetOutput(w)
-		fs.PrintDefaults()
-		fs.SetOutput(out)
+	byName := map[string]*flag.Flag{}
+	fs.VisitAll(func(f *flag.Flag) {
+		if !hiddenFlags[f.Name] {
+			byName[f.Name] = f
+		}
+	})
+	if len(byName) == 0 {
+		return
+	}
+	var layout []flagGroup
+	if len(groups) > 0 {
+		layout = groups[0]
+	}
+	if len(layout) == 0 {
+		names := make([]string, 0, len(byName))
+		for n := range byName {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		printFlagGroup(w, "Flags", names, byName)
+		return
+	}
+	shown := map[string]bool{}
+	for _, g := range layout {
+		var names []string
+		for _, n := range g.names {
+			if byName[n] != nil && !shown[n] {
+				names = append(names, n)
+				shown[n] = true
+			}
+		}
+		if len(names) > 0 {
+			printFlagGroup(w, g.title, names, byName)
+		}
+	}
+	// A flag nobody grouped is still shown: help must not lose a flag by
+	// forgetting it.
+	var rest []string
+	for n := range byName {
+		if !shown[n] {
+			rest = append(rest, n)
+		}
+	}
+	if len(rest) > 0 {
+		sort.Strings(rest)
+		printFlagGroup(w, "Other options", rest, byName)
 	}
 }
 
+func printFlagGroup(w io.Writer, title string, names []string, byName map[string]*flag.Flag) {
+	fmt.Fprintf(w, "\n%s:\n", title)
+	for _, n := range names {
+		f := byName[n]
+		place, usage := flag.UnquoteUsage(f)
+		if place != "" {
+			fmt.Fprintf(w, "  -%s %s\n", f.Name, place)
+		} else {
+			fmt.Fprintf(w, "  -%s\n", f.Name)
+		}
+		fmt.Fprintf(w, "        %s (default %s)\n", usage, defaultText(f))
+	}
+}
+
+// defaultText is a flag's default in words: a boolean is on or off, an
+// empty string is empty, a set string is quoted.
+func defaultText(f *flag.Flag) string {
+	if g, ok := f.Value.(flag.Getter); ok {
+		switch v := g.Get().(type) {
+		case bool:
+			if v {
+				return "on"
+			}
+			return "off"
+		case string:
+			if v == "" {
+				return "empty"
+			}
+			return fmt.Sprintf("%q", v)
+		}
+	}
+	if f.DefValue == "" {
+		return "empty"
+	}
+	return f.DefValue
+}
+
 // withHelp makes fs print the command's help for -h.
-func withHelp(fs *flag.FlagSet, name string) *flag.FlagSet {
-	fs.Usage = func() { printHelp(os.Stderr, name, fs) }
+func withHelp(fs *flag.FlagSet, name string, groups ...[]flagGroup) *flag.FlagSet {
+	fs.Usage = func() { printHelp(os.Stderr, name, fs, groups...) }
 	return fs
 }
 

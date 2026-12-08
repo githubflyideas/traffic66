@@ -56,6 +56,39 @@ func TestPrintHelp(t *testing.T) {
 	}
 }
 
+// The serve help is grouped, every default is named (off and empty
+// included), hidden flags stay out, and a flag nobody grouped is still
+// shown rather than lost.
+func TestPrintHelpGrouped(t *testing.T) {
+	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
+	fs.String("addr", ":8066", "web UI and API address")
+	fs.Bool("tls", false, "serve over HTTPS")
+	fs.String("tls-cert", "", "certificate")
+	fs.Int("l2-overhead", 18, "bytes added per packet")
+	fs.String("ldap-url", "", "directory")
+	fs.String("mystery", "", "nobody grouped this")
+	groups := append([]flagGroup{}, serveFlagGroups...)
+	groups = append(groups, flagGroup{"Enterprise · LDAP", []string{"ldap-url"}})
+	var buf bytes.Buffer
+	printHelp(&buf, "serve", fs, groups)
+	out := buf.String()
+	for _, want := range []string{
+		"Common options:", "Reverse proxy:", "Enterprise · LDAP:", "Other options:",
+		`-addr string`, `(default ":8066")`, "(default off)", "(default empty)",
+		"-mystery", "-ldap-url",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("grouped help misses %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "l2-overhead") {
+		t.Errorf("hidden flag shown:\n%s", out)
+	}
+	if strings.Index(out, "Common options:") > strings.Index(out, "Reverse proxy:") {
+		t.Errorf("groups out of order:\n%s", out)
+	}
+}
+
 func TestMultiFlag(t *testing.T) {
 	var m multiFlag
 	if m.String() != "" {
@@ -135,7 +168,7 @@ func TestEditDistanceAndNearest(t *testing.T) {
 }
 
 func TestServeFlagsCheck(t *testing.T) {
-	ok := serveFlags{retention: 30, mem: 0.5, l2: 0, hold: 0, dnsRate: 20, listen: "sflow=:6343"}
+	ok := serveFlags{retention: 30, mem: 0.5, l2: 0, hold: 0, listen: "sflow=:6343"}
 	if err := ok.check(); err != nil {
 		t.Fatalf("valid flags refused: %v", err)
 	}
@@ -150,8 +183,6 @@ func TestServeFlagsCheck(t *testing.T) {
 		{"memory high", func(f *serveFlags) { f.mem = 0.9 }, "-memory"},
 		{"l2 high", func(f *serveFlags) { f.l2 = 65 }, "-l2-overhead"},
 		{"hold high", func(f *serveFlags) { f.hold = 2 * time.Hour }, "-sampling-wait"},
-		{"dns rate", func(f *serveFlags) { f.dnsRate = 0 }, "-dns-rate"},
-		{"dns ttl", func(f *serveFlags) { f.dnsTTL = -time.Second }, "-dns-cache"},
 		{"listen no port", func(f *serveFlags) { f.listen = "sflow=localhost" }, "-listen"},
 		{"listen empty name", func(f *serveFlags) { f.listen = "=:6343" }, "-listen"},
 		{"threat missing", func(f *serveFlags) { f.threats = multiFlag{"list=/nonexistent-xyz.txt"} }, "-threat"},
@@ -166,9 +197,9 @@ func TestServeFlagsCheck(t *testing.T) {
 			t.Errorf("%s: check() = %v, want an error naming %s", tc.name, err, tc.want)
 		}
 	}
-	// -no-dns lifts the rate requirement; a bare address is a udp listener
+	// a bare address is a udp listener
 	f := ok
-	f.noDNS, f.dnsRate, f.listen = true, 0, ":6343, nf=:2055"
+	f.noDNS, f.listen = true, ":6343, nf=:2055"
 	if err := f.check(); err != nil {
 		t.Errorf("no-dns + bare listen refused: %v", err)
 	}

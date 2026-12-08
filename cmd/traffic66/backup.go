@@ -30,8 +30,8 @@ func fileSHA256(p string) string {
 func backupCmd(args []string) {
 	fs := withHelp(flag.NewFlagSet("backup", flag.ExitOnError), "backup")
 	data := fs.String("data", defaultDir("traffic66-data"), "data directory")
-	out := fs.String("out", "", "snapshot file to write (default traffic66-backup-<date>.tar.gz here)")
-	noRaw := fs.Bool("no-raw", false, "leave out the flow detail (raw/); the summaries, and so past totals and billing figures, stay in the database")
+	out := fs.String("out", "", "snapshot file to write; empty writes traffic66-backup-<date>.tar.gz here")
+	noRaw := fs.Bool("no-raw", false, "leave out the flow detail (raw/); the summaries and billing figures stay")
 	fs.Parse(args)
 	if *out == "" {
 		*out = "traffic66-backup-" + time.Now().UTC().Format("20060102-150405") + ".tar.gz"
