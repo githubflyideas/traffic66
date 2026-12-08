@@ -89,6 +89,10 @@ Dùng bình thường không cần tham số: chỉ cần chạy `./traffic66`. 
 
 ## Ảnh chụp màn hình
 
+Hóa đơn theo dòng sản phẩm, nhóm tính phí, nhóm IP hoặc IP đơn: giá phân vị 95 và lưu lượng kèm số tiền đã tích lũy, dự báo cuối kỳ, xuất và báo cáo tháng.
+
+<img src="images/billing.png" alt="Hóa đơn" width="100%">
+
 <img src="images/overview.png" alt="Tổng quan" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="Địa lý & mạng" width="49%"> <img src="images/interfaces.png" alt="Kiểm tra giao diện" width="49%">

@@ -89,6 +89,10 @@ Penggunaan normal tidak memerlukan parameter: cukup jalankan `./traffic66`. Opsi
 
 ## Tangkapan layar
 
+Penagihan menurut lini produk, pool penagihan, grup IP, atau IP tunggal: harga persentil 95 dan volume dengan jumlah terakumulasi, prakiraan akhir periode, ekspor, dan laporan bulanan.
+
+<img src="images/billing.png" alt="Penagihan" width="100%">
+
 <img src="images/overview.png" alt="Ringkasan" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="Geografi & jaringan" width="49%"> <img src="images/interfaces.png" alt="Pencocokan antarmuka" width="49%">

@@ -89,6 +89,10 @@ L'usage normal ne demande aucun paramètre : lancez simplement `./traffic66`. Le
 
 ## Captures d'écran
 
+Facturation par ligne de produit, pool de facturation, groupe IP ou IP unique : tarification au 95e percentile et au volume avec montants cumulés, prévision de fin de période, export et relevés mensuels.
+
+<img src="images/billing.png" alt="Facturation" width="100%">
+
 <img src="images/overview.png" alt="Vue d'ensemble" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="Géographie et réseaux" width="49%"> <img src="images/interfaces.png" alt="Contrôle des interfaces" width="49%">

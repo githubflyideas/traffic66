@@ -89,6 +89,10 @@ O uso normal não precisa de parâmetros: basta executar `./traffic66`. As opç�
 
 ## Capturas de tela
 
+Faturamento por linha de produto, pool de cobrança, grupo de IP ou IP único: preços por percentil 95 e volume com valores acumulados, previsão de fim de período, exportação e extratos mensais.
+
+<img src="images/billing.png" alt="Faturamento" width="100%">
+
 <img src="images/overview.png" alt="Visão geral" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="Geografia e redes" width="49%"> <img src="images/interfaces.png" alt="Conferência de interfaces" width="49%">

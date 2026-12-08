@@ -88,6 +88,10 @@ macOS: पहले उस फ़ोल्डर में `xattr -dr com.apple.
 
 ## स्क्रीनशॉट
 
+बिलिंग उत्पाद लाइन, बिलिंग पूल, IP समूह या एकल IP के अनुसार होती है: राशि सहित 95वाँ प्रतिशतक व मात्रा मूल्य, अवधि-अंत पूर्वानुमान, निर्यात और मासिक विवरण।
+
+<img src="images/billing.png" alt="बिलिंग" width="100%">
+
 <img src="images/overview.png" alt="सारांश" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="भूगोल और नेटवर्क" width="49%"> <img src="images/interfaces.png" alt="इंटरफ़ेस मिलान" width="49%">

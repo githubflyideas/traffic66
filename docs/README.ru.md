@@ -88,6 +88,10 @@ macOS: сначала выполните в папке `xattr -dr com.apple.quar
 
 ## Скриншоты
 
+Биллинг по продуктовой линии, биллинговому пулу, группе IP или одному IP: цены 95-го процентиля и объёма с начисленными суммами, прогнозом на конец периода, экспортом и месячными счетами.
+
+<img src="images/billing.png" alt="Биллинг" width="100%">
+
 <img src="images/overview.png" alt="Обзор" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="География и сети" width="49%"> <img src="images/interfaces.png" alt="Сверка интерфейсов" width="49%">

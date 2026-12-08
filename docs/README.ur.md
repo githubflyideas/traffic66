@@ -90,6 +90,10 @@ macOS: پہلے اس فولڈر میں `xattr -dr com.apple.quarantine .` چلا
 
 ## اسکرین شاٹس
 
+بلنگ پروڈکٹ لائن، بلنگ پول، IP گروپ یا واحد IP کے مطابق ہوتی ہے: رقم سمیت 95واں صدک و حجم قیمت، مدت کے اختتام کی پیش گوئی، ایکسپورٹ اور ماہانہ اسٹیٹمنٹس۔
+
+<img src="images/billing.png" alt="بلنگ" width="100%">
+
 <img src="images/overview.png" alt="جائزہ" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="مقامات اور نیٹ ورک" width="49%"> <img src="images/interfaces.png" alt="انٹرفیس جانچ" width="49%">

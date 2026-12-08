@@ -86,6 +86,10 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 
 ## 截图
 
+账单按产品线、计费池、IP 组或单 IP 统计：95 分位与总量计费带应计金额、期末预测、导出和月度账单。
+
+<img src="images/billing.png" alt="账单" width="100%">
+
 <img src="images/overview.png" alt="概览" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="地理与运营商" width="49%"> <img src="images/interfaces.png" alt="接口对账" width="49%">

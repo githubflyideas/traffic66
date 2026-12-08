@@ -43,6 +43,10 @@ Nothing to install. Keep the web UI on an internal network or behind a reverse p
 
 ## Screenshots
 
+Billing by product line, billing pool, IP group or single IP: 95th-percentile and volume pricing with accrued amounts, a period-end forecast, export and monthly statements.
+
+<img src="docs/images/billing.png" alt="Billing" width="100%">
+
 <img src="docs/images/topn.png" alt="TOP" width="49%">
 
 <img src="docs/images/geo.png" alt="Geo & networks" width="49%"> <img src="docs/images/interfaces.png" alt="Interface check" width="49%">
