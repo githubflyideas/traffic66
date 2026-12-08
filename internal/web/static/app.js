@@ -2284,7 +2284,7 @@ views.billing = async (el) => {
         <th class="num">${esc(t('bill.p95'))}</th></tr>
         ${rows.map((r, i) => `<tr data-blrow="${i}" tabindex="0" style="cursor:pointer">
           <td><b>${esc(r.name)}</b>${r.label ? ` <span class="muted">${esc(r.label)}</span>` : ''}<br>
-            <span class="muted" style="font-size:var(--fs-5)">${esc(kindLabel(r.kind, r.name))} · ${esc(t('bill.members_n', {n: nf(r.members)}))}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
+            <span class="muted" style="font-size:var(--fs-5)">${esc(kindLabel(r.kind, r.name))}${r.members > 1 ? ' · ' + esc(t('bill.members_n', {n: nf(r.members)})) : ''}${r.complete ? '' : ' · ' + esc(t('bill.incomplete'))}</span></td>
           <td style="min-width:9em">${bar(r.share || 0, maxShare)}<span class="muted">${nf((r.share || 0) * 100, 1)}%</span></td>
           <td class="num">${fmtBytes(r.in_bytes)}</td><td class="num">${fmtBytes(r.out_bytes)}</td>
           <td class="num">${fmtBytes(r.inside_bytes)}</td><td class="num"><b>${fmtBytes(r.bytes)}</b></td>
