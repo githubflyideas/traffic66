@@ -286,3 +286,46 @@ func TestBillTrackAllKeepsEveryAddress(t *testing.T) {
 		t.Fatalf("billing rows:\n%s\nwant:\n%s", got, want)
 	}
 }
+
+// A store written by the hourly version has billing rows an hour wide and
+// no mark. Opened by this one it gets the next hour as the mark: a range
+// that reaches back before it is read by the hour, one after it by five
+// minutes; and a fresh store has no mark, every row five minutes wide.
+func TestBillMarkSeparatesTheHourlyRows(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(Options{Dir: dir, Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.bill5From().IsZero() {
+		t.Fatalf("a fresh store has the mark %v", s.bill5From())
+	}
+	old := time.Now().UTC().Add(-72 * time.Hour).Truncate(time.Hour)
+	if _, err := s.DB.Exec(`INSERT INTO r_bill VALUES (?, false, '203.0.113.10', '198.51.100.7', 5000)`, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DB.Exec(`DELETE FROM meta WHERE k = ?`, bill5Key); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	s, err = Open(Options{Dir: dir, Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	mark := s.bill5From()
+	if want := time.Now().UTC().Truncate(time.Hour).Add(time.Hour); !mark.Equal(want) {
+		t.Fatalf("mark %v, want %v", mark, want)
+	}
+	before := Query{From: old, To: old.Add(time.Hour)}
+	after := Query{From: mark, To: mark.Add(time.Hour)}
+	if got := s.billFineStep(before, true); got != time.Hour {
+		t.Errorf("a range before the mark reads %v, want 1h", got)
+	}
+	if got := s.billFineStep(after, true); got != 5*time.Minute {
+		t.Errorf("a range after the mark reads %v, want 5m", got)
+	}
+	if got := s.billFineStep(before, false); got != 5*time.Minute {
+		t.Errorf("the records have the minutes: %v, want 5m", got)
+	}
+}

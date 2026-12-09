@@ -16,7 +16,9 @@ func TestBillingCountsInsideTrafficOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	ts := time.Now().UTC().Add(-2 * time.Hour).Truncate(time.Minute)
+	// on a five-minute boundary: the buckets are five minutes wide, and
+	// the series is integrated below by whole buckets
+	ts := time.Now().UTC().Add(-2 * time.Hour).Truncate(billStep)
 	a, b, user := "203.0.113.10", "203.0.113.11", "198.51.100.7"
 	mk := func(src, dst string, wire uint64) Row {
 		return Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst, CliInt: src != user, SrvInt: dst != user,
@@ -147,5 +149,57 @@ func TestBillingDaysAddUp(t *testing.T) {
 				t.Errorf("UTC %s: %d bytes, want 1000 (only the 23:30 inbound)", d.Day, d.Bytes)
 			}
 		}
+	}
+}
+
+// A bill's 95th percentile is taken over five-minute points, whatever
+// the chart's buckets are: an hour with one hot five minutes is a hot
+// point in the fine series and an average in the hourly one.
+func TestBillingFineSeriesKeepsTheFiveMinutePoints(t *testing.T) {
+	s, err := Open(Options{Dir: t.TempDir(), Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	h0 := time.Now().UTC().Truncate(time.Hour).Add(-5 * time.Hour)
+	vip, user := "203.0.113.10", "198.51.100.7"
+	var rows []Row
+	for i := 0; i < 24; i++ { // two hours, 5 minutes each; the 7th is ten times the rest
+		w := uint64(3_000_000)
+		if i == 6 {
+			w = 30_000_000
+		}
+		rows = append(rows, Row{TS: h0.Add(time.Duration(i) * 5 * time.Minute), Src: vip, Dst: user, Client: user, Server: vip,
+			CliInt: false, SrvInt: true, Bytes: w, Wire: w, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit})
+	}
+	if err := s.AppendRows(rows); err != nil {
+		t.Fatal(err)
+	}
+	q := Query{From: h0, To: h0.Add(2 * time.Hour)}
+	b, err := s.BillingHourly(q, []netip.Addr{netip.MustParseAddr(vip)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Step != 3600 || b.Fine == nil || b.Fine.Step != 300 {
+		t.Fatalf("steps: chart %d, fine %+v", b.Step, b.Fine)
+	}
+	if len(b.Fine.Total) != 24 {
+		t.Fatalf("fine points: %d, want 24", len(b.Fine.Total))
+	}
+	var peak, rest float64
+	for i, v := range b.Fine.Total {
+		if i == 6 {
+			peak = v
+		} else if v > rest {
+			rest = v
+		}
+	}
+	// 30 MB in 300 s is 800 kbit/s; 3 MB is 80 kbit/s
+	if peak < 799_000 || peak > 801_000 || rest < 79_000 || rest > 81_000 {
+		t.Errorf("fine points: peak %.0f, others up to %.0f bit/s, want 800000 and 80000", peak, rest)
+	}
+	// the hour with the hot point averages it away: (11×3 MB + 30 MB) × 8 / 3600
+	if hr := b.Total[0]; hr < 139_000 || hr > 141_000 {
+		t.Errorf("hourly point %.0f bit/s, want about 140000", hr)
 	}
 }

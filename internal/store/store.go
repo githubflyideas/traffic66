@@ -143,6 +143,7 @@ type Store struct {
 	// watermark as the conversation summaries, ready once the flow
 	// files sealed before they existed have been summarised too
 	billReady atomic.Bool
+	bill5     atomic.Int64       // see bill5Key
 	bStop     context.CancelFunc // stops the backfill in progress
 
 	// the priced objects whose 5-minute samples are materialised
@@ -286,6 +287,9 @@ func Open(opt Options) (*Store, error) {
 		s.billReady.Store(true)
 	default:
 		s.startBill()
+	}
+	if err := s.loadBill5(); err != nil {
+		return nil, err
 	}
 	s.startFold()
 	log.Printf("store: %s, DuckDB memory limit %d MB, %d threads", opt.Dir, memMB, opt.Threads)

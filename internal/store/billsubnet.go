@@ -36,49 +36,25 @@ const subnetMemberCap = 256
 // asks for 10.0.0.0/24, the range the address stands in.
 func (s *Store) BillingSubnet(q Query, p netip.Prefix) (*Billing, error) {
 	p = p.Masked()
-	// the summaries are kept by the hour: a range they answer is
-	// bucketed by the hour at finest, where the records bucket a
-	// short range by the minute
+	// read as fine as the 95th percentile needs, and the chart's buckets
+	// added up from those, as on the list path
 	step := StepFor(q.span())
-	if step < time.Hour {
-		step = time.Hour
+	fine := s.billFineStep(q, true)
+	if step < fine {
+		step = fine
 	}
-	start := q.localTrunc(q.From, step)
+	startF := q.localTrunc(q.From, fine)
 	settled := settledTo(q.To, false)
-	n := bucketCount(start, q.To, step)
-	b := &Billing{Step: int64(step.Seconds())}
-	for i := 0; i < n; i++ {
-		b.Times = append(b.Times, start.Add(time.Duration(i)*step).UnixMilli())
-	}
-	inB := make([]float64, n)   // bytes per bucket
-	outB := make([]float64, n)  // bytes per bucket
-	insB := make([]float64, n)  // bytes per bucket with both ends in the range
+	nF := bucketCount(startF, q.To, fine)
+	inF := make([]float64, nF)  // bytes per fine bucket
+	outF := make([]float64, nF) // bytes per fine bucket
+	insF := make([]float64, nF) // bytes per fine bucket with both ends in the range
 	mIn := map[string]uint64{}  // settled bytes per member address
 	mOut := map[string]uint64{} // settled bytes per member address
-	if err := s.billingSubnetRows(q, p, start, step, inB, outB, insB, mIn, mOut); err != nil {
+	if err := s.billingSubnetRows(q, p, startF, fine, inF, outF, insF, mIn, mOut); err != nil {
 		return nil, err
 	}
-
-	dataFrom := s.billStart()
-	b.In = make([]float64, n)
-	b.Out = make([]float64, n)
-	b.Total = make([]float64, n)
-	for i := 0; i < n; i++ {
-		secs := bucketSecs(start, i, step, q.To, dataFrom)
-		b.In[i] = inB[i] * 8 / secs
-		b.Out[i] = outB[i] * 8 / secs
-		b.Total[i] = (inB[i] + outB[i] - insB[i]) * 8 / secs
-		// the totals are the settled part only, as on the list path
-		bt := start.Add(time.Duration(i) * step)
-		if bt.Before(settled) {
-			b.InBytes += uint64(inB[i])
-			b.OutBytes += uint64(outB[i])
-			b.Bytes += uint64(inB[i] + outB[i] - insB[i])
-			b.addDay(bt, q.ZoneOffset, inB[i], outB[i], inB[i]+outB[i]-insB[i])
-		}
-	}
-	b.SettledTo = unsettledMark(settled, q.To)
-	b.DataFrom = dataFromMark(start, dataFrom)
+	b := s.billingShape(q, step, fine, startF, settled, s.billStart(), inF, outF, insF, mIn, mOut, nil)
 
 	// the member split: every address of the range that carried
 	// traffic, the largest first, capped — the full count rides

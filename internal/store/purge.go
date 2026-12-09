@@ -109,6 +109,7 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 		s.SetMeta(viewsDone, time.Now().UTC().Format(time.RFC3339))
 		s.viewsReady.Store(true)
 		s.SetMeta(billKey, time.Now().UTC().Format(time.RFC3339))
+		s.setBill5From(time.Time{}) // nothing is left of the hourly rows
 		s.billReady.Store(true)
 		s.SetMeta(convKey, time.Now().UTC().Format(time.RFC3339))
 		s.convReady.Store(true)

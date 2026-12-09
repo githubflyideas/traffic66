@@ -182,13 +182,14 @@ func TestBillingSummaryMatchesRecords(t *testing.T) {
 		}
 		billFigureEq(t, c.name, want[i], got, c.series)
 	}
-	// the short range is bucketed by the hour on the summaries path
+	// the summaries are five minutes wide: a short range is bucketed as the
+	// records bucket it, but never finer than that
 	got, err := s.Billing(cases[0].q, cases[0].set)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Step != 3600 {
-		t.Errorf("summaries path step = %d, want 3600 (hourly at finest)", got.Step)
+	if want := int64(max(StepFor(cases[0].q.span()), billStep).Seconds()); got.Step != want {
+		t.Errorf("summaries path step = %d, want %d", got.Step, want)
 	}
 }
 

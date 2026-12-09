@@ -65,7 +65,7 @@ func TestBillingUnregisteredRefused(t *testing.T) {
 }
 
 // subnetServer is a registered installation whose billing summaries
-// hold one hour of flows: 1000 in to X, 9000 out of X, 5000 between
+// hold one five-minute row of flows, half an hour into the hour it returns: 1000 in to X, 9000 out of X, 5000 between
 // X and Y inside 203.0.113.0/24, and 7000 in to Z outside it — the
 // subnet reads 6000 in, 14000 out, 15000 counted once.
 func subnetServer(t *testing.T) (*Server, time.Time) {
@@ -81,7 +81,7 @@ func subnetServer(t *testing.T) (*Server, time.Time) {
 		src, dst string
 		wire     uint64
 	}{{out, x, 1000}, {x, out, 9000}, {x, y, 5000}, {out, z, 7000}} {
-		if _, err := st.DB.Exec(`INSERT INTO r_bill VALUES (?, false, ?, ?, ?)`, hour, f.src, f.dst, f.wire); err != nil {
+		if _, err := st.DB.Exec(`INSERT INTO r_bill VALUES (?, false, ?, ?, ?)`, hour.Add(30*time.Minute), f.src, f.dst, f.wire); err != nil {
 			t.Fatal(err)
 		}
 	}

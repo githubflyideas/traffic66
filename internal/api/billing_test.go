@@ -31,7 +31,7 @@ func billingServer(t *testing.T) (*Server, time.Time) {
 	ts := time.Now().UTC().Add(-2 * time.Hour).Truncate(time.Minute)
 	a, b, user := "203.0.113.10", "203.0.113.11", "198.51.100.7"
 	mk := func(src, dst string, wire uint64) store.Row {
-		return store.Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst,
+		return store.Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst, CliInt: src != user, SrvInt: dst != user,
 			Bytes: wire, Wire: wire, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: store.DirTransit}
 	}
 	if err := st.AppendRows([]store.Row{mk(user, a, 1000), mk(a, user, 9000), mk(a, b, 5000), mk(b, user, 2000)}); err != nil {
@@ -348,5 +348,24 @@ func TestBillingAPIRules(t *testing.T) {
 		if w := call("GET", p); w.Code != 404 {
 			t.Errorf("GET %s: %d, want 404", p, w.Code)
 		}
+	}
+}
+
+// The 95th percentile is taken over the fine series when there is one,
+// whatever the chart's buckets are: one hot five minutes in an hour is
+// not averaged away.
+func TestP95IsTakenOverTheFivePoints(t *testing.T) {
+	s := registered(t)
+	now := time.Now().UTC().Truncate(time.Hour).Add(-time.Hour)
+	f := &store.FineSeries{Step: 300}
+	for i := 0; i < 20; i++ {
+		f.Times = append(f.Times, now.Add(time.Duration(i)*5*time.Minute).UnixMilli())
+		f.In, f.Out, f.Total = append(f.In, 0), append(f.Out, 0), append(f.Total, float64(1000+i))
+	}
+	b := &store.Billing{Step: 3600, Times: []int64{now.UnixMilli()}, In: []float64{1}, Out: []float64{1}, Total: []float64{1}, Fine: f}
+	out := s.billingOutOf(billingObject{Kind: "vip", Name: "x"}, store.Query{From: now, To: now.Add(3 * time.Hour)}, b)
+	// 20 points: the 95th is the 19th smallest
+	if out.P95Step != 300 || out.P95Bps != 1018 {
+		t.Errorf("p95 %.0f over %ds points, want 1018 over 300", out.P95Bps, out.P95Step)
 	}
 }

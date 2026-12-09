@@ -118,6 +118,61 @@ func (s *Store) SetTracked(addrs []string) error {
 	return tx.Commit()
 }
 
+// bill5Key is the meta key of the moment from which r_bill rows are five
+// minutes wide. Rows from before it are what the version that kept the
+// hour and every pair of addresses wrote: an hour wide, the remote ends in
+// them. A range that reaches back before the mark is read by the hour.
+const bill5Key = "bill5_from"
+
+// bill5From is the mark, zero when every row is five minutes wide.
+func (s *Store) bill5From() time.Time {
+	n := s.bill5.Load()
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(0, n).UTC()
+}
+
+func (s *Store) setBill5From(t time.Time) error {
+	if t.Before(time.Unix(86400, 0)) {
+		t = time.Time{}
+	}
+	if err := s.SetMeta(bill5Key, t.UTC().Format(time.RFC3339)); err != nil {
+		return err
+	}
+	if t.IsZero() {
+		s.bill5.Store(0)
+	} else {
+		s.bill5.Store(t.UnixNano())
+	}
+	return nil
+}
+
+// loadBill5 reads the mark at Open. A store that has billing rows and no
+// mark was written by the hourly version: the mark is the next hour, the
+// first one every row of which is a five-minute row.
+func (s *Store) loadBill5() error {
+	if m := s.Meta(bill5Key); m != "" {
+		t, _ := time.Parse(time.RFC3339, m)
+		return s.setBill5From(t)
+	}
+	var mark time.Time
+	if !s.billStart().IsZero() {
+		mark = time.Now().UTC().Truncate(time.Hour).Add(time.Hour)
+	}
+	return s.setBill5From(mark)
+}
+
+// billFineStep is the width of the buckets a billing query reads and its
+// 95th percentile is taken over: five minutes, or an hour where the
+// summaries are an hour wide (see bill5Key). The records have the minutes.
+func (s *Store) billFineStep(q Query, summary bool) time.Duration {
+	if summary && q.From.Before(s.bill5From()) {
+		return time.Hour
+	}
+	return billStep
+}
+
 // billStart is the earliest hour the billing summaries reach back
 // to, zero while there are none. The rows are five minutes wide; the
 // hour they are in is what a range is answered from.
@@ -203,6 +258,11 @@ func (s *Store) buildBill(ctx context.Context) {
 		}
 	}
 	if err := s.SetMeta(billKey, time.Now().UTC().Format(time.RFC3339)); err != nil {
+		log.Printf("store: billing summaries: %v", err)
+		return
+	}
+	// everything in r_bill was just built from the records: five minutes
+	if err := s.setBill5From(time.Time{}); err != nil {
 		log.Printf("store: billing summaries: %v", err)
 		return
 	}
