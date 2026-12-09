@@ -56,6 +56,92 @@ const convDays = 30
 // keeps, the largest by wire bytes.
 const convDayTop = 2000
 
+// convHourTop is how many conversations an hour of r_conv keeps, the
+// largest by wire bytes. The rest of the hour is one row per exporter,
+// direction and protocol with client and server '*': its bytes,
+// packets and flows are the exact sum of what it replaced, so no total
+// changes, only the detail below the cut. Conversations flagged by a
+// threat list are never folded. Without the bound the table grows with
+// the number of distinct remote addresses seen, which nothing limits.
+const convHourTop = 20000
+
+// trimConvHour folds the conversations of the hour h below the top
+// convHourTop into the '*' rows, merging the partial rows of the
+// folder on the way. Call it once the hour is complete; it can be
+// called again, and the '*' rows already there are kept as they are.
+// s.wmu must be held.
+func (s *Store) trimConvHour(h time.Time) error {
+	h = h.UTC().Truncate(time.Hour)
+	var n int64
+	if err := s.DB.QueryRow(`SELECT count(*) FROM r_conv WHERE ts = ?`, h).Scan(&n); err != nil {
+		return fmt.Errorf("trim conversations: %w", err)
+	}
+	if n <= convHourTop {
+		return nil
+	}
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return fmt.Errorf("trim conversations: %w", err)
+	}
+	defer tx.Rollback()
+	// keep marks the conversations that stay: the top convHourTop by wire
+	// bytes, and every flagged one. The '*' rows already there are never
+	// kept as they are: they are summed into the '*' rows written below,
+	// with what is folded now, so the hour has one '*' row per group.
+	if _, err := tx.Exec(fmt.Sprintf(`CREATE TEMP TABLE conv_trim AS
+		SELECT *, NOT star AND (row_number() OVER (ORDER BY star, wire DESC) <= %d OR threat <> '') AS keep FROM
+		(SELECT ts, exporter, dup, client, server, cli4, srv4, svc_port, proto, app, peer_cc, threat, dir,
+			bool_or(cli_int) AS cli_int, bool_or(srv_int) AS srv_int,
+			sum(bytes)::UBIGINT AS bytes, sum(wire)::UBIGINT AS wire, sum(pkts)::UBIGINT AS pkts, sum(flows)::UBIGINT AS flows,
+			client = '*' AND server = '*' AS star
+			FROM r_conv WHERE ts = ? GROUP BY ALL)`, convHourTop), h); err != nil {
+		return fmt.Errorf("trim conversations: %w", err)
+	}
+	for _, q := range []string{
+		`DELETE FROM r_conv WHERE ts = ?`,
+		`INSERT INTO r_conv SELECT ts, exporter, dup, client, server, cli4, srv4, svc_port, proto, app, peer_cc, threat, dir,
+			cli_int, srv_int, bytes, wire, pkts, flows FROM conv_trim WHERE keep AND ts = ?`,
+		`INSERT INTO r_conv SELECT ts, exporter, dup, '*', '*', 0, 0, 0, proto, '', '', '', dir,
+			bool_or(cli_int), bool_or(srv_int), sum(bytes)::UBIGINT, sum(wire)::UBIGINT, sum(pkts)::UBIGINT, sum(flows)::UBIGINT
+			FROM conv_trim WHERE NOT keep AND ts = ? GROUP BY ts, exporter, dup, proto, dir`,
+	} {
+		if _, err := tx.Exec(q, h); err != nil {
+			return fmt.Errorf("trim conversations: %w", err)
+		}
+	}
+	if _, err := tx.Exec(`DROP TABLE conv_trim`); err != nil {
+		return fmt.Errorf("trim conversations: %w", err)
+	}
+	return tx.Commit()
+}
+
+// trimConvAll bounds every hour of r_conv, after a backfill.
+func (s *Store) trimConvAll() error {
+	rows, err := s.DB.Query(`SELECT ts FROM r_conv GROUP BY ts HAVING count(*) > ? ORDER BY ts`, convHourTop)
+	if err != nil {
+		return fmt.Errorf("trim conversations: %w", err)
+	}
+	var hs []time.Time
+	for rows.Next() {
+		var t time.Time
+		if err := rows.Scan(&t); err != nil {
+			rows.Close()
+			return err
+		}
+		hs = append(hs, t)
+	}
+	rows.Close()
+	for _, h := range hs {
+		s.wmu.Lock()
+		err := s.trimConvHour(h)
+		s.wmu.Unlock()
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // convDayRollup makes the daily conversation summary of every day
 // whose hourly summaries end before cut and that has none yet: the
 // day's conversations summed, the largest convDayTop of them kept.
@@ -213,6 +299,15 @@ func (s *Store) foldOnce(now time.Time) error {
 		return err
 	}
 	s.foldWM.Store(target.UTC().UnixNano())
+	// the hours this fold completed are bounded now
+	for h := w.UTC().Truncate(time.Hour); !h.Add(time.Hour).After(target); h = h.Add(time.Hour) {
+		if w.IsZero() {
+			break
+		}
+		if err := s.trimConvHour(h); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -268,6 +363,9 @@ func (s *Store) rebuildConvHours(from, to time.Time) error {
 		if _, err := s.DB.Exec(convInsert(src)); err != nil {
 			return fmt.Errorf("rebuild conversations: %w", err)
 		}
+		if err := s.trimConvHour(h); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -311,6 +409,13 @@ func (s *Store) buildConv(ctx context.Context) {
 			}
 			return
 		}
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	if err := s.trimConvAll(); err != nil {
+		log.Printf("store: conversation summaries: %v", err)
+		return
 	}
 	if err := s.SetMeta(convKey, time.Now().UTC().Format(time.RFC3339)); err != nil {
 		log.Printf("store: conversation summaries: %v", err)

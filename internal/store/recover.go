@@ -163,5 +163,16 @@ func (s *Store) rebuildUntil(from, to, now time.Time) error {
 			return fmt.Errorf("recover billing samples: %w", err)
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	// the recovered hours are bounded like every other, the complete ones
+	// only: an hour still being folded is bounded when it is done (s.wmu
+	// is held)
+	for h := from.UTC().Truncate(time.Hour); !h.Add(time.Hour).After(to.UTC()); h = h.Add(time.Hour) {
+		if err := s.trimConvHour(h); err != nil {
+			return err
+		}
+	}
+	return nil
 }
