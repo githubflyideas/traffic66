@@ -128,7 +128,7 @@ func TestBillCountsLateRowsAtSeal(t *testing.T) {
 		var w uint64
 		err := s.DB.QueryRow(`SELECT coalesce(sum(wire), 0) FROM r_bill
 			WHERE ts = ? AND src = ? AND dst = ? AND dup = ?`,
-			late.TS.Truncate(time.Hour), late.Src, late.Dst, late.Dup).Scan(&w)
+			late.TS.Truncate(billStep), keyOf(late.Src, late.CliInt), keyOf(late.Dst, late.SrvInt), late.Dup).Scan(&w)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -209,5 +209,80 @@ func TestBillBackfillCoversFiles(t *testing.T) {
 	}
 	if got := billDump(t, s2); got != want {
 		t.Fatalf("folding after the backfill counted rows twice:\n%s\n---\n%s", got, want)
+	}
+}
+
+// keyOf is how a billing row names an end: itself when it is ours,
+// billOther when it is not.
+func keyOf(a string, ours bool) string {
+	if ours {
+		return a
+	}
+	return billOther
+}
+
+// A billing row names the ends that are ours and stands billOther for
+// the rest, so the table is as wide as our addresses and not as wide as
+// the number of remote addresses that talked to them: a thousand
+// different remote users of one VIP are the same two rows. An address
+// the inventory names is ours too, inside a network or not; a flow
+// between two addresses that are not ours is not kept at all.
+func TestBillKeepsOnlyOurEnds(t *testing.T) {
+	base := time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC)
+	s := openFoldStore(t)
+	defer s.Close()
+	vip, named, stranger := "203.0.113.10", "203.0.113.20", "203.0.113.30"
+	if err := s.SetTracked([]string{named}); err != nil {
+		t.Fatal(err)
+	}
+	var rows []Row
+	mk := func(i int, src, dst string, cliInt, srvInt bool) Row {
+		return Row{TS: base.Add(time.Duration(i) * time.Millisecond), Src: src, Dst: dst, Client: src, Server: dst,
+			CliInt: cliInt, SrvInt: srvInt, Bytes: 100, Wire: 100, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit}
+	}
+	for i := 0; i < 1000; i++ {
+		u := fmt.Sprintf("198.51.%d.%d", i/250, i%250+1)
+		rows = append(rows, mk(i, u, vip, false, true), mk(i, vip, u, true, false))
+	}
+	rows = append(rows,
+		mk(1, "198.51.100.1", named, false, false),    // named by the inventory, in no network
+		mk(2, "198.51.100.1", stranger, false, false), // nobody's
+		mk(3, "198.51.100.1", "198.51.100.2", false, false))
+	if err := s.AppendRows(rows); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.foldOnce(base.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	got := billDump(t, s)
+	want := strings.Join([]string{
+		"2026-01-05 12:00|false|*|203.0.113.10|100000",
+		"2026-01-05 12:00|false|*|203.0.113.20|100",
+		"2026-01-05 12:00|false|203.0.113.10|*|100000",
+	}, "\n")
+	if got != want {
+		t.Fatalf("billing rows:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+// With TrackAll in the list (an inventory with no networks), every
+// address is kept by name, as before the rule.
+func TestBillTrackAllKeepsEveryAddress(t *testing.T) {
+	base := time.Date(2026, 1, 5, 12, 0, 0, 0, time.UTC)
+	s := openFoldStore(t)
+	defer s.Close()
+	if err := s.SetTracked([]string{TrackAll}); err != nil {
+		t.Fatal(err)
+	}
+	r := Row{TS: base, Src: "198.51.100.1", Dst: "203.0.113.30", Client: "198.51.100.1", Server: "203.0.113.30",
+		Bytes: 100, Wire: 100, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit}
+	if err := s.AppendRows([]Row{r}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.foldOnce(base.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := billDump(t, s), "2026-01-05 12:00|false|198.51.100.1|203.0.113.30|100"; got != want {
+		t.Fatalf("billing rows:\n%s\nwant:\n%s", got, want)
 	}
 }

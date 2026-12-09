@@ -19,7 +19,7 @@ func TestBillingCountsInsideTrafficOnce(t *testing.T) {
 	ts := time.Now().UTC().Add(-2 * time.Hour).Truncate(time.Minute)
 	a, b, user := "203.0.113.10", "203.0.113.11", "198.51.100.7"
 	mk := func(src, dst string, wire uint64) Row {
-		return Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst,
+		return Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst, CliInt: src != user, SrvInt: dst != user,
 			Bytes: wire, Wire: wire, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit}
 	}
 	rows := []Row{
@@ -98,8 +98,8 @@ func TestBillingDaysAddUp(t *testing.T) {
 	for d := 0; d < 3; d++ {
 		ts := base.Add(time.Duration(d) * 24 * time.Hour)
 		rows = append(rows,
-			Row{TS: ts, Src: user, Dst: vip, Client: user, Server: vip, Bytes: 1000, Wire: 1000, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit},
-			Row{TS: ts.Add(time.Hour), Src: vip, Dst: user, Client: user, Server: vip, Bytes: 7000, Wire: 7000, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit})
+			Row{TS: ts, Src: user, Dst: vip, Client: user, Server: vip, SrvInt: true, Bytes: 1000, Wire: 1000, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit},
+			Row{TS: ts.Add(time.Hour), Src: vip, Dst: user, Client: user, Server: vip, SrvInt: true, Bytes: 7000, Wire: 7000, Pkts: 1, Flows: 1, Exporter: "10.0.0.1", Dir: DirTransit})
 	}
 	s.stopFold()
 	if err := s.AppendRows(rows); err != nil {

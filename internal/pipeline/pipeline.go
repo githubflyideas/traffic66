@@ -10,7 +10,9 @@ import (
 	"math"
 	"net/netip"
 	"slices"
+	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -35,13 +37,15 @@ type Pipeline struct {
 	admission sync.RWMutex
 	stopping  bool
 
-	dmu    sync.Mutex
-	delays delayHist // how late data arrives
-	cfg    Config
-	st     *store.Store
-	Inv    *enrich.Inventory
-	ASN    *enrich.ASNDB
-	Thr    *enrich.Threats
+	trackMu sync.Mutex
+	tracked *string // the list last given to the store
+	dmu     sync.Mutex
+	delays  delayHist // how late data arrives
+	cfg     Config
+	st      *store.Store
+	Inv     *enrich.Inventory
+	ASN     *enrich.ASNDB
+	Thr     *enrich.Threats
 
 	in  chan []flow.Record
 	ctr chan []flow.IfCounters
@@ -109,7 +113,7 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 	if cfg.L2Overhead < 0 || (cfg.L2Overhead == 0 && !cfg.L2Given) {
 		cfg.L2Overhead = 18
 	}
-	return &Pipeline{
+	p := &Pipeline{
 		cfg: cfg, st: st, Inv: inv, ASN: asn, Thr: thr,
 		in:     make(chan []flow.Record, 4096),
 		ctr:    make(chan []flow.IfCounters, 256),
@@ -121,6 +125,48 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 		expStr: map[netip.Addr]string{},
 		wake:   make(chan struct{}, 1),
 	}
+	p.syncTracked()
+	return p
+}
+
+// syncTracked tells the store which addresses the inventory names, so
+// that the billing summaries keep their traffic by address even where no
+// inventory network covers them. It does nothing while the list is as it
+// was last time.
+func (p *Pipeline) syncTracked() {
+	if p.st == nil || p.Inv == nil {
+		return
+	}
+	var addrs []string
+	for _, pr := range p.Inv.Products() {
+		for _, a := range pr.VIPs {
+			addrs = append(addrs, a.Unmap().String())
+		}
+	}
+	for _, pl := range p.Inv.Pools() {
+		for _, a := range pl.Addrs {
+			addrs = append(addrs, a.Unmap().String())
+		}
+	}
+	for a := range p.Inv.Hosts() {
+		addrs = append(addrs, a)
+	}
+	if len(p.Inv.Networks()) == 0 {
+		// nothing marks an address as ours: keep them all
+		addrs = append(addrs, store.TrackAll)
+	}
+	sort.Strings(addrs)
+	key := strings.Join(addrs, ",")
+	p.trackMu.Lock()
+	defer p.trackMu.Unlock()
+	if p.tracked != nil && *p.tracked == key {
+		return
+	}
+	if err := p.st.SetTracked(addrs); err != nil {
+		log.Printf("pipeline: the addresses billing keeps: %v", err)
+		return
+	}
+	p.tracked = &key
 }
 
 // Submit queues records; when the queue is full they are counted as dropped.
@@ -360,6 +406,7 @@ func (p *Pipeline) Stop() {
 // FlushRollups writes accumulated rollup rows, and whatever was queued
 // before them.
 func (p *Pipeline) FlushRollups() {
+	p.syncTracked()
 	p.mu.Lock()
 	p.queueRollups()
 	p.mu.Unlock()
