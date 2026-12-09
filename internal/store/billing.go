@@ -147,6 +147,12 @@ func (s *Store) billingAt(q Query, addrs []netip.Addr, force time.Duration) (*Bi
 	// the buckets are read as fine as the bill's 95th percentile needs
 	// them, and the buckets the chart shows are added up from those
 	fine := s.billFineStep(q, summary)
+	if !summary && step < fine {
+		// the records can be read as fine as the chart asks (a minute
+		// for a short range, which the volume alerts judge by); only
+		// the summaries are five minutes wide
+		fine = step
+	}
 	if step < fine {
 		step = fine
 	}
