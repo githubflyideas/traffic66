@@ -1,12 +1,17 @@
 package api
 
 import (
+	"errors"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -207,4 +212,24 @@ func TestRememberedSignInsSurviveARestart(t *testing.T) {
 	if len(h.good) != 0 {
 		t.Errorf("%d accounts remembered past goodFor", len(h.good))
 	}
+}
+
+// An error from checking what the caller sent is the caller's mistake and
+// its sentence goes back; a system or network failure is the server's own
+// and its text stays in the log.
+func TestFailInputKeepsSystemErrorsOut(t *testing.T) {
+	check := func(err error, status int, leak string) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		failInput(w, err)
+		if w.Code != status {
+			t.Errorf("%v: status %d, want %d", err, w.Code, status)
+		}
+		if leak != "" && strings.Contains(w.Body.String(), leak) {
+			t.Errorf("%v: the answer names %q: %s", err, leak, w.Body.String())
+		}
+	}
+	check(fmt.Errorf("line 3: not an address"), 400, "")
+	check(fmt.Errorf("read list: %w", &os.SyscallError{Syscall: "open /var/lib/t66/x", Err: syscall.EACCES}), 500, "/var/lib")
+	check(fmt.Errorf("fetch: %w", &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connect to 10.1.2.3:443 refused")}), 500, "10.1.2.3")
 }

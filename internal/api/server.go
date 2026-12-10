@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -1241,6 +1242,16 @@ func failAs(w http.ResponseWriter, err error, input bool) {
 		// not the server's paths to the browser
 		log.Printf("api: %v", err)
 		writeErr(w, http.StatusInternalServerError, "file", nil)
+		return
+	}
+	var se *os.SyscallError
+	var ne net.Error
+	var xe *exec.Error
+	if kind == "" && input && (errors.As(err, &se) || errors.As(err, &ne) || errors.As(err, &xe)) {
+		// a system or network failure is not the caller's mistake, and
+		// its text can name paths and addresses
+		log.Printf("api: internal: %v", err)
+		writeErr(w, http.StatusInternalServerError, "internal", nil)
 		return
 	}
 	if kind == "" && input {
