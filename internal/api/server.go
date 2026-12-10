@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -191,6 +192,9 @@ const apiVersion = "1"
 
 // Handler returns the HTTP handler.
 func (s *Server) Handler() http.Handler {
+	if s.DataDir != "" {
+		s.fails.keep(filepath.Join(s.DataDir, "signins.json"))
+	}
 	s.sessions = map[string]session{}
 	if s.Started.IsZero() {
 		s.Started = time.Now()
@@ -526,7 +530,57 @@ type failLimiter struct {
 	// guessing would otherwise shut out everyone, the admin included.
 	// Their own failures still lock them (m).
 	good map[string]time.Time
+	// file is where good is kept between runs ("" keeps it in memory only).
+	file string
 	now  func() time.Time
+}
+
+// keep reads the accounts remembered in file and writes the table back to
+// it from then on.
+func (f *failLimiter) keep(file string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.file = file
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return
+	}
+	var saved map[string]int64
+	if json.Unmarshal(b, &saved) != nil {
+		return
+	}
+	now := f.clock()
+	if f.good == nil {
+		f.good = map[string]time.Time{}
+	}
+	for k, at := range saved {
+		t := time.Unix(at, 0)
+		if now.Sub(t) <= goodFor && len(f.good) < maxGood {
+			f.good[k] = t
+		}
+	}
+}
+
+// saveGood writes the remembered accounts; f.mu is held. A failed write is
+// logged and otherwise ignored: the table is still right in memory.
+func (f *failLimiter) saveGood() {
+	if f.file == "" {
+		return
+	}
+	saved := make(map[string]int64, len(f.good))
+	for k, t := range f.good {
+		saved[k] = t.Unix()
+	}
+	b, err := json.Marshal(saved)
+	if err == nil {
+		tmp := f.file + ".tmp"
+		if err = os.WriteFile(tmp, b, 0o600); err == nil {
+			err = os.Rename(tmp, f.file)
+		}
+	}
+	if err != nil {
+		log.Printf("sign-in memory: %v", err)
+	}
 }
 
 type failState struct {
@@ -670,7 +724,12 @@ func (f *failLimiter) ok(ip, user string) {
 			delete(f.good, oldest)
 		}
 	}
+	// a pair seen before is written again only when its date is a day old
+	prev, had := f.good[key]
 	f.good[key] = now
+	if !had || now.Sub(prev) > 24*time.Hour {
+		f.saveGood()
+	}
 }
 
 // busyLogin answers a sign-in that found every place for hashing taken: it

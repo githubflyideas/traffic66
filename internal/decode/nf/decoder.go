@@ -236,6 +236,10 @@ const sessionIdle = 24 * time.Hour
 // emptyIdle is how long a session that has not yet produced a record is kept.
 const emptyIdle = 10 * time.Minute
 
+// evictionWindow is how many of the least recently heard sessions are
+// weighed when one has to be given up.
+const evictionWindow = 64
+
 // What is kept per exporter session and per source address is bounded, so
 // that the state a device (or anything sending as one) can make the decoder
 // hold has an upper limit. The numbers are far above what real devices use.
@@ -320,7 +324,14 @@ func (d *Decoder) makeRoom(keep *session, now time.Time) bool {
 	if d.fresh == nil {
 		return false
 	}
-	for e := d.fresh.Back(); e != nil; {
+	// Of the evictionWindow least recently heard sessions that have
+	// delivered nothing, the one given up is from the address with the
+	// most sessions (the oldest of them on a tie): a burst of new sessions
+	// from a few addresses uses up its own places first, and does not push
+	// out an exporter that has one session and is still setting up.
+	var victim *session
+	seen := 0
+	for e := d.fresh.Back(); e != nil && seen < evictionWindow; {
 		s := e.Value.(*session)
 		e = e.Prev()
 		if s == keep {
@@ -331,7 +342,13 @@ func (d *Decoder) makeRoom(keep *session, now time.Time) bool {
 			d.mark(s)
 			continue
 		}
-		d.remove(s)
+		seen++
+		if victim == nil || d.perAddr[s.k.addr] > d.perAddr[victim.k.addr] {
+			victim = s
+		}
+	}
+	if victim != nil {
+		d.remove(victim)
 		d.Evicted++
 		return true
 	}

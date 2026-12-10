@@ -3,6 +3,11 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.1
+
+- **Collector.** A device that has sent its template and not yet its data keeps its place when many new sources arrive at once; the table gives up the places of the address holding the most first.
+- **Sign-in.** The accounts remembered as signed in from an address are kept in `signins.json` in the data directory, so they are still remembered after a restart.
+
 ## 2.26.0
 
 Two changes break what 2.25.0 clients may rely on; they are listed first.

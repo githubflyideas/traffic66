@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -173,5 +174,37 @@ func TestRememberedSignInsAreBounded(t *testing.T) {
 	}
 	if !f.blocked("198.51.100.1", "u"+string(rune('A'))+string(rune(0))) {
 		t.Error("a sign-in remembered past goodFor still passes the address lock")
+	}
+}
+
+// The accounts remembered as signed in from an address are kept in a file,
+// so a restart does not forget them.
+func TestRememberedSignInsSurviveARestart(t *testing.T) {
+	now := time.Now()
+	file := filepath.Join(t.TempDir(), "signins.json")
+	f := &failLimiter{now: func() time.Time { return now }}
+	f.keep(file)
+	f.ok("198.51.100.1", "admin")
+	for i := 0; i < maxFailsIP; i++ {
+		f.fail("198.51.100.1", "g"+string(rune('a'+i)))
+	}
+	if f.blocked("198.51.100.1", "admin") {
+		t.Fatal("a remembered account is locked by the address lock")
+	}
+	g := &failLimiter{now: func() time.Time { return now }}
+	g.keep(file)
+	for i := 0; i < maxFailsIP; i++ {
+		g.fail("198.51.100.1", "g"+string(rune('a'+i)))
+	}
+	if g.blocked("198.51.100.1", "admin") {
+		t.Error("after a restart the remembered account is locked by the address lock")
+	}
+	if !g.blocked("198.51.100.1", "someone") {
+		t.Error("an account never remembered passes the address lock")
+	}
+	h := &failLimiter{now: func() time.Time { return now.Add(goodFor + time.Hour) }}
+	h.keep(file)
+	if len(h.good) != 0 {
+		t.Errorf("%d accounts remembered past goodFor", len(h.good))
 	}
 }
