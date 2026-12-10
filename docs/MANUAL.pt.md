@@ -194,6 +194,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 Permita as portas do coletor apenas a partir dos dispositivos que exportam para este servidor.
 
+O coletor mantém uma quantidade limitada de estado. Somando todos os exportadores NetFlow e IPFIX, ele guarda no máximo 100.000 templates, 1.048.576 campos de template e 32 MB de conjuntos de dados à espera do seu template, e no máximo 250.000 registros à espera de uma taxa de amostragem; uma sessão de exportador guarda no máximo 512 templates, e um endereço de origem pode abrir no máximo 256 domínios de observação. A tabela comporta 10.000 exportadores (agentes sFlow: 10.000, no máximo 1.024 a partir de um mesmo endereço de origem). Quando está cheia, um exportador que não entregou nenhum registro cede o lugar a um novo, e o mesmo vale para um que ficou em silêncio por mais de 10 minutos. Os exportadores que entregam registros mantêm o seu lugar.
+
 ### Interface web só nesta máquina, via SSH
 
 ```

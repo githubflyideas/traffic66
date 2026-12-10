@@ -195,6 +195,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 Permita los puertos del colector solo desde los dispositivos que exportan a este servidor.
 
+El colector mantiene una cantidad acotada de estado. Entre todos los exportadores NetFlow e IPFIX juntos guarda como máximo 100 000 plantillas, 1 048 576 campos de plantilla y 32 MB de conjuntos de datos que esperan su plantilla, y como máximo 250 000 registros que esperan una tasa de muestreo; una sesión de exportador guarda como máximo 512 plantillas, y una dirección de origen puede abrir como máximo 256 dominios de observación. La tabla admite 10 000 exportadores (agentes sFlow: 10 000, como máximo 1 024 desde una misma dirección de origen). Cuando está llena, un exportador que no ha entregado ningún registro cede su lugar a uno nuevo, y lo mismo hace uno que lleva más de 10 minutos en silencio. Los exportadores que entregan registros conservan su lugar.
+
 ### Interfaz web solo en esta máquina, por SSH
 
 ```

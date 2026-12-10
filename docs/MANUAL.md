@@ -179,6 +179,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 Allow the collector ports only from the devices that export to this server.
 
+The collector keeps a bounded amount of state. Across all NetFlow and IPFIX exporters together it holds at most 100 000 templates, 1 048 576 template fields and 32 MB of data sets waiting for their template, and at most 250 000 records waiting for a sampling rate; one exporter session holds at most 512 templates, and one source address may open at most 256 observation domains. The table takes 10 000 exporters (sFlow agents: 10 000, at most 1 024 from one source address). When it is full, an exporter that has delivered no record gives its place to a new one, and so does one silent for more than 10 minutes. Exporters that deliver records keep their place.
+
 ### Web UI on this machine only, reached over SSH
 
 ```

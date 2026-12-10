@@ -193,6 +193,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 Erlauben Sie die Collector-Ports nur von den Geräten, die an diesen Server exportieren.
 
+Der Collector hält nur eine begrenzte Menge an Zustand. Über alle NetFlow- und IPFIX-Exporter zusammen speichert er höchstens 100.000 Templates, 1.048.576 Template-Felder und 32 MB an Datensätzen, die auf ihr Template warten, sowie höchstens 250.000 Records, die auf eine Sampling-Rate warten; eine Exporter-Sitzung hält höchstens 512 Templates, und eine Quelladresse darf höchstens 256 Observation Domains öffnen. Die Tabelle fasst 10.000 Exporter (sFlow-Agents: 10.000, höchstens 1.024 von einer Quelladresse). Ist sie voll, überlässt ein Exporter, der noch keinen Record geliefert hat, einem neuen seinen Platz, ebenso einer, der länger als 10 Minuten still war. Exporter, die Records liefern, behalten ihren Platz.
+
 ### Weboberfläche nur auf diesem Rechner, über SSH
 
 ```

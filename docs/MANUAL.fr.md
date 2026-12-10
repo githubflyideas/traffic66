@@ -195,6 +195,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 N'autorisez les ports du collecteur que depuis les équipements qui exportent vers ce serveur.
 
+Le collecteur conserve une quantité d'état bornée. Pour l'ensemble des exportateurs NetFlow et IPFIX, il garde au plus 100 000 modèles, 1 048 576 champs de modèle et 32 Mo de jeux de données en attente de leur modèle, et au plus 250 000 enregistrements en attente d'un taux d'échantillonnage ; une session d'exportateur garde au plus 512 modèles, et une adresse source peut ouvrir au plus 256 domaines d'observation. La table accepte 10 000 exportateurs (agents sFlow : 10 000, dont au plus 1 024 depuis une même adresse source). Lorsqu'elle est pleine, un exportateur qui n'a livré aucun enregistrement cède sa place à un nouveau, tout comme un exportateur resté silencieux plus de 10 minutes. Les exportateurs qui livrent des enregistrements gardent leur place.
+
 ### Interface web sur cette machine seulement, via SSH
 
 ```

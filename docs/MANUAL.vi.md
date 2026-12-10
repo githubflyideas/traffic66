@@ -194,6 +194,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 Chỉ cho phép các cổng bộ thu từ những thiết bị xuất dữ liệu tới máy chủ này.
 
+Bộ thu chỉ giữ một lượng trạng thái có giới hạn. Tính chung tất cả exporter NetFlow và IPFIX, nó giữ tối đa 100.000 template, 1.048.576 trường template và 32 MB data set đang chờ template của chúng, cùng tối đa 250.000 bản ghi đang chờ tốc độ lấy mẫu; một phiên exporter giữ tối đa 512 template, và một địa chỉ nguồn được mở tối đa 256 observation domain. Bảng chứa được 10.000 exporter (agent sFlow: 10.000, tối đa 1.024 từ một địa chỉ nguồn). Khi bảng đầy, exporter chưa gửi bản ghi nào sẽ nhường chỗ cho exporter mới, exporter im lặng quá 10 phút cũng vậy. Các exporter đang gửi bản ghi vẫn giữ chỗ của mình.
+
 ### Giao diện web chỉ trên máy này, truy cập qua SSH
 
 ```

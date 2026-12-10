@@ -194,6 +194,8 @@ New-NetFirewallRule -DisplayName traffic66-web -Direction Inbound -Protocol TCP 
 
 Izinkan port kolektor hanya dari perangkat yang mengekspor ke server ini.
 
+Kolektor menyimpan status dalam jumlah terbatas. Untuk semua eksportir NetFlow dan IPFIX sekaligus, kolektor menyimpan paling banyak 100.000 template, 1.048.576 field template, dan 32 MB data set yang menunggu template-nya, serta paling banyak 250.000 record yang menunggu laju sampling; satu sesi eksportir menyimpan paling banyak 512 template, dan satu alamat sumber boleh membuka paling banyak 256 observation domain. Tabel menampung 10.000 eksportir (agen sFlow: 10.000, paling banyak 1.024 dari satu alamat sumber). Jika penuh, eksportir yang belum mengirim satu record pun menyerahkan tempatnya kepada eksportir baru, begitu pula eksportir yang diam lebih dari 10 menit. Eksportir yang mengirim record tetap mempertahankan tempatnya.
+
 ### Antarmuka web hanya di mesin ini, lewat SSH
 
 ```
