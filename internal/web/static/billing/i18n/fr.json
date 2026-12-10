@@ -139,5 +139,9 @@
  "b.tab.links": "Liens",
  "b.tab.costcontracts": "Contrats de coût",
  "b.tab.statements": "Relevés",
- "b.tab.margin": "Marge"
+ "b.tab.margin": "Marge",
+ "b.group.cost": "Coût amont",
+ "b.empty.cust": "Aucun client pour l'instant. Ajoutez le premier pour démarrer la facturation.",
+ "b.empty.supplier": "Aucun fournisseur pour l'instant. Ajoutez un fournisseur, puis les liens pour lesquels il est payé.",
+ "b.empty.contract": "Aucun contrat pour l'instant. Un contrat précise les produits, les dates et les prix à facturer."
 }

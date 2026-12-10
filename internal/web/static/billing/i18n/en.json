@@ -139,5 +139,9 @@
  "b.tab.links": "Links",
  "b.tab.costcontracts": "Cost contracts",
  "b.tab.statements": "Statements",
- "b.tab.margin": "Margin"
+ "b.tab.margin": "Margin",
+ "b.group.cost": "Upstream cost",
+ "b.empty.cust": "No customers yet. Add the first one to start billing.",
+ "b.empty.supplier": "No suppliers yet. Add a supplier, then the links it is paid for.",
+ "b.empty.contract": "No contracts yet. A contract names the products, dates and prices to bill."
 }

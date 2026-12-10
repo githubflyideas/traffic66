@@ -139,5 +139,9 @@
  "b.tab.links": "Verbindungen",
  "b.tab.costcontracts": "Kostenverträge",
  "b.tab.statements": "Abrechnungen",
- "b.tab.margin": "Marge"
+ "b.tab.margin": "Marge",
+ "b.group.cost": "Vorlieferantenkosten",
+ "b.empty.cust": "Noch keine Kunden. Fügen Sie den ersten hinzu, um mit der Abrechnung zu beginnen.",
+ "b.empty.supplier": "Noch keine Lieferanten. Fügen Sie einen Lieferanten hinzu, dann die Verbindungen, für die er bezahlt wird.",
+ "b.empty.contract": "Noch keine Verträge. Ein Vertrag legt die abzurechnenden Produkte, Daten und Preise fest."
 }

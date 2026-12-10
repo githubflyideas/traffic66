@@ -139,5 +139,9 @@
  "b.tab.links": "Link",
  "b.tab.costcontracts": "Kontrak biaya",
  "b.tab.statements": "Rekap tagihan",
- "b.tab.margin": "Margin"
+ "b.tab.margin": "Margin",
+ "b.group.cost": "Biaya hulu",
+ "b.empty.cust": "Belum ada pelanggan. Tambahkan yang pertama untuk mulai menagih.",
+ "b.empty.supplier": "Belum ada pemasok. Tambahkan pemasok, lalu tautan yang dibayarkan kepadanya.",
+ "b.empty.contract": "Belum ada kontrak. Kontrak menentukan produk, tanggal, dan harga yang ditagih."
 }

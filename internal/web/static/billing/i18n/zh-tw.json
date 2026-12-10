@@ -139,5 +139,9 @@
  "b.tab.links": "鏈路",
  "b.tab.costcontracts": "成本合約",
  "b.tab.statements": "對帳單",
- "b.tab.margin": "毛利"
+ "b.tab.margin": "毛利",
+ "b.group.cost": "上游成本",
+ "b.empty.cust": "還沒有客戶。新增第一個客戶即可開始計費。",
+ "b.empty.supplier": "還沒有供應商。先新增供應商，再新增向它付費的鏈路。",
+ "b.empty.contract": "還沒有合約。合約寫明要計費的產品、日期和價格。"
 }

@@ -139,5 +139,9 @@
  "b.tab.links": "链路",
  "b.tab.costcontracts": "成本合同",
  "b.tab.statements": "对账单",
- "b.tab.margin": "毛利"
+ "b.tab.margin": "毛利",
+ "b.group.cost": "上游成本",
+ "b.empty.cust": "还没有客户。添加第一个客户即可开始计费。",
+ "b.empty.supplier": "还没有供应商。先添加供应商，再添加向它付费的链路。",
+ "b.empty.contract": "还没有合同。合同写明要计费的产品、日期和价格。"
 }

@@ -139,5 +139,9 @@
  "b.tab.links": "Links",
  "b.tab.costcontracts": "Contratos de custo",
  "b.tab.statements": "Extratos",
- "b.tab.margin": "Margem"
+ "b.tab.margin": "Margem",
+ "b.group.cost": "Custo de fornecedor",
+ "b.empty.cust": "Ainda não há clientes. Adicione o primeiro para começar a faturar.",
+ "b.empty.supplier": "Ainda não há fornecedores. Adicione um fornecedor e, depois, os links pelos quais ele é pago.",
+ "b.empty.contract": "Ainda não há contratos. Um contrato define os produtos, as datas e os preços a faturar."
 }

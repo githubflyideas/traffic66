@@ -139,5 +139,9 @@
  "b.tab.links": "Đường link",
  "b.tab.costcontracts": "Hợp đồng chi phí",
  "b.tab.statements": "Bảng kê",
- "b.tab.margin": "Biên lợi nhuận"
+ "b.tab.margin": "Biên lợi nhuận",
+ "b.group.cost": "Chi phí đầu nguồn",
+ "b.empty.cust": "Chưa có khách hàng. Thêm khách hàng đầu tiên để bắt đầu tính cước.",
+ "b.empty.supplier": "Chưa có nhà cung cấp. Thêm nhà cung cấp, rồi các liên kết được thanh toán cho họ.",
+ "b.empty.contract": "Chưa có hợp đồng. Hợp đồng nêu sản phẩm, ngày và giá cần tính cước."
 }

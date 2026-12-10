@@ -139,5 +139,9 @@
  "b.tab.links": "リンク",
  "b.tab.costcontracts": "コスト契約",
  "b.tab.statements": "明細",
- "b.tab.margin": "利益率"
+ "b.tab.margin": "利益率",
+ "b.group.cost": "上流コスト",
+ "b.empty.cust": "顧客がまだありません。最初の顧客を追加して請求を始めましょう。",
+ "b.empty.supplier": "サプライヤーがまだありません。サプライヤーを追加し、支払い対象のリンクを登録してください。",
+ "b.empty.contract": "契約がまだありません。契約には請求する商品、日付、価格を定めます。"
 }

@@ -196,7 +196,7 @@ function customersView(m) {
     const L = m.labels;
     el.innerHTML = `<div class="bpbar"><span class="grow"></span>${ADMIN ? `<a class="b pri" href="${tabHash(m, 'customers')}/new">${esc(t('b.new'))}</a>` : ''}</div>
     <table><thead><tr><th>${esc(t('b.id'))}</th><th>${esc(t('b.name'))}</th><th>${esc(t('b.currency'))}</th><th>${esc(t('b.tax'))}</th><th>${esc(t('b.contracts'))}</th></tr></thead><tbody>
-    ${D.customers.map(x => `<tr class="click" data-go="${tabHash(m, 'customers')}/${esc(x.id)}" tabindex="0"><td>${esc(x.id)}</td><td>${esc(x.name)}${x.disabled ? ' <span class="tag">' + esc(t('b.disabled')) + '</span>' : ''}</td><td>${esc(x.currency)}</td><td>${esc(x.tax_rate || '—')}</td><td>${D.contracts.filter(k => k.customer === x.id).length}</td></tr>`).join('') || `<tr><td colspan="5" class="muted">${esc(t('b.none'))}</td></tr>`}
+    ${D.customers.map(x => `<tr class="click" data-go="${tabHash(m, 'customers')}/${esc(x.id)}" tabindex="0"><td>${esc(x.id)}</td><td>${esc(x.name)}${x.disabled ? ' <span class="tag">' + esc(t('b.disabled')) + '</span>' : ''}</td><td>${esc(x.currency)}</td><td>${esc(x.tax_rate || '—')}</td><td>${D.contracts.filter(k => k.customer === x.id).length}</td></tr>`).join('') || `<tr><td colspan="5" class="bpempty">${esc(t(m.key === 'cost' ? 'b.empty.supplier' : 'b.empty.cust'))}</td></tr>`}
     </tbody></table>`;
     if (!sel) return;
     const isNew = sel === 'new';
@@ -296,7 +296,7 @@ function contractsView(m) {
     const L = m.labels;
     el.innerHTML = `<div class="bpbar"><span class="grow"></span>${ADMIN ? `<a class="b pri" href="${tabHash(m, 'contracts')}/new">${esc(t('b.new'))}</a>` : ''}</div>
     <table><thead><tr><th>${esc(t('b.id'))}</th><th>${esc(t(L.c))}</th><th>${esc(t('b.name'))}</th><th>${esc(t('b.start'))}</th><th>${esc(t('b.end'))}</th><th>${esc(t(L.o))}</th></tr></thead><tbody>
-    ${D.contracts.map(k => `<tr class="click" data-go="${tabHash(m, 'contracts')}/${esc(k.id)}" tabindex="0"><td>${esc(k.id)}</td><td>${esc(k.customer)}</td><td>${esc(k.name)}${k.disabled ? ' <span class="tag">' + esc(t('b.disabled')) + '</span>' : ''}</td><td>${esc(k.start)}</td><td>${esc(k.end || '—')}</td><td>${esc((k.items || []).flatMap(i => i.objects).join(', '))}</td></tr>`).join('') || `<tr><td colspan="6" class="muted">${esc(t('b.none'))}</td></tr>`}
+    ${D.contracts.map(k => `<tr class="click" data-go="${tabHash(m, 'contracts')}/${esc(k.id)}" tabindex="0"><td>${esc(k.id)}</td><td>${esc(k.customer)}</td><td>${esc(k.name)}${k.disabled ? ' <span class="tag">' + esc(t('b.disabled')) + '</span>' : ''}</td><td>${esc(k.start)}</td><td>${esc(k.end || '—')}</td><td>${esc((k.items || []).flatMap(i => i.objects).join(', '))}</td></tr>`).join('') || `<tr><td colspan="6" class="bpempty">${esc(t('b.empty.contract'))}</td></tr>`}
     </tbody></table>`;
     if (!sel) return;
     const isNew = sel === 'new';
@@ -527,7 +527,8 @@ view.margin = async el => {
 const TABS = [['customers', 'b.tab.customers', 0], ['contracts', 'b.tab.contracts', 0], ['invoices', 'b.tab.invoices', 0], ['audit', 'b.tab.audit', 0],
   ['cost-customers', 'b.tab.suppliers', 1], ['cost-links', 'b.tab.links', 1], ['cost-contracts', 'b.tab.costcontracts', 1], ['cost-invoices', 'b.tab.statements', 1], ['margin', 'b.tab.margin', 1], ['cost-audit', 'b.tab.audit', 1]];
 function drawTabs() {
-  $('#tabs').innerHTML = TABS.filter(x => !x[2] || ADMIN).map((x, i, a) => `${i && a[i - 1][2] !== x[2] ? '<span class="bpsep" aria-hidden="true"></span>' : ''}<a href="#${x[0]}" data-tab="${x[0]}">${esc(t(x[1]))}</a>`).join('');
+  const grp = g => `<span class="bpgroup">${esc(t(g ? 'b.group.cost' : 'b.revenue'))}</span>`;
+  $('#tabs').innerHTML = TABS.filter(x => !x[2] || ADMIN).map((x, i, a) => `${ADMIN && (!i || a[i - 1][2] !== x[2]) ? (i ? '<span class="bpsep" aria-hidden="true"></span>' : '') + grp(x[2]) : ''}<a href="#${x[0]}" data-tab="${x[0]}">${esc(t(x[1]))}</a>`).join('');
 }
 async function route() {
   const [tab, sel] = (location.hash.slice(1).split('?')[0] || 'customers').split('/');

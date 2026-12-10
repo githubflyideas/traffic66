@@ -80,3 +80,6 @@ dialog.bpdlg textarea{width:100%;box-sizing:border-box}
 .bp td.neg{color:var(--crit)}
 .bpbar2{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;overflow:hidden}
 .bpbar2 i{display:block;height:100%;background:var(--c1)}
+
+.bpgroup{align-self:center;color:var(--ink-3);font-size:var(--fs-3);text-transform:uppercase;letter-spacing:.06em;padding:0 8px 0 4px;white-space:nowrap}
+.bp td.bpempty{color:var(--ink-3);padding:28px 10px;text-align:center}

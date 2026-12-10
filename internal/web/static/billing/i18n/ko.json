@@ -139,5 +139,9 @@
  "b.tab.links": "링크",
  "b.tab.costcontracts": "비용 계약",
  "b.tab.statements": "명세서",
- "b.tab.margin": "마진"
+ "b.tab.margin": "마진",
+ "b.group.cost": "업스트림 비용",
+ "b.empty.cust": "아직 고객이 없습니다. 첫 고객을 추가하여 청구를 시작하세요.",
+ "b.empty.supplier": "아직 공급업체가 없습니다. 공급업체를 추가한 다음 대금을 지급할 링크를 추가하세요.",
+ "b.empty.contract": "아직 계약이 없습니다. 계약에는 청구할 상품, 날짜, 가격이 지정됩니다."
 }
