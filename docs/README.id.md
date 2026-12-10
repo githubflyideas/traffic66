@@ -1,0 +1,123 @@
+[English](../README.md) | [中文](README.zh.md) | [हिन्दी](README.hi.md) | [Español](README.es.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [বাংলা](README.bn.md) | [Português](README.pt.md) | **Bahasa Indonesia** | [اردو](README.ur.md) | [Русский](README.ru.md) | [Deutsch](README.de.md) | [日本語](README.ja.md) | [Tiếng Việt](README.vi.md) | [한국어](README.ko.md) | [繁體中文](README.zh-tw.md)
+
+# traffic66 — kolektor dan penganalisis trafik NetFlow, sFlow, dan IPFIX
+
+**▶ [Demo langsung (hanya baca, data contoh)](https://githubflyideas.github.io/traffic66/demo/)**
+
+Analitik flow untuk sFlow, NetFlow, dan IPFIX dalam satu program: siapa yang
+memakai bandwidth, ke mana trafik mengalir, dan apakah angkanya cocok dengan
+counter interface di perangkat itu sendiri, lewat antarmuka web maupun
+antarmuka terminal.
+
+Data trafik Anda tetap di server Anda sendiri: tanpa telemetri, tidak ada yang diunggah ke mana pun.
+
+## Mulai cepat
+
+1. Unduh arsip untuk sistem Anda: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
+2. Ekstrak lalu jalankan programnya:
+
+```
+tar xzf traffic66-linux-amd64.tar.gz
+cd traffic66-linux-amd64
+./traffic66
+```
+
+Windows: ekstrak `traffic66-windows-amd64.zip` lalu jalankan `traffic66.exe` (klik dua kali bisa).
+
+macOS: jalankan dulu `xattr -dr com.apple.quarantine .` di folder itu.
+
+Unduh `SHA256SUMS` ke folder yang sama dengan arsip, lalu periksa: `sha256sum -c SHA256SUMS --ignore-missing`; pembaruan, kembali ke versi lama dan reverse proxy ada di [manual](MANUAL.id.md#12-install-upgrade-reverse-proxy-monitoring).
+
+Lalu:
+
+- Antarmuka web: `http://<IP server>:8066`. Mendengarkan di semua antarmuka jaringan.
+- Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru.
+- Arahkan perangkat ke IP server: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (semua antarmuka; setiap port menerima semua protokol).
+- Tidak ada data sesaat setelah mulai itu wajar: perangkat muncul di **Pengaturan** beberapa detik setelah paket pertamanya, dan grafik tertinggal sekitar satu menit. NetFlow v9/IPFIX perlu template perangkat terlebih dahulu; rekaman dari perangkat yang belum mengirim laju sampling-nya ditahan hingga 5 menit (`-sampling-wait`), lalu dihitung 1:1.
+- Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS.
+
+## Perintah umum
+
+Penggunaan normal tidak memerlukan parameter: cukup jalankan `./traffic66`. Opsi di bawah hanya untuk kasus khusus.
+
+- `./traffic66`  
+  Mulai dengan pengaturan bawaan di atas.
+
+- `./traffic66 -addr :9000`  
+  Antarmuka web di port 9000, bukan 8066.
+
+- `./traffic66 -listen sflow=:6343,netflow=:9995,ipfix=:4739`  
+  Ganti port kolektor (di sini NetFlow di 9995).
+
+- `./traffic66 -addr 192.168.1.10:8066 -listen sflow=192.168.1.10:6343,netflow=192.168.1.10:2055,ipfix=192.168.1.10:4739`  
+  Hanya mendengarkan di satu alamat IP, bukan semua antarmuka.
+
+- `./traffic66 -data /var/lib/traffic66`  
+  Simpan data di direktori lain (bawaan: `traffic66-data` di samping program).
+- `./traffic66 -min-free auto`  
+  Jaga ruang kosong di disk data; detail flow tertua dihapus dulu, ringkasan tetap ada (`0` mematikan).
+
+- `./traffic66 passwd`  
+  Atur atau reset kata sandi admin (tambahkan `-data DIR` bila dipakai).
+
+- `traffic66.exe interfaces`  
+  Windows: daftar kartu jaringan (nama dan nomor).
+
+- `traffic66.exe -capture Wi-Fi`  
+  Windows: analisis lalu lintas PC ini pada kartu itu (nama atau nomor). Perlu Npcap (npcap.com).
+
+- `./traffic66 interfaces`  
+  Linux, macOS: daftar kartu jaringan.
+
+- `sudo ./traffic66 -capture eth0`  
+  Linux: analisis lalu lintas mesin ini di eth0 (macOS: `-capture en0`).
+
+- `./traffic66 tui`  
+  Antarmuka terminal di mesin traffic66.
+
+- `TRAFFIC66_PASSWORD='your-password' ./traffic66 tui -server http://192.168.1.10:8066 -user admin`  
+  Antarmuka terminal ke traffic66 jarak jauh.
+
+- `./traffic66 demo`  
+  Coba dengan perangkat simulasi. Saat pertama kali dijalankan, program membuat riwayat simulasi satu hari dan hari yang sama pada minggu lalu dulu (beberapa detik, lebih lama di disk lambat), lalu membuka antarmuka web.
+
+- `./traffic66 backup`  
+  Cadangkan direktori data (hentikan traffic66 dulu; snapshot terperiksa).
+
+- `./traffic66 restore BERKAS`  
+  Pulihkan snapshot (`-check BERKAS` hanya memeriksa). Tambahkan `-data DIREKTORI` hanya bila memakai direktori data khusus.
+
+## Tangkapan layar
+
+Penagihan menurut lini produk, pool penagihan, grup IP, atau IP tunggal: harga persentil 95 dan volume dengan jumlah terakumulasi, prakiraan akhir periode, ekspor, dan laporan bulanan.
+
+<img src="images/billing.png" alt="Penagihan" width="100%">
+
+<img src="images/overview.png" alt="Ringkasan" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
+
+<img src="images/geo.png" alt="Geografi & jaringan" width="49%"> <img src="images/interfaces.png" alt="Pencocokan antarmuka" width="49%">
+
+<img src="images/tui-top.png" alt="TUI" width="49%">
+
+## Manual lengkap
+
+Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)
+
+16 bahasa. Gratis untuk penggunaan nonkomersial; perusahaan boleh mengevaluasi kurang dari 32 hari, setelah itu perlu lisensi komersial ([lisensi](../LICENSING.md)).
+
+- **Gratis**: penggunaan nonkomersial (pribadi, sekolah, lembaga amal, riset, pemerintah) dan evaluasi oleh perusahaan kurang dari 32 hari. Penggunaan lain memerlukan lisensi komersial. Rincian: [LICENSING.md](../LICENSING.md).
+
+| | Gratis | Standard | Enterprise | MSP |
+|---|---|---|---|---|
+| Pengumpulan flow, Ringkasan, TOP, detail trafik, catatan flow, jalur flow, Geo & jaringan, intelijen ancaman, pcap offline | ✓ | ✓ | ✓ | ✓ |
+| Akun | 3 | 10 | tanpa batas | tanpa batas |
+| Laporan dan halaman | tanda "traffic66 BELUM TERDAFTAR" | tanpa tanda | tanpa tanda | tanpa tanda |
+| Penggunaan produksi oleh perusahaan | – (hanya evaluasi, kurang dari 32 hari) | ✓ | ✓ | ✓ |
+| Temuan, Penagihan (menurut lini produk, pool penagihan, grup IP, atau IP tunggal; harga persentil 95 dan volume dengan jumlah; ekspor, laporan bulanan), Pemeriksaan antarmuka, Inventaris | – | – | ✓ | ✓ |
+| Penagihan pelanggan (pelanggan, kontrak, faktur yang dibekukan) dan biaya upstream (pemasok, link, kontrak biaya, margin, tagihan pemasok) | – | – | ✓ | ✓ |
+| Akun hanya-baca, grafik tersemat, logo sendiri | – | – | ✓ | ✓ |
+| Masuk dengan LDAP / Active Directory, syslog ke SIEM | – | – | ✓ | ✓ |
+| White label (nama produk Anda sendiri) | – | – | – | ✓ |
+| Harga | gratis | hubungi kami | hubungi kami | hubungi kami |
+
+Lisensi langganan atau permanen. Untuk membeli, kirim nomor instalasi yang tampil di bagian bawah setiap halaman ke route66traffic66@gmail.com.

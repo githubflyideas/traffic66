@@ -1,0 +1,120 @@
+[English](../README.md) | [中文](README.zh.md) | [हिन्दी](README.hi.md) | [Español](README.es.md) | [العربية](README.ar.md) | [Français](README.fr.md) | [বাংলা](README.bn.md) | [Português](README.pt.md) | [Bahasa Indonesia](README.id.md) | [اردو](README.ur.md) | [Русский](README.ru.md) | [Deutsch](README.de.md) | **日本語** | [Tiếng Việt](README.vi.md) | [한국어](README.ko.md) | [繁體中文](README.zh-tw.md)
+
+# traffic66 — NetFlow・sFlow・IPFIX コレクター兼トラフィックアナライザー
+
+**▶ [オンラインデモ（読み取り専用、サンプルデータ）](https://githubflyideas.github.io/traffic66/demo/)**
+
+sFlow・NetFlow・IPFIX のフロー分析を 1 つのプログラムで行います。誰が帯域を使っているか、トラフィックがどこへ流れているか、その数値が機器自身のインターフェースカウンターと一致しているかを、Web UI とターミナル UI で表示します。
+
+トラフィックデータは自社のサーバーから出ません。テレメトリはなく、どこにもアップロードしません。
+
+## クイックスタート
+
+1. お使いのシステム用のアーカイブをダウンロード： [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
+2. 展開してプログラムを実行：
+
+```
+tar xzf traffic66-linux-amd64.tar.gz
+cd traffic66-linux-amd64
+./traffic66
+```
+
+Windows：`traffic66-windows-amd64.zip` を展開し `traffic66.exe` を実行（ダブルクリックで可）。
+
+macOS：先にそのフォルダで `xattr -dr com.apple.quarantine .` を実行。
+
+アーカイブと同じフォルダに `SHA256SUMS` をダウンロードして確認：`sha256sum -c SHA256SUMS --ignore-missing`。アップグレード、ロールバック、リバースプロキシは[マニュアル](MANUAL.ja.md#12-install-upgrade-reverse-proxy-monitoring)を参照。
+
+その後：
+
+- Web UI：`http://<サーバーIP>:8066`。すべてのネットワークインターフェースで待ち受けます。
+- サインイン：ユーザー `admin`、パスワード `traffic66`。初回サインイン時に新しいパスワードを設定します。
+- 機器の送信先をサーバー IP に：sFlow UDP 6343、NetFlow v5/v9 UDP 2055、IPFIX UDP 4739（全インターフェース。どのポートも全プロトコルを受信）。
+- 起動直後にデータがないのは正常です。少し待ってください：機器は最初のパケットから数秒で **設定** に表示され、グラフは約 1 分遅れます。NetFlow v9/IPFIX はまず機器のテンプレートが必要です。サンプリングレートを未通知の機器のレコードは最長 5 分（`-sampling-wait`）保持され、その後 1:1 として数えます。
+- 動作要件：追加インストール不要。Web UI をインターネットに直接公開しないでください。社内ネットワーク内か、HTTPS のリバースプロキシの背後で使ってください。
+
+## よく使うコマンド
+
+通常の利用にパラメータは不要です。`./traffic66` を実行するだけです。以下のオプションは特別な場合だけに使います。
+
+- `./traffic66`  
+  上記の既定値で起動。
+
+- `./traffic66 -addr :9000`  
+  Web UI を 8066 ではなく 9000 番ポートで。
+
+- `./traffic66 -listen sflow=:6343,netflow=:9995,ipfix=:4739`  
+  コレクタのポートを変更（ここでは NetFlow を 9995 に）。
+
+- `./traffic66 -addr 192.168.1.10:8066 -listen sflow=192.168.1.10:6343,netflow=192.168.1.10:2055,ipfix=192.168.1.10:4739`  
+  全インターフェースではなく 1 つの IP アドレスだけで待ち受け。
+
+- `./traffic66 -data /var/lib/traffic66`  
+  データを別のディレクトリに保存（既定はプログラム横の `traffic66-data`）。
+- `./traffic66 -min-free auto`  
+  データディスクの空き容量を確保。古いフロー詳細から先に削除され、集計は残ります（`0` で無効）。
+
+- `./traffic66 passwd`  
+  admin のパスワードを設定・リセット（`-data` を使う場合は `-data DIR` を付ける）。
+
+- `traffic66.exe interfaces`  
+  Windows：ネットワークカードの一覧（名前と番号）。
+
+- `traffic66.exe -capture Wi-Fi`  
+  Windows：この PC のそのカードの通信を解析（名前か番号）。Npcap（npcap.com）が必要。
+
+- `./traffic66 interfaces`  
+  Linux・macOS：ネットワークカードの一覧。
+
+- `sudo ./traffic66 -capture eth0`  
+  Linux：このマシンの eth0 の通信を解析（macOS は `-capture en0`）。
+
+- `./traffic66 tui`  
+  traffic66 のマシンでターミナル UI。
+
+- `TRAFFIC66_PASSWORD='your-password' ./traffic66 tui -server http://192.168.1.10:8066 -user admin`  
+  リモートの traffic66 にターミナル UI で接続。
+
+- `./traffic66 demo`  
+  模擬機器で試す。初回起動ではまず 1 日分と先週の同じ曜日の模擬履歴を作り（数秒、遅いディスクではもっと）、終わってから Web UI を開きます。
+
+- `./traffic66 backup`  
+  データディレクトリのバックアップ（traffic66 を停止してから。チェック付きスナップショット）。
+
+- `./traffic66 restore ファイル`  
+  スナップショットから復元（`-check ファイル` は検査のみ）。 データディレクトリを変更している場合だけ `-data ディレクトリ` を付けてください。
+
+## スクリーンショット
+
+請求は製品ライン、課金プール、IPグループ、単一IP別に集計し、金額付きの95パーセンタイル・総量課金、期末予測、エクスポート、月次明細に対応します。
+
+<img src="images/billing.png" alt="請求" width="100%">
+
+<img src="images/overview.png" alt="概要" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
+
+<img src="images/geo.png" alt="地域とネットワーク" width="49%"> <img src="images/interfaces.png" alt="インターフェース照合" width="49%">
+
+<img src="images/tui-top.png" alt="TUI" width="49%">
+
+## 完全なマニュアル
+
+Web UI のメニューの **ヘルプ**、GitHub では： [MANUAL.ja.md](MANUAL.ja.md)
+
+16 言語に対応。非商用の利用は無料。企業は 32 日未満の評価が無料で、その後は商用ライセンスが必要です（[ライセンス](../LICENSING.md)）。
+
+- **無料**：非商用の利用（個人、学校、慈善団体、研究機関、政府機関）と、企業による 32 日未満の評価は無料。それ以外の利用には商用ライセンスが必要です。詳細は [LICENSING.md](../LICENSING.md)。
+
+| | 無料版 | Standard | Enterprise | MSP |
+|---|---|---|---|---|
+| フロー収集、概要、TOP、トラフィック詳細、フローレコード、フロー経路、地域とネットワーク、脅威インテリジェンス、オフライン pcap | ✓ | ✓ | ✓ | ✓ |
+| アカウント数 | 3 | 10 | 無制限 | 無制限 |
+| レポートとページ | 「traffic66 未登録版」の透かし | 透かしなし | 透かしなし | 透かしなし |
+| 企業の本番利用 | – (評価のみ（32 日未満）) | ✓ | ✓ | ✓ |
+| 検知、請求（製品ライン、課金プール、IPグループ、単一IP別、金額付き95パーセンタイル・総量課金、エクスポート、月次明細）、インターフェース照合、資産台帳 | – | – | ✓ | ✓ |
+| 顧客請求（顧客、契約、確定済み請求書）と上流コスト（仕入先、回線、コスト契約、粗利、仕入先明細） | – | – | ✓ | ✓ |
+| 読み取り専用アカウント、埋め込みグラフ、独自ロゴ | – | – | ✓ | ✓ |
+| LDAP / Active Directory サインイン、SIEM への syslog 送信 | – | – | ✓ | ✓ |
+| ホワイトラベル（自社の製品名） | – | – | – | ✓ |
+| 価格 | 無料 | お問い合わせ | お問い合わせ | お問い合わせ |
+
+サブスクリプションと買い切りのライセンスがあります。購入は、各ページの下部に表示されるインストール番号を route66traffic66@gmail.com へお送りください。

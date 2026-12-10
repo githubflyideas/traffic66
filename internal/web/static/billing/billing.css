@@ -1,0 +1,82 @@
+/* The customer billing page: its own layout, on the theme of the main page. */
+body.bp{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-6)/1.45 system-ui,sans-serif}
+.bphead{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--side)}
+.bphead h1{font-size:var(--fs-9);margin:0;font-weight:650}
+.bphead .logo{height:26px}
+.bphead .grow{flex:1}
+.bpback{color:var(--accent-ink);text-decoration:none;font-weight:600}
+.bphead select,.bphead button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-s);padding:5px 9px;cursor:pointer}
+.bptabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto}
+.bptabs a{padding:10px 14px;color:var(--ink-2);text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent}
+.bptabs a[aria-current=page]{color:var(--accent-ink);border-bottom-color:var(--accent);font-weight:600}
+.bpmain{max-width:1180px;margin:0 auto;padding:20px}
+.bpbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bpbar .grow{flex:1}
+.bp button.b,.bp a.b{font:inherit;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:var(--r-s);cursor:pointer;text-decoration:none;display:inline-block}
+.bp button.b.pri{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+.bp button.b.dng{color:var(--crit);border-color:var(--crit)}
+.bp button.b:disabled{opacity:.5;cursor:not-allowed}
+.bp table{width:100%;border-collapse:collapse;margin-bottom:16px}
+.bp th,.bp td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.bp th{color:var(--ink-3);font-weight:600;font-size:var(--fs-4)}
+.bp td.n,.bp th.n{text-align:end;font-variant-numeric:tabular-nums}
+.bp tr.click{cursor:pointer}.bp tr.click:hover{background:var(--surface-2)}
+.bpcard{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:16px;margin-bottom:16px}
+.bpform{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.bpform label{display:grid;gap:4px;color:var(--ink-2);font-size:var(--fs-4)}
+.bpform input,.bpform select,.bpform textarea,.bpcard textarea,.bpbar input,.bpbar select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-s);padding:6px 8px;min-width:0}
+.bpform .wide{grid-column:1/-1}
+.bpform textarea,.bpcard textarea{font-family:var(--mono,monospace);font-size:var(--fs-4);min-height:220px;width:100%;box-sizing:border-box}
+.bp .err{color:var(--crit);margin:8px 0}
+.bp .warn{color:var(--warn-ink);margin:4px 0}
+.bp .muted{color:var(--ink-3)}
+.bp .tag{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);font-size:var(--fs-3)}
+.bp .tag.frozen{color:var(--good);border-color:var(--good)}
+.bp .tag.void,.bp .tag.superseded{color:var(--ink-3)}
+.bp .tag.part{color:var(--warn-ink);border-color:var(--warn)}
+.bp h2{font-size:var(--fs-10);margin:0 0 12px}
+.bp .tot td{font-weight:650}
+.bptoast{position:fixed;inset-inline-end:16px;bottom:16px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r-m);padding:10px 14px;box-shadow:0 8px 24px var(--shadow)}
+.bpprint{display:none}
+@media (max-width:700px){.bpmain{padding:12px}.bphead{padding:8px 12px;flex-wrap:wrap}.bptabs{padding:0 12px}.bp table{display:block;overflow-x:auto}}
+/* A4: the invoice alone, on white */
+@media print{
+  @page{size:A4;margin:16mm}
+  body.bp{background:#fff;color:#000}
+  .bphead,.bptabs,.bpbar,.bptoast,.noprint{display:none!important}
+  .bpmain{max-width:none;padding:0}
+  .bpcard{border:0;padding:0}
+  .bpprint{display:block}
+  .bp th,.bp td{border-bottom:1px solid #999;color:#000}
+}
+
+/* dialogs, term lists, chart, margin */
+dialog.bpdlg{border:1px solid var(--line-2);border-radius:var(--r-l);background:var(--surface);color:var(--ink);padding:18px;width:min(560px,94vw);max-height:90vh;overflow:auto;font:inherit}
+dialog.bpdlg::backdrop{background:rgba(0,0,0,.5)}
+dialog.bpdlg h2{margin:0 0 12px;font-size:var(--fs-2,1.1rem)}
+dialog.bpdlg .bpbar{margin:14px 0 0}
+dialog.bpdlg .grow{flex:1}
+dialog.bpdlg .err{color:var(--crit);margin:8px 0;min-height:1em}
+dialog.bpdlg textarea{width:100%;box-sizing:border-box}
+.bp a.b.pri{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--on-accent)}
+.bpfield{display:grid;gap:4px}
+.bpfield textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r-s);padding:6px 8px}
+.bpset{border:1px solid var(--line-2);border-radius:var(--r-s);display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 10px}
+.bp label.chk,dialog.bpdlg label.chk{display:flex;align-items:center;gap:6px}
+.bpsec{margin-bottom:14px}
+.bpadv{margin:14px 0}
+.bpsep{width:1px;background:var(--line-2);margin:6px 8px}
+.bpchart{width:100%;height:auto;display:block}
+.bpfig{margin:0 0 12px}
+.bpfig figcaption{color:var(--ink-2);font-size:var(--fs-4);margin-bottom:4px}
+.bp .tag.bad{color:var(--crit);border-color:var(--crit)}
+.bp tr.click{cursor:pointer}
+.bpkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.bpkpi{border:1px solid var(--line);border-radius:var(--r-m);padding:12px;background:var(--surface);display:grid;gap:4px}
+.bpkpi span{color:var(--ink-3);font-size:var(--fs-4)}
+.bpkpi strong{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.bpkpi.good strong{color:var(--good)}
+.bpkpi.bad strong{color:var(--crit)}
+.bp td.neg{color:var(--crit)}
+.bpbar2{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;overflow:hidden}
+.bpbar2 i{display:block;height:100%;background:var(--c1)}
