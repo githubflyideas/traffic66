@@ -3154,7 +3154,7 @@ views.sources = async (el) => {
   const issueText = (code, s) => t('issue.' + code, {a: s.exporter, n: nf(s.pending), p: nf(code === 'agent_drops' ? s.drop_pct : code === 'loss' ? (s.transit_pct ?? s.lost_pct) : s.lost_pct, 1) + '%', s: shiftText(s.clock_skew_ns || 0), m: nf(s.no_address || 0)});
   const rows = srcs.map(s => {
     const kind = s.status;
-    return `<tr class="${s.issues?.length ? 'has-fix' : ''}"><td>${s.name ? esc(s.name) + ' ' : ''}<span class="muted" style="font-size:var(--fs-4)">${esc(s.exporter)}${s.domain ? ' / ' + s.domain : ''}</span>${obsLine(s)}</td>
+    return `<tr class="${s.issues?.length ? 'has-fix' : ''}"><td class="devcell">${s.name ? esc(s.name) + ' ' : ''}<span class="muted" style="font-size:var(--fs-4)">${esc(s.exporter)}${s.domain ? ' / ' + s.domain : ''}</span>${obsLine(s)}</td>
       <td class="nw">${esc(s.proto)}</td><td class="num">${nf(s.rec_per_sec, 1)}</td>
       <td class="nw">${s.sampling ? esc(s.sampling) : (s.sampling_state === 'waiting' ? '<span class="muted">?</span>' : '1:1')}${s.effective ? ` <span class="muted">(${esc(t('src.effective', {v: '1:' + nf(s.effective)}))})</span>` : ''}${s.wait_step ? `<br><span class="muted" style="font-size:var(--fs-3)">${esc(t('src.wait_' + s.wait_step))}${s.first_seen ? ' · ' + esc(t('wait.elapsed', {m: Math.max(1, Math.floor((Date.now() - Date.parse(s.first_seen)) / 60000))})) : ''}</span>` : ''}</td>
       <td class="num">${nf(s.lost_pct, 2)}%</td><td class="nw muted">${s.last_seen ? ago(Date.parse(s.last_seen)) : ''}</td>

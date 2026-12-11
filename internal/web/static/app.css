@@ -245,6 +245,7 @@ td.rank{color:var(--ink-3);width:2.5em;text-align:end}
 .iflist button[aria-current="true"]{background:var(--accent-soft)}
 .issue{font-size:var(--fs-4);color:var(--ink-2);margin-top:4px}
 tr.has-fix td{border-bottom:0}
+td.devcell{min-width:15em}
 .seg{display:flex;border:1px solid var(--line-2);border-radius:var(--r-s);overflow:hidden;flex-wrap:wrap}
 .seg button{border:0;border-inline-start:1px solid var(--line);background:var(--surface);padding:3px 10px;cursor:pointer;font-size:var(--fs-4);color:var(--ink-2)}
 .seg button:first-child{border-inline-start:0}
