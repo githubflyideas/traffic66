@@ -3,6 +3,13 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.4
+
+- **Customer billing.** One page with Bills, Inventory, Customers, Contracts and Invoices tabs; the inventory moved here from the settings.
+- **Bills.** One toolbar with the period, a look-up box for an IP, several IPs or a subnet, and export; a shorter bill table; a bill opens in place of the list with a way back; tiered prices are written out.
+- **Integrations.** Syslog, links for other platforms, read-only accounts and traffic limits are tabs of their own.
+- **Settings.** API tokens have a tab of their own.
+
 ## 2.26.3
 
 - **Data cleanup.** The cleanup page can delete the billing figures and the upstream cost samples on their own, older than 13 months or all.
