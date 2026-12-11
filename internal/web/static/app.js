@@ -1966,7 +1966,23 @@ views.cleanup = async (el) => {
     <table><tr><th><span class="vh">#</span></th><th class="num">${t('cl.col_rows')}</th><th class="num">${t('cl.col_size')}</th><th><span class="vh">#</span></th></tr>${opts.map(row).join('')}</table>
     <div id="clMsg" style="margin-top:10px;font-size:var(--fs-5)"></div>`)}
     ${panel('c12', t('cl.dev_title'), t('cl.dev_sub'), (d.exporters || []).length ? `<div class="tablewrap"><table><tr><th>${esc(t('field.exporter'))}</th><th class="num">${esc(t('cl.col_rows'))}</th><th class="num">${esc(t('col.traffic'))}</th><th><span class="vh">${esc(t('cl.dev_run'))}</span></th></tr>${d.exporters.map(x => `<tr><td>${esc(x.exporter)}</td><td class="num">${nf(x.rows)}</td><td class="num">${fmtBytes(x.wire)}</td><td style="text-align:end"><button class="btn danger" data-cl-dev="${esc(x.exporter)}">${esc(t('cl.dev_run'))}</button></td></tr>`).join('')}</table></div>` : `<div class="empty">${esc(t('cl.dev_none'))}</div>`)}
-    <div id="clDevMsg" style="margin-top:10px;font-size:var(--fs-5)"></div></div>`;
+    <div id="clDevMsg" style="margin-top:10px;font-size:var(--fs-5)"></div>
+    ${panel('c12', t('cl.bill_title'), '', `<p class="muted" style="margin:0 0 12px;font-size:var(--fs-5)">${esc(t('cl.bill_sub'))}</p>
+      <table><tr><td class="nw"><b>${esc(t('cl.bill_old', {n: 13}))}</b></td><td style="text-align:end"><button class="btn" data-cl-bill="396">${esc(t('cl.run'))}</button></td></tr>
+      <tr><td class="nw"><b>${esc(t('cl.bill_all'))}</b></td><td style="text-align:end"><button class="btn danger" data-cl-bill="0">${esc(t('cl.run'))}</button></td></tr></table>
+      <div id="clBillMsg" style="margin-top:10px;font-size:var(--fs-5)"></div>`)}</div>`;
+  el.querySelectorAll('[data-cl-bill]').forEach(b => b.onclick = async () => {
+    const days = +b.dataset.clBill;
+    if (!confirm(days ? t('cl.bill_confirm', {n: 13}) : t('cl.bill_confirm_all'))) return;
+    if (!days && !confirm(t('cl.confirm_all2'))) return;
+    b.disabled = true;
+    const res = await fetch('/api/cleanup/billing', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(days ? {days, confirm: true} : {days: 0, all: true, confirm: true})});
+    const j = await res.json().catch(() => ({}));
+    const m = $('#clBillMsg');
+    if (!res.ok) { m.style.color = 'var(--crit)'; m.textContent = failText(res, j); b.disabled = false; return; }
+    m.style.color = 'var(--good)'; m.textContent = t('cl.bill_done', {n: nf(j.rows || 0)});
+    b.disabled = false;
+  });
   el.querySelectorAll('[data-cl-dev]').forEach(btn => btn.onclick = async () => {
     const x = btn.dataset.clDev;
     if (!confirm(t('cl.dev_confirm', {x}))) return;
