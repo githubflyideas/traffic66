@@ -3,6 +3,12 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.2
+
+- **Data cleanup.** Clearing old data removes flow data only; the billing figures and the upstream cost samples are kept, and have a cleanup call of their own.
+- **Billing page.** The tabs are grouped, and an empty customers, suppliers or contracts list says what to do next.
+- **Build.** traffic66 is built with Go 1.27.5.
+
 ## 2.26.1
 
 - **Collector.** A device that has sent its template and not yet its data keeps its place when many new sources arrive at once; the table gives up the places of the address holding the most first.
