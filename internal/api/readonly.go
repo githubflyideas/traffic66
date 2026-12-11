@@ -45,6 +45,10 @@ type roStore struct {
 	list   []roAccount
 	stamp  string
 	loaded bool
+	// bad: the file is there but cannot be read as the list of accounts.
+	// Who has a read-only role is then unknown, so nobody but the
+	// administrator is let in until it can be read.
+	bad bool
 }
 
 func (s *Server) roFile() string { return filepath.Join(s.DataDir, readonlyFileName) }
@@ -55,12 +59,14 @@ func (s *Server) loadReadonlyLocked(st *roStore) []roAccount {
 		stamp = fi.ModTime().String() + strconv.FormatInt(fi.Size(), 10)
 	}
 	if !st.loaded || stamp != st.stamp {
-		st.list = nil
-		if b, err := os.ReadFile(s.roFile()); err == nil {
-			if err := json.Unmarshal(b, &st.list); err != nil {
-				s.audit("readonly file unreadable: %v", err)
-				st.list = nil
-			}
+		st.list, st.bad = nil, false
+		b, err := os.ReadFile(s.roFile())
+		if err == nil {
+			err = json.Unmarshal(b, &st.list)
+		}
+		if err != nil && !os.IsNotExist(err) {
+			s.audit("readonly file unreadable, accounts other than the administrator are refused: %v", err)
+			st.list, st.bad = nil, true
 		}
 		st.stamp, st.loaded = stamp, true
 	}
@@ -95,10 +101,14 @@ func (s *Server) roRole(user string) (roAccount, bool) {
 	}
 	s.roMu.Lock()
 	defer s.roMu.Unlock()
-	for _, ro := range s.loadReadonlyLocked(&s.roSt) {
+	list := s.loadReadonlyLocked(&s.roSt)
+	for _, ro := range list {
 		if ro.User == user {
 			return ro, true
 		}
+	}
+	if s.roSt.bad && !s.isAdminName(user) {
+		return roAccount{User: user, Disabled: true}, true
 	}
 	return roAccount{}, false
 }
@@ -397,4 +407,12 @@ func (s *Server) deleteReadonly(w http.ResponseWriter, r *http.Request) {
 	s.endSessions(u)
 	s.audit("readonly account deleted user=%s by=%s", u, userOf(r))
 	writeJSON(w, http.StatusOK, map[string]string{})
+}
+
+// isAdminName reports whether a signed-in user is the administrator.
+func (s *Server) isAdminName(user string) bool {
+	if s.Accounts != nil {
+		return user != "" && user == s.Accounts.Admin()
+	}
+	return user == "admin"
 }
