@@ -107,7 +107,7 @@ const LANGS = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id', 'ur',
   await look();
   where = 'traffic statistics';
   await p.goto(base + '/#v=billing');
-  await need('#blBody', 'traffic statistics');
+  await need('#blMain .bltab, #blMain .empty', 'traffic statistics');
   await need('#stPanel', 'monthly statements panel');
 
   // accessibility: axe-core over every page. Its own context lets the
