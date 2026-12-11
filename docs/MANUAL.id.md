@@ -574,6 +574,8 @@ Direktori data berisi `raw/` (detail, satu file per jam),
 (lihat §12); upgrade dengan mengganti file program.
 **Pembersihan data** menghapus data yang lebih lama dari 7–120 hari, atau
 semuanya.
+Pembersihan hanya menghapus data flow: angka penagihan dan sampel biaya
+upstream tetap disimpan.
 
 <a id="device-locations"></a>
 

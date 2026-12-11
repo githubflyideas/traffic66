@@ -576,6 +576,8 @@ El directorio de datos contiene `raw/` (detalle, un archivo por hora),
 `license.json`, su logotipo y las bases de datos. Para la copia de seguridad use `traffic66 backup` y para restaurarla
 `traffic66 restore` (véase §12); para actualizar, reemplace el archivo del programa. **Limpieza de datos** borra los datos de más de 7–120
 días, o todos.
+La limpieza solo elimina los datos de flujo: las cifras de facturación y las
+muestras del coste de tránsito se conservan.
 
 <a id="device-locations"></a>
 

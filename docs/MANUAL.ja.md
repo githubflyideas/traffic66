@@ -483,7 +483,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-capture` | | ローカルインターフェース（複数指定可） |
 | `-no-dns` | | 逆引きを行わない |
 
-データディレクトリには `raw/`（明細、1 時間ごとに 1 ファイル）、`traffic66.duckdb`（集計とカウンター）、`password`、`inventory.txt`、`license.json`、ロゴ、データベースが入っています。バックアップは `traffic66 backup`、復元は `traffic66 restore` を使います（§12 参照）。アップグレードはプログラムファイルを置き換えます。**データ削除** は 7〜120 日より古いデータ、またはすべてのデータを削除します。
+データディレクトリには `raw/`（明細、1 時間ごとに 1 ファイル）、`traffic66.duckdb`（集計とカウンター）、`password`、`inventory.txt`、`license.json`、ロゴ、データベースが入っています。バックアップは `traffic66 backup`、復元は `traffic66 restore` を使います（§12 参照）。アップグレードはプログラムファイルを置き換えます。**データ削除** は 7〜120 日より古いデータ、またはすべてのデータを削除します。削除されるのはフローデータだけで、請求の数値と上流コストのサンプルは残ります。
 
 <a id="device-locations"></a>
 

@@ -495,7 +495,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-capture` | | 本機網路卡（可重複指定） |
 | `-no-dns` | | 不做反向解析 |
 
-資料目錄包含 `raw/`（明細，每小時一個檔案）、`traffic66.duckdb`（彙總和計數器）、`password`、`inventory.txt`、`license.json`、你的 Logo 和資料庫。備份用 `traffic66 backup`，還原用 `traffic66 restore`（見 §12）；升級：替換程式檔案。**資料清理** 刪除早於 7–120 天的資料，或全部資料。這裡也列出有已存流量的裝置：刪除某台裝置會刪掉它的流記錄，並按剩餘資料重建那些小時的彙總，適用於不該計入的裝置（傳送了偽造或錯誤資料、測試裝置）。早於流記錄保留期（`-retention-days`）的彙總無法重建，仍含它的份額。如果它還在傳送，請先阻斷。
+資料目錄包含 `raw/`（明細，每小時一個檔案）、`traffic66.duckdb`（彙總和計數器）、`password`、`inventory.txt`、`license.json`、你的 Logo 和資料庫。備份用 `traffic66 backup`，還原用 `traffic66 restore`（見 §12）；升級：替換程式檔案。**資料清理** 刪除早於 7–120 天的資料，或全部資料。這裡也列出有已存流量的裝置：刪除某台裝置會刪掉它的流記錄，並按剩餘資料重建那些小時的彙總，適用於不該計入的裝置（傳送了偽造或錯誤資料、測試裝置）。早於流記錄保留期（`-retention-days`）的彙總無法重建，仍含它的份額。如果它還在傳送，請先阻斷。清理只刪除流資料：計費數字和上游成本樣本會保留。
 
 <a id="device-locations"></a>
 

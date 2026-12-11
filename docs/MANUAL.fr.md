@@ -585,6 +585,8 @@ Le répertoire de données contient `raw/` (détail, un fichier par heure),
 `license.json`, votre logo et les bases de données. Pour sauvegarder, utilisez `traffic66 backup`, et pour restaurer
 `traffic66 restore` (voir §12) ; pour mettre à jour, remplacez le fichier du programme. **Nettoyage des données** supprime les données de plus de
 7 à 120 jours, ou toutes.
+Le nettoyage ne supprime que les données de flux : les chiffres de facturation
+et les échantillons du coût amont sont conservés.
 
 <a id="device-locations"></a>
 

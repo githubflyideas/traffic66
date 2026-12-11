@@ -580,6 +580,8 @@ Das Datenverzeichnis enthält `raw/` (Details, eine Datei pro Stunde),
 `inventory.txt`, `license.json`, Ihr Logo und die Datenbanken. Zur Sicherung dient `traffic66 backup`, zur Wiederherstellung
 `traffic66 restore` (siehe §12); zum Upgrade ersetzen Sie die Programmdatei. **Datenbereinigung** löscht Daten, die älter als 7–120
 Tage sind, oder alle Daten.
+Die Bereinigung entfernt nur Flow-Daten: Die Abrechnungszahlen und die
+Upstream-Kosten-Proben bleiben erhalten.
 
 <a id="device-locations"></a>
 

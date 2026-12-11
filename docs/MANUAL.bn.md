@@ -558,6 +558,7 @@ data directory-তে থাকে `raw/` (detail, প্রতি ঘণ্ট�
 `traffic66.duckdb` (summary ও counter), `password`, `inventory.txt`,
 `license.json`, আপনার লোগো ও ডেটাবেস। ব্যাকআপ: `traffic66 backup`, ফিরিয়ে আনা: `traffic66 restore` (§12 দেখুন); আপগ্রেড: প্রোগ্রাম ফাইল বদলে দিন। **ডেটা পরিষ্কার** 7–120 দিনের চেয়ে
 পুরোনো ডেটা, বা সব ডেটা মুছে দেয়।
+পরিষ্কার করলে শুধু ফ্লো ডেটা মোছে: বিলিংয়ের হিসাব ও আপস্ট্রিম খরচের স্যাম্পল থেকে যায়।
 
 <a id="device-locations"></a>
 

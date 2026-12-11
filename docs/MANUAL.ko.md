@@ -483,7 +483,7 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 | `-capture` | | 로컬 인터페이스(반복 지정 가능) |
 | `-no-dns` | | 역방향 조회 안 함 |
 
-데이터 디렉터리에는 `raw/`(상세, 시간당 파일 하나), `traffic66.duckdb`(요약과 카운터), `password`, `inventory.txt`, `license.json`, 로고와 데이터베이스가 있습니다. 백업은 `traffic66 backup`, 복원은 `traffic66 restore`를 사용합니다(§12 참조). 업그레이드는 프로그램 파일을 교체합니다. **데이터 정리**는 7~120일보다 오래된 데이터 또는 모든 데이터를 삭제합니다.
+데이터 디렉터리에는 `raw/`(상세, 시간당 파일 하나), `traffic66.duckdb`(요약과 카운터), `password`, `inventory.txt`, `license.json`, 로고와 데이터베이스가 있습니다. 백업은 `traffic66 backup`, 복원은 `traffic66 restore`를 사용합니다(§12 참조). 업그레이드는 프로그램 파일을 교체합니다. **데이터 정리**는 7~120일보다 오래된 데이터 또는 모든 데이터를 삭제합니다. 정리는 플로 데이터만 삭제하며, 청구 수치와 상위 회선 비용 샘플은 그대로 남습니다.
 
 <a id="device-locations"></a>
 

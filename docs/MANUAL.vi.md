@@ -567,6 +567,8 @@ Thư mục dữ liệu chứa `raw/` (dữ liệu chi tiết, mỗi giờ một 
 `license.json`, logo và các cơ sở dữ liệu của bạn. Sao lưu bằng `traffic66 backup`, khôi phục bằng `traffic66 restore`
 (xem §12); nâng cấp bằng cách thay file chương trình.
 **Dọn dữ liệu** xóa dữ liệu cũ hơn 7–120 ngày, hoặc xóa toàn bộ.
+Việc dọn chỉ xóa dữ liệu luồng: số liệu thanh toán và các mẫu chi phí đường
+truyền vẫn được giữ lại.
 
 <a id="device-locations"></a>
 

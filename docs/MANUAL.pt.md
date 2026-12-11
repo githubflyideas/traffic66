@@ -573,6 +573,8 @@ O diretório de dados guarda `raw/` (detalhe, um arquivo por hora),
 `license.json`, seu logotipo e bancos de dados. Para fazer backup use `traffic66 backup` e para restaurar
 `traffic66 restore` (veja §12); para atualizar, substitua o arquivo do programa.
 **Limpeza de dados** apaga dados com mais de 7–120 dias, ou todos.
+A limpeza remove apenas os dados de fluxo: os números de faturamento e as
+amostras do custo upstream são mantidos.
 
 <a id="device-locations"></a>
 
