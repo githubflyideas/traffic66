@@ -180,7 +180,8 @@ var apiDocs = map[string]rdoc{
 
 	// housekeeping, sandbox, settings
 	"GET /api/cleanup":           {summary: "disk use and what can be deleted", resp: sObj(map[string]any{"options": sArr(sAny(""), ""), "disk_bytes": sInt(""), "oldest": sTime(""), "exporters": sArr(sAny(""), "")})},
-	"POST /api/cleanup":          {summary: "delete data older than some days, 0 for all (administrator)", body: sObj(map[string]any{"days": sInt("0 or more")}, "days"), resp: sRef("PurgeSize")},
+	"POST /api/cleanup":          {summary: "delete flow data older than some days, 0 for all; billing figures stay (administrator)", body: sObj(map[string]any{"days": sInt("0 or more"), "confirm": sBool("must be true"), "all": sBool("must be true with days 0; not for an API token")}, "days", "confirm"), resp: sRef("PurgeSize")},
+	"POST /api/cleanup/billing":  {summary: "delete billing summaries and cost samples older than some days, 0 for all (administrator, signed in)", body: sObj(map[string]any{"days": sInt("0 or more"), "confirm": sBool("must be true"), "all": sBool("must be true with days 0")}, "days", "confirm"), resp: sObj(map[string]any{"rows": sInt("")})},
 	"POST /api/cleanup/exporter": {summary: "delete all data of one exporter (administrator)", body: sObj(map[string]any{"exporter": sStr("address"), "confirm": sBool("must be true")}, "exporter", "confirm"), resp: sRef("PurgeSize")},
 	"GET /api/sandbox":           {summary: "the imported capture files", resp: sAny("files and limits")},
 	"POST /api/sandbox/files":    {summary: "import a capture file (.pcap, .pcapng)", params: one(qreq("name", "string", "file name")), rawBody: "application/octet-stream", resp: sObj(map[string]any{"file": sAny(""), "sandbox": sAny("")})},

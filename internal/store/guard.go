@@ -172,6 +172,8 @@ func (g *DiskGuard) Check() {
 			if n == 0 {
 				break
 			}
+			log.Printf("store: disk guard: %d MB free, below the %d MB kept; deleted the oldest month of billing samples (%d rows) to make room",
+				free>>20, g.MinFree>>20, n)
 			free = g.free()
 		}
 	}

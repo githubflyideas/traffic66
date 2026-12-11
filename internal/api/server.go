@@ -284,6 +284,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/cleanup", s.getCleanup)
 	adminAPI("POST /api/cleanup", s.postCleanup)
 	adminAPI("POST /api/cleanup/exporter", s.postPurgeExporter)
+	adminAPI("POST /api/cleanup/billing", s.postPurgeBilling)
 	api("GET /api/sandbox", s.getSandbox)
 	api("POST /api/sandbox/files", s.putSandboxFile)
 	adminAPI("DELETE /api/sandbox/files", s.deleteSandbox)
@@ -456,7 +457,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"DELETE", "/api/threats/lists"}, {"POST", "/api/racks/device"}, {"POST", "/api/racks/iface"},
 	{"GET", "/api/findings"}, {"POST", "/api/findings"},
 	{"GET", "/api/watches"}, {"POST", "/api/watches/test"}, {"GET", "/api/watches/suggest"}, {"GET", "/api/cleanup"},
-	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"GET", "/api/sandbox"},
+	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"POST", "/api/cleanup/billing"}, {"GET", "/api/sandbox"},
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},
 	{"GET", "/api/geo"}, {"POST", "/api/geo"}, {"DELETE", "/api/geo"}, {"POST", "/api/geo/dbip"},

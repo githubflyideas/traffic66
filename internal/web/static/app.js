@@ -1982,7 +1982,7 @@ views.cleanup = async (el) => {
     if (!confirm(days ? t('cl.confirm_days', {n: days}) : t('cl.confirm_all'))) return;
     if (!days && !confirm(t('cl.confirm_all2'))) return;
     b.disabled = true;
-    const res = await fetch('/api/cleanup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({days})});
+    const res = await fetch('/api/cleanup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(days ? {days, confirm: true} : {days: 0, all: true, confirm: true})});
     const j = await res.json().catch(() => ({}));
     if (!res.ok) { const m = $('#clMsg'); m.style.color = 'var(--crit)'; m.textContent = failText(res, j); b.disabled = false; return; }
     clDone = t('cl.done', {n: nf(j.rows || 0), s: fmtBytes(j.bytes || 0)});

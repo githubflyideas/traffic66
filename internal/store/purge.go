@@ -64,8 +64,31 @@ func (s *Store) PurgeSizeBefore(before time.Time) PurgeSize {
 	return p
 }
 
+// PurgeBilling deletes the billing summaries and the interface samples the
+// upstream cost is figured from, those before a time (all of them for a zero
+// time). PurgeBefore leaves them alone: once the flow records are gone they
+// are the only copy of the figures a customer was billed on.
+func (s *Store) PurgeBilling(before time.Time) (rows int64, err error) {
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	cond, args := "ts < ?", []any{before.UTC()}
+	if before.IsZero() {
+		cond, args = "true", nil
+	}
+	for _, t := range []string{"r_bill", "r_bill5", "r_if5"} {
+		r, err := s.DB.Exec(`DELETE FROM `+t+` WHERE `+cond, args...)
+		if err != nil {
+			return rows, err
+		}
+		n, _ := r.RowsAffected()
+		rows += n
+	}
+	s.DB.Exec(`CHECKPOINT`)
+	return rows, nil
+}
+
 // PurgeBefore deletes everything recorded before a time: flow records,
-// hourly and daily summaries, the conversation and billing summaries,
+// hourly and daily summaries, the conversation summaries,
 // interface counters and findings last seen before it. A zero time
 // deletes all data, including what the detection rules have learned.
 // Flow files entirely before the time are deleted; a file that reaches
@@ -150,7 +173,7 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 	} else {
 		return done, err
 	}
-	for _, t := range append([]string{"r_ts", "r_host", "r_dim", "ifc", "r_if5", "r_bill", "r_bill5", "r_conv", "r_conv_day"}, viewTables...) {
+	for _, t := range append([]string{"r_ts", "r_host", "r_dim", "ifc", "r_conv", "r_conv_day"}, viewTables...) {
 		if _, err := s.DB.Exec(`DELETE FROM `+t+` WHERE `+cond, args...); err != nil {
 			return done, err
 		}

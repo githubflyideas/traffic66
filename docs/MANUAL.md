@@ -599,6 +599,8 @@ flow records and rebuilds the summaries of those hours, for a device whose
 traffic should not count (forged or broken exports, a test device). Summaries
 older than the flow records (`-retention-days`) keep its share. Block it
 first if it is still sending.
+Cleanup removes flow data only: the billing figures and the upstream cost
+samples are kept.
 
 ### Device locations
 

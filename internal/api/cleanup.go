@@ -3,7 +3,6 @@ package api
 import (
 	"encoding/json"
 	"io"
-	"log"
 	"mime"
 	"net/http"
 	"net/netip"
@@ -40,26 +39,55 @@ func (s *Server) getCleanup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"options": opts, "disk_bytes": u.DiskBytes, "oldest": u.Oldest, "exporters": exps})
 }
 
-// postCleanup deletes the data older than the given days (0: all data).
-func (s *Server) postCleanup(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Days *int `json:"days"`
-	}
-	if err := decodeJSON(w, r, 1024, &in, "the body is not readable JSON"); err != nil {
-		fail(w, err)
-		return
-	}
+// cleanupBody is what the cleanup calls take. Nothing is deleted without
+// confirm; deleting everything also needs all, and the browser's sign-in:
+// an API token is for programs, and a program that should empty the
+// installation is not something to allow by a typo in a days field.
+type cleanupBody struct {
+	Days    *int `json:"days"`
+	Confirm bool `json:"confirm"`
+	All     bool `json:"all"`
+}
+
+// checkCleanup checks a cleanup request: it answers and returns false when
+// the request may not go ahead. before is zero for all data.
+func checkCleanup(w http.ResponseWriter, r *http.Request, in cleanupBody) (before time.Time, ok bool) {
 	if in.Days == nil {
 		fail(w, bad("days missing"))
 		return
 	}
-	var before time.Time
-	switch {
-	case *in.Days == 0:
-	case *in.Days > 0:
-		before = time.Now().AddDate(0, 0, -*in.Days)
-	default:
+	if *in.Days < 0 {
 		fail(w, bad("days must be 0 or more"))
+		return
+	}
+	if !in.Confirm {
+		fail(w, bad("confirm=true required"))
+		return
+	}
+	if *in.Days == 0 {
+		if !in.All {
+			fail(w, bad("days 0 deletes everything: all=true required"))
+			return
+		}
+		if viaToken(r) {
+			writeErr(w, http.StatusForbidden, "session_required", nil)
+			return
+		}
+		return time.Time{}, true
+	}
+	return time.Now().AddDate(0, 0, -*in.Days), true
+}
+
+// postCleanup deletes the flow data older than the given days (0 with all:
+// all of it). The billing summaries and cost samples are not part of it.
+func (s *Server) postCleanup(w http.ResponseWriter, r *http.Request) {
+	var in cleanupBody
+	if err := decodeJSON(w, r, 1024, &in, "the body is not readable JSON"); err != nil {
+		fail(w, err)
+		return
+	}
+	before, ok := checkCleanup(w, r, in)
+	if !ok {
 		return
 	}
 	if s.Pipe != nil {
@@ -73,7 +101,48 @@ func (s *Server) postCleanup(w http.ResponseWriter, r *http.Request) {
 	}
 	// what was freed on disk, including files rewritten without old records
 	done.Bytes = max(0, disk-s.Store.Usage().DiskBytes)
+	s.audit("cleanup by %s: flow data %s deleted, %d records", cleanupWho(r), cleanupWhat(before), done.Rows)
 	writeJSON(w, http.StatusOK, done)
+}
+
+// postPurgeBilling deletes the billing summaries and the upstream cost
+// samples older than the given days (0 with all: every one). It is a call
+// of its own: the figures are the only copy once the flow records are gone.
+func (s *Server) postPurgeBilling(w http.ResponseWriter, r *http.Request) {
+	var in cleanupBody
+	if err := decodeJSON(w, r, 1024, &in, "the body is not readable JSON"); err != nil {
+		fail(w, err)
+		return
+	}
+	before, ok := checkCleanup(w, r, in)
+	if !ok {
+		return
+	}
+	if viaToken(r) {
+		writeErr(w, http.StatusForbidden, "session_required", nil)
+		return
+	}
+	n, err := s.Store.PurgeBilling(before)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	s.audit("cleanup by %s: billing data %s deleted, %d rows", cleanupWho(r), cleanupWhat(before), n)
+	writeJSON(w, http.StatusOK, map[string]any{"rows": n})
+}
+
+func cleanupWho(r *http.Request) string {
+	if u := userOf(r); u != "" {
+		return u
+	}
+	return "this machine"
+}
+
+func cleanupWhat(before time.Time) string {
+	if before.IsZero() {
+		return "all"
+	}
+	return "before " + before.UTC().Format("2006-01-02")
 }
 
 // allowed reports whether a registered-only feature may be used, and
@@ -127,6 +196,6 @@ func (s *Server) postPurgeExporter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	done.Bytes = max(0, disk-s.Store.Usage().DiskBytes)
-	log.Printf("cleanup: deleted %d flow records of device %s", done.Rows, a.Unmap())
+	s.audit("cleanup by %s: %d flow records of device %s deleted", cleanupWho(r), done.Rows, a.Unmap())
 	writeJSON(w, http.StatusOK, done)
 }
