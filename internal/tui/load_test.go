@@ -13,9 +13,6 @@ import (
 func stubAPI(t *testing.T) *httptest.Server {
 	t.Helper()
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer t66_test" && r.Header.Get("Authorization") == "" {
-			// still allow unauthenticated for the error-path test below
-		}
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/api/topn"):
