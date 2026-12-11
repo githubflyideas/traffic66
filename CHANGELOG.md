@@ -3,6 +3,11 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.3
+
+- **Data cleanup.** The cleanup page can delete the billing figures and the upstream cost samples on their own, older than 13 months or all.
+- **Settings.** The device column on the sources page keeps a readable width.
+
 ## 2.26.2
 
 - **Data cleanup.** Clearing old data removes flow data only; the billing figures and the upstream cost samples are kept, and have a cleanup call of their own.
