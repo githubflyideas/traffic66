@@ -395,6 +395,9 @@ const state = {v: 'overview', r: '24h', f: [], dim: 'conv', ifc: null, ifdir: 'b
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (VIEWS.includes(p.get('v'))) state.v = p.get('v');
+  // the tab of the billing and integrations pages is in the address
+  if (state.v === 'billing') state.bt = p.get('bt') || 'usage';
+  if (state.v === 'integrations') state.it = p.get('it') || 'syslog';
   // the inventory is a tab of the billing page
   if (state.v === 'names') { state.v = 'billing'; state.bt = 'inventory'; }
   // device locations left the inventory; old links land on it
@@ -424,6 +427,8 @@ function writeHash(push) {
   if (state.v === 'records' && state.rl) p.set('live', '1');
   if (state.ifv && state.ifv !== 'all' && IFV_VIEWS.has(state.v)) p.set('if', state.ifv);
   if (state.v === 'traffic') { if (state.ra === 'client') p.set('ra', 'client'); }
+  if (state.v === 'billing' && state.bt && state.bt !== 'usage') p.set('bt', state.bt);
+  if (state.v === 'integrations' && state.it && state.it !== 'syslog') p.set('it', state.it);
   if (state.v === 'detail' && state.det) p.set('d', state.det.f + ':' + state.det.v);
   if (state.f.length) p.set('f', state.f.map(x => (x.neg ? '!' : '') + encodeURIComponent(x.f) + ':' + encodeURIComponent(x.v)).join(','));
   const h = '#' + p.toString();
