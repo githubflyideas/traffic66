@@ -13,7 +13,13 @@ const t = (k, a) => {
   return s;
 };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const get = async c => (await fetch('i18n/' + c + '.json')).json();
+const BASE = document.currentScript && document.currentScript.src ? new URL('./', document.currentScript.src).href : '';
+const get = async c => (await fetch(BASE + 'i18n/' + c + '.json')).json();
+// Inside the main page the views are drawn into a host element and keep
+// their own address here, so the page's own address is left alone.
+let HASH = null, HOST = null;
+const curHash = () => HASH ?? location.hash;
+const goHash = h => { if (HASH === null) { location.hash = h; return; } HASH = h.startsWith('#') ? h : '#' + h; drawHosted(); };
 
 async function loadLang(code) {
   if (!Object.keys(EN).length) EN = await get('en');
@@ -46,7 +52,7 @@ function themeLabel() {
 // ------------------------------------------------------------ api
 async function call(path, opt) {
   const r = await fetch('/api/' + path, opt);
-  if (r.status === 401) { location.href = '../'; throw new Error('signin'); }
+  if (r.status === 401) { location.href = HOST ? '/' : '../'; throw new Error('signin'); }
   const text = await r.text();
   let j = null;
   try { j = JSON.parse(text); } catch (e) {}
@@ -223,7 +229,7 @@ function customersView(m) {
         await post(m, m.cust, {id: d.get('id').trim(), name: d.get('name').trim(), currency: d.get('currency').trim().toUpperCase(),
           exponent: +d.get('exponent'), tax_rate: d.get('tax_rate').trim(), tz_seconds: Math.round(+d.get('tz') * 3600),
           note: d.get('note'), disabled: f.elements.disabled.checked});
-        await loadBook(m); toast(t('b.saved')); location.hash = tabHash(m, 'customers');
+        await loadBook(m); toast(t('b.saved')); goHash(tabHash(m, 'customers'));
       } catch (x) { $('#ferr').textContent = x.message; }
     };
   };
@@ -352,7 +358,7 @@ function contractsView(m) {
       try {
         await post(m, 'contracts', {id: d.id.value.trim(), customer: d.customer.value, name: d.name.value.trim(), start: d.start.value, end: d.end.value,
           cycle_day: +d.cycle_day.value || 1, items: terms.items, fees: terms.fees, adjust: terms.adjust, disabled: d.disabled.checked});
-        await loadBook(m); toast(t('b.saved')); location.hash = tabHash(m, 'contracts');
+        await loadBook(m); toast(t('b.saved')); goHash(tabHash(m, 'contracts'));
       } catch (x) { $('#ferr').textContent = x.message; }
     };
   };
@@ -361,7 +367,7 @@ function contractsView(m) {
 function invoicesView(m) {
   return async (el) => {
     const D = m.data();
-    const q = new URLSearchParams(location.hash.split('?')[1] || '');
+    const q = new URLSearchParams(curHash().split('?')[1] || '');
     const cur = q.get('contract') || D.contracts[0]?.id || '';
     const d0 = new Date(); d0.setUTCMonth(d0.getUTCMonth() - 1, 1);
     const at = q.get('at') || d0.toISOString().slice(0, 10);
@@ -495,14 +501,14 @@ view['cost-links'] = async (el, sel) => {
     e.preventDefault();
     try {
       await callPost('cost/links', {name: f.elements.name.value.trim(), exporter: f.elements.exporter.value.trim(), ifindex: +f.elements.ifindex.value, note: f.elements.note.value.trim()});
-      await loadBook(MODES.cost); toast(t('b.saved')); location.hash = '#cost-links';
+      await loadBook(MODES.cost); toast(t('b.saved')); goHash('#cost-links');
     } catch (x) { $('#ferr').textContent = x.message; }
   };
 };
 
 view.margin = async el => {
   const d0 = new Date(); d0.setUTCMonth(d0.getUTCMonth() - 1, 1);
-  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  const q = new URLSearchParams(curHash().split('?')[1] || '');
   const at = q.get('at') || d0.toISOString().slice(0, 10);
   el.innerHTML = `<div class="bpbar noprint"><label>${esc(t('b.dayin'))} <input id="mat" type="date" value="${esc(at)}"></label><button class="b" id="mgo">${esc(t('b.show'))}</button></div><p class="muted">${esc(t('b.marginhelp'))}</p><div id="mout" aria-live="polite"></div>`;
   const go = async () => {
@@ -539,7 +545,7 @@ async function route() {
     if (name.startsWith('cost') || name === 'margin') { if (!ADMIN) { el.innerHTML = `<p class="muted">${esc(t('b.adminonly'))}</p>`; return; } }
     await view[name](el, sel);
   } catch (x) { if (x.message !== 'signin') el.innerHTML = `<div class="err">${esc(x.message)}</div>`; }
-  el.querySelectorAll('[data-go]').forEach(r => { r.onclick = () => { location.hash = r.dataset.go; }; r.onkeydown = e => { if (e.key === 'Enter') location.hash = r.dataset.go; }; });
+  el.querySelectorAll('[data-go]').forEach(r => { r.onclick = () => { goHash(r.dataset.go); }; r.onkeydown = e => { if (e.key === 'Enter') goHash(r.dataset.go); }; });
   document.title = 'traffic66 · ' + t('b.title');
 }
 // the page's script policy allows no inline handlers
@@ -566,5 +572,27 @@ async function start() {
   addEventListener('hashchange', route);
   route();
 }
-start();
+async function drawHosted() {
+  const [tab, sel] = HASH.slice(1).split('?')[0].split('/');
+  const name = view[tab] && !tab.startsWith('cost') && tab !== 'margin' ? tab : 'customers';
+  try { await view[name](HOST, sel); } catch (x) { if (x.message !== 'signin') HOST.innerHTML = `<div class="err">${esc(x.message)}</div>`; return; }
+  HOST.querySelectorAll('[data-go]').forEach(r => { r.onclick = () => goHash(r.dataset.go); r.onkeydown = e => { if (e.key === 'Enter') goHash(r.dataset.go); }; });
+}
+// mount draws one of the customer billing tabs into el, for the main page.
+async function mount(el, tab, o) {
+  HOST = el;
+  if (!Object.keys(EN).length) EN = await get('en');
+  DICT = o.lang === 'en' ? EN : await get(o.lang).catch(() => ({}));
+  LANG = o.lang; ADMIN = !!o.admin;
+  if (!$('#toast')) { const d = document.createElement('div'); d.className = 'bptoast'; d.id = 'toast'; d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'polite'); d.hidden = true; document.body.appendChild(d); }
+  HASH = '#' + tab;
+  el.innerHTML = '';
+  try { await loadBook(MODES.billing); } catch (x) {
+    if (x.status === 403 || x.code === 'not_registered') { el.innerHTML = `<div class="bpcard"><p>${esc(t('b.notregistered'))}</p></div>`; return; }
+    el.innerHTML = `<div class="err">${esc(x.message)}</div>`; return;
+  }
+  await drawHosted();
+}
+if (document.body.classList.contains('bp')) start();
+else window.T66Bill = {mount};
 })();

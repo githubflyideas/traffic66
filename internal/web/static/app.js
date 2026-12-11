@@ -370,7 +370,9 @@ async function resolveNames() {
 }
 
 // ------------------------------------------------------------ state & API
-const VIEWS = ['help', 'account', 'auth', 'license', 'integrations', 'overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'cleanup', 'sandbox', 'ifaces', 'names', 'sources', 'geodb', 'detail', 'billing'];
+// the billing page is called Customer billing
+const navKey = v => v === 'billing' ? 'nav.custbilling' : v === 'tokens' ? 'acct.tok_title' : 'nav.' + v;
+const VIEWS = ['help', 'account', 'tokens', 'auth', 'license', 'integrations', 'overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'cleanup', 'sandbox', 'ifaces', 'names', 'sources', 'geodb', 'detail', 'billing'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '7d', '30d'];
 // The selector's short labels, the same in every language (M minutes,
 // H hours, D days, W weeks); the full name is the button's tooltip.
@@ -393,8 +395,10 @@ const state = {v: 'overview', r: '24h', f: [], dim: 'conv', ifc: null, ifdir: 'b
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   if (VIEWS.includes(p.get('v'))) state.v = p.get('v');
+  // the inventory is a tab of the billing page
+  if (state.v === 'names') { state.v = 'billing'; state.bt = 'inventory'; }
   // device locations left the inventory; old links land on it
-  if (['racks', 'ledger'].includes(p.get('v'))) state.v = 'names';
+  if (['racks', 'ledger'].includes(p.get('v'))) { state.v = 'billing'; state.bt = 'inventory'; }
   if (RANGES.includes(p.get('r'))) state.r = p.get('r');
   if (p.get('r') === 'custom' && +p.get('from') > 0 && +p.get('to') > +p.get('from')) { state.r = 'custom'; state.cf = +p.get('from'); state.ct = +p.get('to'); }
   if (p.get('dim')) state.dim = p.get('dim');
@@ -470,7 +474,7 @@ function markPaidNav() {
 function paidPage(el, view) {
   const f = PAID_VIEWS[view];
   el.innerHTML = `<div class="grid"><div class="panel c12"><div class="paywall">
-    <h2>${esc(t('nav.' + (view === 'names' ? 'names' : view)))}</h2>
+    <h2>${esc(t(navKey(view)))}</h2>
     <p>${esc(t('pay.lead_' + f))}</p>
     <p class="muted">${esc(t('pay.note'))}</p>
     <a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div></div></div>`;
@@ -2129,9 +2133,22 @@ const methodLabel = (m, dir) => !m ? '—' : t(m === '95' ? 'bill.m_95' : 'bill.
 // says "tiered" and carries the whole list as its title (the detail
 // page spells it out).
 const priceCell = p => p.includes('tiers=') ? `<span title="${esc(p)}">${esc(t('bill.tiered'))}</span>` : esc(p);
+// The billing page's tabs: the usage bill, and the customer side that
+// belongs to it (customers, contracts, invoices) from billing/.
+const BILL_TABS = [['usage', 'bill.tab_usage'], ['inventory', 'src.names'], ['customers', 'bill.tab_customers'], ['contracts', 'bill.tab_contracts'], ['invoices', 'bill.tab_invoices']];
+const billTabs = () => `<div class="seg settabs" role="tablist">${BILL_TABS.filter(([k]) => k === 'usage' || adm()).map(([k, n]) =>
+  `<button role="tab" data-billtab="${k}" aria-selected="${(state.bt || 'usage') === k}">${esc(t(n))}</button>`).join('')}</div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-billtab]'); if (b && b.dataset.billtab !== (state.bt || 'usage')) { state.bt = b.dataset.billtab; render(); } });
 views.billing = async (el) => {
   if (!paid() && !(me && me.readonly)) return paidPage(el, 'billing');
   const ro = !!(me && me.readonly);
+  if (state.bt === 'inventory' && adm()) return views.names(el, billTabs());
+  if (state.bt && state.bt !== 'usage' && adm()) {
+    el.innerHTML = `${billTabs()}<div class="bp bphost" id="bpHost"></div>`;
+    await window.T66Bill.mount($('#bpHost'), state.bt, {lang: LANG, admin: true});
+    return;
+  }
+  state.bt = 'usage';
   const inv = ro ? {text: ''} : await fetch('/api/inventory').then(r => r.json()).catch(() => ({text: ''}));
   if (ro) billObj = {kind: me.kind, name: me.object};
   if (!billRanges(ro).includes(billRange)) billRange = ro ? '7d' : 'month';
@@ -2149,7 +2166,7 @@ views.billing = async (el) => {
     if ((f[0] || '').toLowerCase() === 'host' && f[1] && !seenAddr.has(f[1])) { seenAddr.add(f[1]); invAddrs.push({addr: f[1], label: f.slice(2).join(' ')}); }
   }
   const seg = (id, items, cur, lab) => `<div class="seg" role="group" id="${id}" aria-label="${esc(lab)}">${items.map(([k, text]) => `<button data-k="${k}" aria-pressed="${cur === k}">${esc(text)}</button>`).join('')}</div>`;
-  el.innerHTML = `<div class="grid">
+  el.innerHTML = `${ro ? '' : billTabs()}<div class="grid">
     <div class="panel c12"><div class="ph"><h2>${esc(t('bill.title'))}</h2><span class="sub">${esc(t('bill.overview_sub'))}</span></div>
       <div class="blctl">
         ${seg('blRanges', billRanges(ro).map(k => [k, t('bill.r_' + k)]), billRange, t('bill.window'))}
@@ -2696,6 +2713,7 @@ let sbWaited = true;
 views.account = async (el) => {
   await loadMe();
   const m = me || {};
+  const tokPage = state.v === 'tokens';
   const pwForm = m.ldap ? `<p class="muted">${esc(t('ld.yours'))}</p>` : m.fixed ? `<p class="muted">${esc(t('acct.fixed'))}</p>` : `
     ${m.must_change ? `<p class="acctmust">${esc(t('acct.must'))}</p>` : ''}
     <form class="acctform" id="pwForm" autocomplete="off">
@@ -2718,13 +2736,13 @@ views.account = async (el) => {
   const userRows = users ? users.users.map(u => `<tr><td><b>${esc(u)}</b>${u === users.admin ? ` <span class="tag">${t('acct.admin_tag')}</span>` : ''}</td>
       <td class="nw"><button class="btn" data-reset="${esc(u)}">${t('acct.reset')}</button>${u === users.admin ? '' : ` <button class="btn" data-udel="${esc(u)}">${t('acct.delete')}</button>`}</td></tr>
       <tr data-resetrow="${esc(u)}" hidden><td colspan="2"><form class="acctinline" data-resetform="${esc(u)}"><input type="password" name="pw" placeholder="${esc(t('acct.new'))}" autocomplete="new-password" required> <button class="primary" type="submit">${t('acct.save')}</button></form></td></tr>`).join('') : '';
-  el.innerHTML = `${setTabs('account')}<div class="grid">
-    ${panel(users ? 'c6' : 'c12', t('acct.title_pw'), esc(m.user || ''), pwForm)}
-    ${users ? panel('c6', t('acct.users'), t('acct.users_sub'), `<table class="accttable">${userRows}</table>
+  el.innerHTML = `${setTabs(tokPage ? 'tokens' : 'account')}<div class="grid">
+    ${tokPage ? '' : panel(users ? 'c6' : 'c12', t('acct.title_pw'), esc(m.user || ''), pwForm)}
+    ${users && !tokPage ? panel('c6', t('acct.users'), t('acct.users_sub'), `<table class="accttable">${userRows}</table>
       <form class="acctinline" id="addUser" autocomplete="off"><input name="user" placeholder="${esc(t('acct.user'))}" required> <input type="password" name="pw" placeholder="${esc(t('acct.new'))}" autocomplete="new-password" required> <button class="primary" type="submit">${t('acct.add')}</button></form>
       ${users.limit ? `<p class="muted" style="font-size:var(--fs-4);margin:8px 0 0">${esc(t('acct.count', {n: nf(users.users.length), max: nf(users.limit)}))}</p>` : ''}
       <p id="userMsg" style="font-size:var(--fs-5);margin:8px 0 0"></p>`) : ''}
-    ${toks ? panel('c12', t('acct.tok_title'), t('acct.tok_sub'), `<div id="tokList"></div>
+    ${toks && tokPage ? panel('c12', t('acct.tok_title'), t('acct.tok_sub'), `<div id="tokList"></div>
       <form class="acctinline" id="tokForm" autocomplete="off" style="margin-top:10px"><input id="tokName" placeholder="${esc(t('acct.tok_name'))}" aria-label="${esc(t('acct.tok_name'))}" maxlength="64" required> <select id="tokUser" aria-label="${esc(t('acct.user'))}">${users.users.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('')}</select> <select id="tokScope" aria-label="${esc(t('acct.tok_scope'))}"><option value="read">${t('acct.tok_read')}</option><option value="write">${t('acct.tok_write')}</option></select> <button class="primary" type="submit">${t('acct.tok_make')}</button></form>
       <p id="tokMsg" style="font-size:var(--fs-5);margin:8px 0 0"></p><div id="tokOnce"></div>`) : ''}
   </div>`;
@@ -3285,10 +3303,10 @@ views.geodb = async (el) => {
 // Settings has three tabs: the settings themselves, the inventory (the
 // names of addresses) and one's account. Capture files and offline mode
 // have only the account.
-const SET_TABS = [['sources', 'nav.sources'], ['names', 'src.names'], ['account', 'nav.account'], ['auth', 'nav.auth'], ['geodb', 'nav.geodb'], ['license', 'nav.license']];
-const SET_VIEWS = new Set(['sources', 'names', 'account', 'auth', 'geodb', 'license']);
+const SET_TABS = [['sources', 'nav.sources'], ['account', 'nav.account'], ['tokens', 'acct.tok_title'], ['auth', 'nav.auth'], ['geodb', 'nav.geodb'], ['license', 'nav.license']];
+const SET_VIEWS = new Set(['sources', 'account', 'tokens', 'auth', 'geodb', 'license']);
 const setTabs = cur => {
-  const tabs = SET_TABS.filter(([v]) => (v === 'account' || v === 'license' || !(inSB() || offlineMode)) && !(v === 'license' && whiteHidden()) && (v !== 'auth' || authAvail));
+  const tabs = SET_TABS.filter(([v]) => (v === 'account' || v === 'license' || !(inSB() || offlineMode)) && !(v === 'license' && whiteHidden()) && (v !== 'auth' || authAvail) && (v !== 'tokens' || !!(me && me.admin && !me.fixed && !me.must_change)));
   return `<div class="seg settabs" role="tablist">${tabs.map(([v, k]) =>
     `<button role="tab" data-settab="${v}" aria-selected="${cur === v}">${esc(t(k))}</button>`).join('')}</div>`;
 };
@@ -3387,9 +3405,11 @@ views.license = async (el) => {
 };
 // Integrations has two tabs: what traffic66 hands to other systems
 // (syslog, embedded charts, read-only accounts), and the traffic limits.
+views.tokens = el => views.account(el);
 views.integrations = async (el) => {
-  const tab = state.it === 'limits' ? 'limits' : 'out';
-  const tabs = `<div class="seg settabs" role="tablist">${[['out', 'integ.tab_out'], ['limits', 'lm.title']].map(([v, k]) =>
+  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title']];
+  const tab = ITABS.some(([v]) => v === state.it) ? state.it : 'syslog';
+  const tabs = `<div class="seg settabs" role="tablist">${ITABS.map(([v, k]) =>
     `<button role="tab" data-ittab="${v}" aria-selected="${tab === v}">${esc(t(k))}</button>`).join('')}</div>`;
   if (tab === 'limits') {
     el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="wlPanel"></div></div>`;
@@ -3403,20 +3423,20 @@ views.integrations = async (el) => {
     if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
     return;
   }
-  el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="slPanel"></div>${admOnly('<div class="panel c12" id="embPanel"></div><div class="panel c12" id="roPanel"></div>')}</div>`;
+  el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="itPanel"></div></div>`;
   bindItTabs(el);
-  await syslogPanel($('#slPanel'));
-  if (adm()) { await embedPanel($('#embPanel')); await roPanel($('#roPanel')); }
-  const g = el.querySelector('.grid');
-  if (g && !g.children.length) g.innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
+  const box = $('#itPanel');
+  await (tab === 'syslog' ? syslogPanel : tab === 'embed' ? embedPanel : roPanel)(box);
+  if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
 };
 function bindItTabs(el) {
   el.querySelectorAll('[data-ittab]').forEach(b => b.onclick = () => { state.it = b.dataset.ittab; render(); });
 }
-views.names = async (el) => {
-  if (!paid()) { el.innerHTML = setTabs('names'); const d = document.createElement('div'); el.appendChild(d); return paidPage(d, 'names'); }
+views.names = async (el, tabsHtml) => {
+  const tabs = tabsHtml ?? billTabs();
+  if (!paid()) { el.innerHTML = tabs; const d = document.createElement('div'); el.appendChild(d); return paidPage(d, 'names'); }
   const inv = await api('inventory').catch(() => ({text: ''}));
-  el.innerHTML = `${setTabs('names')}<div class="grid">
+  el.innerHTML = `${tabs}<div class="grid">
     ${panel('c12', t('src.names'), t('src.names_sub'), `${admOnly(`<div class="nmform" id="nmForm">
         <select id="nmK" aria-label="${esc(t('nm.type'))}">${NM_KINDS.filter(k => k !== 'pool').map(k => `<option value="${k}">${t('nm.k_' + k)}</option>`).join('')}</select>
         <input id="nmA" aria-label="${esc(t('nm.address'))}" autocomplete="off" spellcheck="false"><input id="nmI" aria-label="${esc(t('nm.ifindex'))}" autocomplete="off" inputmode="numeric" placeholder="${esc(t('nm.ifindex'))}" hidden>
@@ -3625,7 +3645,7 @@ function peersBox(box, table, fs, role, key, self) {
 // ------------------------------------------------------------ shell
 // Settings, data cleanup, offline analysis and live flow records have no use
 // for the time range, refresh and copy link.
-const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'sandbox', 'account', 'auth', 'names', 'geodb', 'license', 'integrations', 'billing']);
+const NOBAR_VIEWS = new Set(['help', 'sources', 'cleanup', 'sandbox', 'account', 'tokens', 'auth', 'names', 'geodb', 'license', 'integrations', 'billing']);
 function renderBar() {
   const off = NOBAR_VIEWS.has(state.v) || (state.v === 'records' && state.rl);
   if (off) $('#range').hidden = true;
@@ -3692,8 +3712,8 @@ async function render(push) {
   writeHash(push);
   // the inventory and the account are tabs of the settings, and light its entry
   const navV = SET_VIEWS.has(state.v) ? 'sources' : state.v;
-  $('#title').textContent = t('nav.' + state.v);  // the detail view refines it
-  document.title = t('nav.' + state.v) + ' · ' + BRAND.name;
+  $('#title').textContent = t(navKey(state.v));  // the detail view refines it
+  document.title = t(navKey(state.v)) + ' · ' + BRAND.name;
   document.querySelectorAll('#nav button, #help').forEach(b => b.dataset.v === navV ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   renderRange();
   await renderIfsel();
@@ -3714,6 +3734,7 @@ function go(v) {
   // a read-only account has exactly one page; every other destination
   // folds back to it (the server refuses the data in any case)
   if (me && me.readonly && v !== 'billing') v = 'billing';
+  if (v === 'names') { v = 'billing'; state.bt = 'inventory'; }
   state.v = v; render(true); window.scrollTo(0, 0);
 }
 

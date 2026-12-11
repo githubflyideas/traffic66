@@ -654,3 +654,5 @@ table.wl{width:100%;border-collapse:collapse}table.wl td,table.wl th{padding:6px
 .bltab td{vertical-align:top}
 .bltab tr[data-blrow]:hover{background:var(--accent-soft)}
 .bltab .sb{margin-bottom:2px}
+
+.bp.bphost{margin-top:14px}

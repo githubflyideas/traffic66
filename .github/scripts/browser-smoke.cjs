@@ -8,7 +8,7 @@
 const { chromium } = require('playwright');
 const [base, pass] = process.argv.slice(2);
 const PAGES = ['overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'ifaces', 'billing',
-  'integrations', 'sources', 'sandbox', 'cleanup', 'names', 'account', 'help'];
+  'integrations', 'sources', 'sandbox', 'cleanup', 'names', 'account', 'tokens', 'help'];
 const OPTIONAL = ['/api/ldap', '/api/syslog', '/api/embeds'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '7d', '30d'];
 const LANGS = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id', 'ur', 'de', 'ja', 'vi', 'ko', 'zh-tw'];
