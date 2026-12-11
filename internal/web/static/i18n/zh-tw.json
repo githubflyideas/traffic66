@@ -1135,7 +1135,7 @@
 "bill.download": "下載",
 "bill.bad_filename": "這個檔案名稱不能用。建議：{s}",
 "bill.apply_suggestion": "用建議名",
-"bill.no_objects": "還沒有計費物件。在清單裡加產品線，或在下面選一個物件。",
+"bill.no_objects": "還沒有計費物件。在「臺帳」分頁新增產品線，或使用上方的「查詢 IP」欄位。",
 "bill.members_n": "{n} 個地址",
 "bill.incomplete": "資料未覆蓋窗口起點",
 "bill.drill_hint": "點一行看按日明細",

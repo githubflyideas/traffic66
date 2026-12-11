@@ -1135,7 +1135,7 @@
 "bill.download": "Descargar",
 "bill.bad_filename": "Ese nombre no se puede usar. Sugerencia: {s}",
 "bill.apply_suggestion": "Usar la sugerencia",
-"bill.no_objects": "Aún no hay objetos de facturación. Añada una línea de producto en el inventario o elija abajo.",
+"bill.no_objects": "Aún no hay objetos de facturación. Añada una línea de producto en la pestaña «Inventario» o use el cuadro «Buscar IP» de arriba.",
 "bill.members_n": "{n} direcciones",
 "bill.incomplete": "Los datos no llegan al inicio de la ventana",
 "bill.drill_hint": "Seleccione una fila para el detalle diario",

@@ -1135,7 +1135,7 @@
 "bill.download": "Tải xuống",
 "bill.bad_filename": "Tên tệp đó không dùng được. Gợi ý: {s}",
 "bill.apply_suggestion": "Dùng tên gợi ý",
-"bill.no_objects": "Chưa có đối tượng hóa đơn. Thêm dòng sản phẩm trong kho hoặc chọn bên dưới.",
+"bill.no_objects": "Chưa có đối tượng hóa đơn. Thêm dòng sản phẩm trong tab «Sổ quản lý» hoặc dùng ô «Tra cứu IP» ở trên.",
 "bill.members_n": "{n} địa chỉ",
 "bill.incomplete": "Dữ liệu không tới đầu khoảng",
 "bill.drill_hint": "Chọn một hàng để xem chi tiết theo ngày",

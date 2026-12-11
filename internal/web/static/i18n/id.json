@@ -1135,7 +1135,7 @@
 "bill.download": "Unduh",
 "bill.bad_filename": "Nama berkas itu tidak bisa dipakai. Usulan: {s}",
 "bill.apply_suggestion": "Pakai usulan",
-"bill.no_objects": "Belum ada objek penagihan. Tambahkan lini produk di inventaris, atau pilih objek di bawah.",
+"bill.no_objects": "Belum ada objek penagihan. Tambahkan lini produk di tab «Inventaris», atau gunakan kotak «Cari IP» di atas.",
 "bill.members_n": "{n} alamat",
 "bill.incomplete": "Data tidak mencapai awal jendela",
 "bill.drill_hint": "Pilih baris untuk rincian harian",

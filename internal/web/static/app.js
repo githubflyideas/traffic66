@@ -2364,16 +2364,6 @@ views.billing = async (el) => {
         <span class="muted">${esc(t('bill.page_info', {a: nf(billOffset + 1), b: nf(billOffset + rows.length), n: nf(j.total_rows)}))}</span>
         <button class="btn sm" id="blNextPage" ${billOffset + rows.length < j.total_rows ? '' : 'disabled'}>${esc(t('bill.next_page'))}</button>
       </div>` : ''}
-      ${ro || prods.length ? '' : `<div class="nmform" style="flex-wrap:wrap;margin-top:10px">
-        <select id="blObj" style="min-width:16em" aria-label="${esc(t('bill.object'))}">
-          ${invAddrs.map(x => `<option value="v:${esc(x.addr)}">${esc(x.addr)}${x.label ? ' · ' + esc(x.label) : ''}</option>`).join('')}
-          <option value="vip">${esc(t('bill.vip_list'))}</option>
-          <option value="subnet">${esc(t('bill.subnet'))}</option>
-        </select>
-        <input id="blVip" placeholder="203.0.113.10, 203.0.113.11" style="min-width:18em" hidden>
-        <input id="blSubnet" placeholder="203.0.113.0/24" hidden>
-        <button class="btn" id="blPick">${esc(t('bill.detail'))}</button>
-      </div>`}
       <p class="muted" style="font-size:var(--fs-5)">${esc(t('bill.note'))}</p>`;
     if ((j.trend || []).length >= 2 && sm.bytes > 0) {
       const times = j.trend.map(p => {
@@ -2390,16 +2380,8 @@ views.billing = async (el) => {
     const pp = $('#blPrevPage'), np = $('#blNextPage');
     if (pp) pp.onclick = () => { billOffset = Math.max(0, billOffset - 50); load(); };
     if (np) np.onclick = () => { billOffset += 50; load(); };
-    const pick = $('#blPick');
-    if (pick) {
-      $('#blObj').onchange = () => { $('#blVip').hidden = $('#blObj').value !== 'vip'; $('#blSubnet').hidden = $('#blObj').value !== 'subnet'; };
-      pick.onclick = () => {
-        const o = $('#blObj').value;
-        if (o.startsWith('v:')) loadDetail('vip', o.slice(2));
-        else if (o === 'vip') loadDetail('vip', $('#blVip').value.trim());
-        else loadDetail('subnet', $('#blSubnet').value.trim());
-      };
-    }
+    // searching a short list is no use; the box stays while it holds a search
+    $('#blSearch').hidden = !$('#blSearch').value && (j.total_rows || 0) <= 10;
     if (ro && rows.length) loadDetail(rows[0].kind, rows[0].name);
   };
   const downloadExport = async (singleParams, single) => {

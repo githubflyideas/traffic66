@@ -1135,7 +1135,7 @@
 "bill.download": "다운로드",
 "bill.bad_filename": "그 파일 이름은 사용할 수 없습니다. 제안: {s}",
 "bill.apply_suggestion": "제안 이름 사용",
-"bill.no_objects": "아직 청구 개체가 없습니다. 인벤토리에 제품 라인을 추가하거나 아래에서 선택하세요.",
+"bill.no_objects": "아직 청구 개체가 없습니다. '대장' 탭에서 제품 라인을 추가하거나 위의 'IP 조회' 상자에서 조회하세요.",
 "bill.members_n": "주소 {n}개",
 "bill.incomplete": "데이터가 기간 시작에 닿지 않음",
 "bill.drill_hint": "행을 선택하면 일별 상세",

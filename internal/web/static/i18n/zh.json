@@ -1135,7 +1135,7 @@
 "bill.download": "下载",
 "bill.bad_filename": "这个文件名不能用。建议：{s}",
 "bill.apply_suggestion": "用建议名",
-"bill.no_objects": "还没有计费对象。在清单里加产品线，或在下面选一个对象。",
+"bill.no_objects": "还没有计费对象。在“台账”标签页添加产品线，或使用上方的“查询 IP”框。",
 "bill.members_n": "{n} 个地址",
 "bill.incomplete": "数据未覆盖窗口起点",
 "bill.drill_hint": "点一行看按日明细",

@@ -1135,7 +1135,7 @@
 "bill.download": "Herunterladen",
 "bill.bad_filename": "Dieser Dateiname geht nicht. Vorschlag: {s}",
 "bill.apply_suggestion": "Vorschlag verwenden",
-"bill.no_objects": "Noch keine Abrechnungsobjekte. Produktlinie im Inventar anlegen oder unten ein Objekt wählen.",
+"bill.no_objects": "Noch keine Abrechnungsobjekte. Produktlinie im Tab „Inventar“ anlegen oder oben über „IP suchen“ eine Adresse abfragen.",
 "bill.members_n": "{n} Adressen",
 "bill.incomplete": "Daten reichen nicht bis zum Fensteranfang",
 "bill.drill_hint": "Zeile wählen für Tagesdetails",

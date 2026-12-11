@@ -1135,7 +1135,7 @@
 "bill.download": "ダウンロード",
 "bill.bad_filename": "そのファイル名は使えません。候補: {s}",
 "bill.apply_suggestion": "候補を使う",
-"bill.no_objects": "請求オブジェクトがまだありません。インベントリに製品ラインを追加するか、下で選んでください。",
+"bill.no_objects": "請求オブジェクトがまだありません。「台帳」タブで製品ラインを追加するか、上の「IPを検索」ボックスで検索してください。",
 "bill.members_n": "{n} アドレス",
 "bill.incomplete": "データが期間の開始に届いていません",
 "bill.drill_hint": "行を選ぶと日別詳細",

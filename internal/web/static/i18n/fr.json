@@ -1135,7 +1135,7 @@
 "bill.download": "Télécharger",
 "bill.bad_filename": "Ce nom de fichier est impossible. Suggestion : {s}",
 "bill.apply_suggestion": "Utiliser la suggestion",
-"bill.no_objects": "Aucun objet de facturation. Ajoutez une ligne de produit dans l'inventaire, ou choisissez ci-dessous.",
+"bill.no_objects": "Aucun objet de facturation. Ajoutez une ligne de produit dans l'onglet « Inventaire » ou utilisez le champ « Rechercher une IP » ci-dessus.",
 "bill.members_n": "{n} adresses",
 "bill.incomplete": "Les données ne couvrent pas le début de la fenêtre",
 "bill.drill_hint": "Sélectionnez une ligne pour le détail par jour",

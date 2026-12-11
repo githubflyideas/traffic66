@@ -1135,7 +1135,7 @@
 "bill.download": "Download",
 "bill.bad_filename": "That file name cannot be used. Suggested: {s}",
 "bill.apply_suggestion": "Use suggested name",
-"bill.no_objects": "No billing objects yet. Add a product line in the inventory, or pick an object below.",
+"bill.no_objects": "No billing objects yet. Add a product line in the Inventory tab, or look up an address above.",
 "bill.members_n": "{n} addresses",
 "bill.incomplete": "Data does not reach the start of the window",
 "bill.drill_hint": "Select a row for its daily detail",
