@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.5
+
+- **README.** Fresh screenshots of the current interface in all 16 languages, and a new section with example exporter configurations for VyOS, MikroTik, Cisco, FortiGate, pfSense and OPNsense that can be copied as they are.
+
 ## 2.26.4
 
 - **Customer billing.** One page with Bills, Inventory, Customers, Contracts and Invoices tabs; the inventory moved here from the settings.
