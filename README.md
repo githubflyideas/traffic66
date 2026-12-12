@@ -12,8 +12,6 @@ A single-binary NetFlow / sFlow / IPFIX collector and traffic analyzer for IPv4 
 
 One binary, nothing else to install: no database server, no Docker. It runs on a small box.
 
-Billing is built in: 95th-percentile and volume pricing, commit and included traffic, tiered prices, billing pools, accrued amounts with a forecast, and monthly statements frozen with a checksum.
-
 Your traffic data stays on your own server: no telemetry, nothing is uploaded anywhere.
 
 <img src="docs/images/overview.png" alt="Overview" width="100%">
@@ -124,11 +122,9 @@ end
 
 ## Screenshots
 
-Billing by product line, billing pool, IP group or single IP: 95th-percentile and volume pricing with accrued amounts, a period-end forecast, export and monthly statements.
+<img src="docs/images/topn.png" alt="TOP" width="49%">
 
 <img src="docs/images/billing.png" alt="Billing" width="100%">
-
-<img src="docs/images/topn.png" alt="TOP" width="49%">
 
 <img src="docs/images/geo.png" alt="Geo & networks" width="49%"> <img src="docs/images/interfaces.png" alt="Interface check" width="49%">
 

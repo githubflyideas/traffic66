@@ -13,8 +13,6 @@ Sus datos de tráfico se quedan en su propio servidor: sin telemetría, nada se 
 
 Un solo programa, nada más que instalar: sin servidor de base de datos, sin Docker. Funciona en una máquina pequeña.
 
-La facturación viene incluida: precios por percentil 95 y por volumen, commit y tráfico incluido, precios por tramos, pools de facturación, importe acumulado con previsión y estados mensuales congelados con suma de verificación.
-
 Interfaz web y de terminal en 16 idiomas.
 
 ## Inicio rápido
@@ -168,11 +166,9 @@ El uso normal no necesita parámetros: basta ejecutar `./traffic66`. Las opcione
 
 ## Capturas de pantalla
 
-Facturación por línea de producto, pool de facturación, grupo de IP o IP única: precios por percentil 95 y volumen con importes acumulados, previsión de fin de período, exportación y estados mensuales.
+<img src="images/overview.png" alt="Resumen" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="Facturación" width="100%">
-
-<img src="images/overview.png" alt="Resumen" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="Geografía y redes" width="49%"> <img src="images/interfaces.png" alt="Verificación de interfaces" width="49%">
 

@@ -12,8 +12,6 @@ interface counter-এর সাথে মেলে কি না — web UI ও 
 
 একটাই প্রোগ্রাম, আর কিছু ইনস্টল করতে হয় না: ডেটাবেস সার্ভার নেই, Docker নেই। ছোট মেশিনেই চলে।
 
-বিলিং ভেতরেই আছে: 95th-percentile ও ভলিউম প্রাইসিং, commit ও অন্তর্ভুক্ত ট্রাফিক, ধাপে ধাপে দাম, বিলিং পুল, forecast সহ accrued পরিমাণ, checksum সহ freeze করা মাসিক statement।
-
 Web UI ও terminal UI 16টি ভাষায়।
 
 ## দ্রুত শুরু
@@ -167,11 +165,9 @@ end
 
 ## স্ক্রিনশট
 
-বিলিং পণ্য লাইন, বিলিং পুল, IP গ্রুপ বা একক IP অনুযায়ী হয়: পরিমাণসহ 95তম পার্সেন্টাইল ও ভলিউম মূল্য, মেয়াদ-শেষের পূর্বাভাস, রপ্তানি ও মাসিক বিবরণী।
+<img src="images/overview.png" alt="সারসংক্ষেপ" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="বিলিং" width="100%">
-
-<img src="images/overview.png" alt="সারসংক্ষেপ" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="ভূগোল ও নেটওয়ার্ক" width="49%"> <img src="images/interfaces.png" alt="ইন্টারফেস মিলানো" width="49%">
 

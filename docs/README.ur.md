@@ -14,8 +14,6 @@ interface counters سے میل کھاتے ہیں — web UI اور terminal UI �
 
 ایک ہی پروگرام، اور کچھ انسٹال نہیں کرنا: کوئی ڈیٹا بیس سرور نہیں، کوئی Docker نہیں۔ چھوٹی مشین پر چلتا ہے۔
 
-بلنگ اندر ہی ہے: 95th-percentile اور والیوم پرائسنگ، commit اور شامل ٹریفک، درجہ وار قیمتیں، بلنگ پول، forecast کے ساتھ accrued رقم، checksum کے ساتھ freeze کیے ماہانہ statement۔
-
 Web UI اور terminal UI 16 زبانوں میں۔
 
 ## فوری آغاز
@@ -169,11 +167,9 @@ end
 
 ## اسکرین شاٹس
 
-بلنگ پروڈکٹ لائن، بلنگ پول، IP گروپ یا واحد IP کے مطابق ہوتی ہے: رقم سمیت 95واں صدک و حجم قیمت، مدت کے اختتام کی پیش گوئی، ایکسپورٹ اور ماہانہ اسٹیٹمنٹس۔
+<img src="images/overview.png" alt="جائزہ" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="بلنگ" width="100%">
-
-<img src="images/overview.png" alt="جائزہ" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="مقامات اور نیٹ ورک" width="49%"> <img src="images/interfaces.png" alt="انٹرفیس جانچ" width="49%">
 

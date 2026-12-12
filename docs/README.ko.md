@@ -10,8 +10,6 @@ sFlow, NetFlow, IPFIX 플로 분석을 하나의 프로그램으로 처리합니
 
 프로그램 하나로 끝납니다. 데이터베이스 서버도 Docker도 설치할 필요가 없고, 작은 머신에서 돌아갑니다.
 
-과금이 내장되어 있습니다. 95백분위 과금과 사용량 과금, 커밋과 포함 트래픽, 구간별 가격, 과금 풀, 예측이 붙은 발생 금액, 체크섬으로 동결하는 월별 명세서.
-
 웹 UI와 터미널 UI는 16개 언어.
 
 ## 빠른 시작
@@ -165,11 +163,9 @@ end
 
 ## 스크린샷
 
-청구는 제품 라인, 과금 풀, IP 그룹, 단일 IP별로 집계하며, 금액 포함 95 백분위수·총량 과금, 기간 말 예측, 내보내기, 월 명세서를 지원합니다.
+<img src="images/overview.png" alt="개요" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="청구" width="100%">
-
-<img src="images/overview.png" alt="개요" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="지역 및 네트워크" width="49%"> <img src="images/interfaces.png" alt="인터페이스 대조" width="49%">
 

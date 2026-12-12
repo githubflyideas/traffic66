@@ -10,8 +10,6 @@
 
 一个程序，不用装别的东西：没有数据库服务器，没有 Docker，小机器就能跑。
 
-账单是内置的：95 分位和总量计费、保底和含包量、阶梯价、计费池、应计金额带预测、月度账单冻结带校验和。
-
 Web 界面和终端界面支持 16 种语言。
 
 ## 快速开始
@@ -165,11 +163,9 @@ end
 
 ## 截图
 
-账单按产品线、计费池、IP 组或单 IP 统计：95 分位与总量计费带应计金额、期末预测、导出和月度账单。
+<img src="images/overview.png" alt="概览" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="账单" width="100%">
-
-<img src="images/overview.png" alt="概览" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="地理与运营商" width="49%"> <img src="images/interfaces.png" alt="接口对账" width="49%">
 

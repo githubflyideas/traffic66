@@ -13,8 +13,6 @@ Ihre Verkehrsdaten bleiben auf Ihrem eigenen Server: keine Telemetrie, nichts wi
 
 Ein Programm, sonst nichts zu installieren: kein Datenbankserver, kein Docker. Läuft auf einer kleinen Maschine.
 
-Abrechnung ist eingebaut: Preise nach 95. Perzentil und Volumen, Commit und enthaltenes Datenvolumen, Staffelpreise, Abrechnungspools, aufgelaufener Betrag mit Prognose und monatliche Abrechnungen, eingefroren mit Prüfsumme.
-
 Web- und Terminaloberfläche in 16 Sprachen.
 
 ## Schnellstart
@@ -168,11 +166,9 @@ Für den normalen Betrieb sind keine Parameter nötig: einfach `./traffic66` sta
 
 ## Bildschirmfotos
 
-Abrechnung nach Produktlinie, Abrechnungspool, IP-Gruppe oder einzelner IP: 95.-Perzentil- und Volumenpreise mit aufgelaufenen Beträgen, Prognose zum Periodenende, Export und Monatsabrechnungen.
+<img src="images/overview.png" alt="Übersicht" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="Abrechnung" width="100%">
-
-<img src="images/overview.png" alt="Übersicht" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="Geo & Netze" width="49%"> <img src="images/interfaces.png" alt="Schnittstellenprüfung" width="49%">
 

@@ -10,8 +10,6 @@ sFlow・NetFlow・IPFIX のフロー分析を 1 つのプログラムで行い�
 
 プログラムは1つだけ。他に何もインストールしません。データベースサーバーも Docker も不要で、小さなマシンで動きます。
 
-課金は内蔵です。95パーセンタイル課金と従量課金、コミットと含まれる通信量、段階価格、課金プール、予測付きの発生額、チェックサム付きで凍結する月次明細。
-
 Web UI とターミナル UI は16言語。
 
 ## クイックスタート
@@ -165,11 +163,9 @@ end
 
 ## スクリーンショット
 
-請求は製品ライン、課金プール、IPグループ、単一IP別に集計し、金額付きの95パーセンタイル・総量課金、期末予測、エクスポート、月次明細に対応します。
+<img src="images/overview.png" alt="概要" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="請求" width="100%">
-
-<img src="images/overview.png" alt="概要" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="地域とネットワーク" width="49%"> <img src="images/interfaces.png" alt="インターフェース照合" width="49%">
 

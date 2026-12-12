@@ -12,8 +12,6 @@ sFlow, NetFlow और IPFIX के लिए flow analytics, एक ही प�
 
 एक ही प्रोग्राम, और कुछ इंस्टॉल नहीं करना: कोई डेटाबेस सर्वर नहीं, कोई Docker नहीं। छोटी मशीन पर चलता है।
 
-बिलिंग अंदर ही है: 95th-percentile और वॉल्यूम प्राइसिंग, commit और शामिल ट्रैफ़िक, tiered कीमतें, billing pool, forecast के साथ accrued रकम, checksum के साथ freeze किए मासिक statement।
-
 Web UI और terminal UI 16 भाषाओं में।
 
 ## क्विक स्टार्ट
@@ -167,11 +165,9 @@ end
 
 ## स्क्रीनशॉट
 
-बिलिंग उत्पाद लाइन, बिलिंग पूल, IP समूह या एकल IP के अनुसार होती है: राशि सहित 95वाँ प्रतिशतक व मात्रा मूल्य, अवधि-अंत पूर्वानुमान, निर्यात और मासिक विवरण।
+<img src="images/overview.png" alt="सारांश" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="बिलिंग" width="100%">
-
-<img src="images/overview.png" alt="सारांश" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="भूगोल और नेटवर्क" width="49%"> <img src="images/interfaces.png" alt="इंटरफ़ेस मिलान" width="49%">
 

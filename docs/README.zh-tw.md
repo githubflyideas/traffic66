@@ -10,8 +10,6 @@
 
 一個程式，不用裝別的東西：沒有資料庫伺服器，沒有 Docker，小機器就能跑。
 
-帳單是內建的：95 分位和總量計費、保底和含包量、階梯價、計費池、應計金額帶預測、月度帳單凍結帶校驗和。
-
 Web 介面和終端介面支援 16 種語言。
 
 ## 快速開始
@@ -165,11 +163,9 @@ end
 
 ## 截圖
 
-帳單按產品線、計費池、IP 群組或單一 IP 統計：95 分位與總量計費帶應計金額、期末預測、匯出和月度帳單。
+<img src="images/overview.png" alt="總覽" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/billing.png" alt="帳單" width="100%">
-
-<img src="images/overview.png" alt="總覽" width="49%"> <img src="images/topn.png" alt="TOP" width="49%">
 
 <img src="images/geo.png" alt="地理與業者" width="49%"> <img src="images/interfaces.png" alt="介面核對" width="49%">
 
