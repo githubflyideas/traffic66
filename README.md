@@ -10,6 +10,10 @@
 
 A single-binary NetFlow / sFlow / IPFIX collector and traffic analyzer for IPv4 and IPv6, with a web UI and a terminal UI in 16 languages.
 
+One binary, nothing else to install: no database server, no Docker. It runs on a small box.
+
+Billing is built in: 95th-percentile and volume pricing, commit and included traffic, tiered prices, billing pools, accrued amounts with a forecast, and monthly statements frozen with a checksum.
+
 Your traffic data stays on your own server: no telemetry, nothing is uploaded anywhere.
 
 <img src="docs/images/overview.png" alt="Overview" width="100%">
@@ -45,6 +49,79 @@ Devices: send sFlow to UDP 6343, NetFlow v5/v9 to UDP 2055, IPFIX to UDP 4739 on
 
 Nothing to install. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet.
 
+## Point your devices at it
+
+Replace 192.168.1.10 with the address of the machine running traffic66. Sampling 1:1000 is a good start on gigabit links; on a small link or a firewall, send unsampled if the device allows it. These are example configurations from each vendor's documentation; check them against your firmware version.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: install the softflowd package, then in **Services > softflowd** pick the interface, host 192.168.1.10, port 2055, version 9. pfSense Plus also has **Firewall > Packet Flow Data (pflow)**.
+
+**OPNsense**: in **Reporting > NetFlow** pick the interfaces, version 9, destination 192.168.1.10:2055, then Apply.
+
 ## Screenshots
 
 Billing by product line, billing pool, IP group or single IP: 95th-percentile and volume pricing with accrued amounts, a period-end forecast, export and monthly statements.
@@ -56,6 +133,8 @@ Billing by product line, billing pool, IP group or single IP: 95th-percentile an
 <img src="docs/images/geo.png" alt="Geo & networks" width="49%"> <img src="docs/images/interfaces.png" alt="Interface check" width="49%">
 
 <img src="docs/images/tui-top.png" alt="TUI" width="49%">
+
+<img src="docs/images/paths.png" alt="Flow paths" width="49%"> <img src="docs/images/findings.png" alt="Findings" width="49%">
 
 ## Parameters
 

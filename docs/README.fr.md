@@ -11,6 +11,12 @@ dans une interface terminal.
 
 Vos données de trafic restent sur votre propre serveur : aucune télémétrie, rien n’est envoyé nulle part.
 
+Un seul programme, rien d'autre à installer : pas de serveur de base de données, pas de Docker. Il tourne sur une petite machine.
+
+La facturation est intégrée : prix au 95e percentile et au volume, commit et trafic inclus, prix par paliers, pools de facturation, montant couru avec prévision, relevés mensuels figés avec somme de contrôle.
+
+Interface web et terminal en 16 langues.
+
 ## Démarrage rapide
 
 1. Téléchargez l'archive de votre système : [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -35,6 +41,79 @@ Ensuite :
 - Faites envoyer vos équipements vers l'IP du serveur : sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (toutes les interfaces ; chaque port accepte tous les protocoles).
 - Juste après le démarrage, il est normal de ne rien voir un instant : un équipement apparaît dans **Paramètres** quelques secondes après son premier paquet, et les graphiques suivent avec environ une minute de retard. NetFlow v9/IPFIX ont d'abord besoin du modèle (template) de l'équipement ; les enregistrements d'un équipement qui n'a pas encore envoyé son taux d'échantillonnage sont conservés jusqu'à 5 minutes (`-sampling-wait`), puis comptés en 1:1.
 - Configuration requise : rien à installer. N'exposez pas l'interface web directement sur Internet : gardez-la sur le réseau interne ou derrière un proxy inverse en HTTPS.
+
+## Pointez vos équipements ici
+
+Remplacez 192.168.1.10 par l'adresse de la machine qui exécute traffic66. Un échantillonnage 1:1000 est un bon début sur les liens gigabit ; sur un petit lien ou un pare-feu, envoyez sans échantillonnage si l'équipement le permet. Ce sont des exemples tirés de la documentation de chaque fabricant ; vérifiez-les par rapport à votre version de firmware.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense** : installez le paquet softflowd, puis dans **Services > softflowd** choisissez l'interface, hôte 192.168.1.10, port 2055, version 9. Sur pfSense Plus, il y a aussi **Firewall > Packet Flow Data (pflow)**.
+
+**OPNsense** : dans **Reporting > NetFlow**, choisissez les interfaces, version 9, destination 192.168.1.10:2055, puis Apply.
 
 ## Commandes courantes
 
@@ -98,6 +177,8 @@ Facturation par ligne de produit, pool de facturation, groupe IP ou IP unique : 
 <img src="images/geo.png" alt="Géographie et réseaux" width="49%"> <img src="images/interfaces.png" alt="Contrôle des interfaces" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="Chemins de flux" width="49%"> <img src="images/findings.png" alt="Constats" width="49%">
 
 ## Manuel complet
 

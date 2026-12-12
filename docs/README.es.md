@@ -11,6 +11,12 @@ interfaz de terminal.
 
 Sus datos de tráfico se quedan en su propio servidor: sin telemetría, nada se sube a ninguna parte.
 
+Un solo programa, nada más que instalar: sin servidor de base de datos, sin Docker. Funciona en una máquina pequeña.
+
+La facturación viene incluida: precios por percentil 95 y por volumen, commit y tráfico incluido, precios por tramos, pools de facturación, importe acumulado con previsión y estados mensuales congelados con suma de verificación.
+
+Interfaz web y de terminal en 16 idiomas.
+
 ## Inicio rápido
 
 1. Descargue el archivo para su sistema: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -35,6 +41,79 @@ Después:
 - Haga que sus equipos envíen a la IP del servidor: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (todas las interfaces; cada puerto acepta todos los protocolos).
 - Justo después de arrancar es normal no ver datos un momento: un equipo aparece en **Configuración** segundos después de su primer paquete y los gráficos van un minuto por detrás. NetFlow v9/IPFIX necesitan antes la plantilla del equipo; los registros de un equipo que aún no ha enviado su tasa de muestreo se retienen hasta 5 minutos (`-sampling-wait`) y luego se cuentan como 1:1.
 - Requisitos: nada que instalar. No exponga la interfaz web directamente a Internet: úsela en la red interna o detrás de un proxy inverso con HTTPS.
+
+## Apunte sus equipos aquí
+
+Cambie 192.168.1.10 por la dirección de la máquina que ejecuta traffic66. Un muestreo 1:1000 es un buen comienzo en enlaces gigabit; en un enlace pequeño o un cortafuegos, envíe sin muestreo si el equipo lo permite. Son configuraciones de ejemplo de la documentación de cada fabricante; revíselas contra su versión de firmware.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: instale el paquete softflowd y en **Services > softflowd** elija la interfaz, host 192.168.1.10, puerto 2055, versión 9. En pfSense Plus también está **Firewall > Packet Flow Data (pflow)**.
+
+**OPNsense**: en **Reporting > NetFlow** elija las interfaces, versión 9, destino 192.168.1.10:2055 y pulse Apply.
 
 ## Comandos habituales
 
@@ -98,6 +177,8 @@ Facturación por línea de producto, pool de facturación, grupo de IP o IP úni
 <img src="images/geo.png" alt="Geografía y redes" width="49%"> <img src="images/interfaces.png" alt="Verificación de interfaces" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="Rutas de flujo" width="49%"> <img src="images/findings.png" alt="Hallazgos" width="49%">
 
 ## Manual completo
 

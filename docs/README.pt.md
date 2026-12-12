@@ -11,6 +11,12 @@ interface de terminal.
 
 Os seus dados de tráfego ficam no seu próprio servidor: sem telemetria, nada é enviado para lugar nenhum.
 
+Um só programa, nada mais para instalar: sem servidor de base de dados, sem Docker. Corre numa máquina pequena.
+
+A faturação está incluída: preços por percentil 95 e por volume, commit e tráfego incluído, preços por escalões, pools de faturação, valor acumulado com previsão e extratos mensais congelados com soma de verificação.
+
+Interface web e de terminal em 16 línguas.
+
 ## Início rápido
 
 1. Baixe o arquivo do seu sistema: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -35,6 +41,79 @@ Depois:
 - Aponte seus equipamentos para o IP do servidor: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (todas as interfaces; toda porta aceita todos os protocolos).
 - Logo após iniciar é normal não haver dados por um momento: um equipamento aparece em **Configurações** segundos após o primeiro pacote e os gráficos ficam cerca de um minuto atrás. NetFlow v9/IPFIX precisam primeiro do template do equipamento; registros de um equipamento que ainda não enviou a taxa de amostragem ficam retidos até 5 minutos (`-sampling-wait`) e depois são contados como 1:1.
 - Requisitos: nada para instalar. Não exponha a interface web diretamente à internet: use-a na rede interna ou atrás de um proxy reverso com HTTPS.
+
+## Aponte os seus equipamentos para aqui
+
+Troque 192.168.1.10 pelo endereço da máquina que corre o traffic66. Amostragem 1:1000 é um bom começo em ligações gigabit; numa ligação pequena ou numa firewall, envie sem amostragem se o equipamento deixar. São exemplos da documentação de cada fabricante; confira com a sua versão de firmware.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: instale o pacote softflowd e em **Services > softflowd** escolha a interface, host 192.168.1.10, porta 2055, versão 9. No pfSense Plus também há **Firewall > Packet Flow Data (pflow)**.
+
+**OPNsense**: em **Reporting > NetFlow** escolha as interfaces, versão 9, destino 192.168.1.10:2055 e carregue em Apply.
 
 ## Comandos comuns
 
@@ -98,6 +177,8 @@ Faturamento por linha de produto, pool de cobrança, grupo de IP ou IP único: p
 <img src="images/geo.png" alt="Geografia e redes" width="49%"> <img src="images/interfaces.png" alt="Conferência de interfaces" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="Caminhos de fluxo" width="49%"> <img src="images/findings.png" alt="Achados" width="49%">
 
 ## Manual completo
 

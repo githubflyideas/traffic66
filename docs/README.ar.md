@@ -12,6 +12,12 @@
 
 تبقى بيانات حركة المرور على خادمك أنت: لا قياس عن بُعد، ولا يُرفع شيء إلى أي مكان.
 
+برنامج واحد، ولا شيء آخر لتثبيته: لا خادم قاعدة بيانات، لا Docker. يعمل على جهاز صغير.
+
+الفوترة مدمجة: تسعير بالمئوي 95 وبالحجم، وcommit وحركة مشمولة، وأسعار متدرجة، وتجميعات فوترة، ومبلغ مستحق مع توقع، وكشوف شهرية مجمدة مع مجموع اختباري.
+
+واجهة الويب وواجهة الطرفية بـ 16 لغة.
+
 ## بدء سريع
 
 1. نزّل أرشيف نظامك من: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -36,6 +42,79 @@ macOS: شغّل أولًا `xattr -dr com.apple.quarantine .` داخل المج�
 - وجّه أجهزتك إلى IP الخادم: sFlow على UDP 6343 وNetFlow v5/v9 على UDP 2055 وIPFIX على UDP 4739 (كل الواجهات؛ كل منفذ يقبل كل البروتوكولات).
 - من الطبيعي ألا تظهر بيانات لبرهة بعد التشغيل مباشرة: يظهر الجهاز في **الإعدادات** بعد ثوانٍ من أول حزمة، وتتأخر الرسوم البيانية نحو دقيقة. يحتاج NetFlow v9/IPFIX أولًا إلى قالب الجهاز؛ وسجلات الجهاز الذي لم يرسل معدّل أخذ العيّنات بعد تُحتجز حتى 5 دقائق (`-sampling-wait`) ثم تُحتسب 1:1.
 - المتطلبات: دون أي تثبيت إضافي. لا تعرض واجهة الويب على الإنترنت مباشرة: استخدمها داخل الشبكة الداخلية أو خلف وكيل عكسي مع HTTPS.
+
+## وجّه أجهزتك إلى هنا
+
+استبدل 192.168.1.10 بعنوان الجهاز الذي يشغّل traffic66. أخذ عينة 1:1000 بداية جيدة على روابط الجيجابت؛ وعلى رابط صغير أو جدار ناري أرسل دون عينات إن سمح الجهاز. هذه أمثلة من وثائق كل مصنّع؛ قارنها مع إصدار البرنامج الثابت لديك.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: ثبّت حزمة softflowd وفي **Services > softflowd** اختر الواجهة والمضيف 192.168.1.10 والمنفذ 2055 والإصدار 9. وفي pfSense Plus يوجد أيضًا **Firewall > Packet Flow Data (pflow)**.
+
+**OPNsense**: في **Reporting > NetFlow** اختر الواجهات والإصدار 9 والوجهة 192.168.1.10:2055 ثم اضغط Apply.
 
 ## أوامر شائعة
 
@@ -99,6 +178,8 @@ macOS: شغّل أولًا `xattr -dr com.apple.quarantine .` داخل المج�
 <img src="images/geo.png" alt="الجغرافيا والشبكات" width="49%"> <img src="images/interfaces.png" alt="مطابقة الواجهات" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="مسارات التدفق" width="49%"> <img src="images/findings.png" alt="النتائج" width="49%">
 
 ## الدليل الكامل
 

@@ -11,6 +11,12 @@ Weboberfläche und einer Terminaloberfläche.
 
 Ihre Verkehrsdaten bleiben auf Ihrem eigenen Server: keine Telemetrie, nichts wird irgendwohin hochgeladen.
 
+Ein Programm, sonst nichts zu installieren: kein Datenbankserver, kein Docker. Läuft auf einer kleinen Maschine.
+
+Abrechnung ist eingebaut: Preise nach 95. Perzentil und Volumen, Commit und enthaltenes Datenvolumen, Staffelpreise, Abrechnungspools, aufgelaufener Betrag mit Prognose und monatliche Abrechnungen, eingefroren mit Prüfsumme.
+
+Web- und Terminaloberfläche in 16 Sprachen.
+
 ## Schnellstart
 
 1. Archiv für Ihr System herunterladen: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -35,6 +41,79 @@ Dann:
 - Geräte an die Server-IP senden lassen: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (alle Schnittstellen; jeder Port nimmt jedes Protokoll).
 - Direkt nach dem Start ist es normal, dass noch nichts zu sehen ist: Ein Gerät erscheint Sekunden nach seinem ersten Paket unter **Einstellungen**, die Diagramme folgen etwa eine Minute später. NetFlow v9/IPFIX brauchen zuerst das Template des Geräts; Datensätze eines Geräts, das seine Sampling-Rate noch nicht gemeldet hat, werden bis zu 5 Minuten zurückgehalten (`-sampling-wait`) und danach als 1:1 gezählt.
 - Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS.
+
+## Geräte hierher zeigen lassen
+
+Ersetzen Sie 192.168.1.10 durch die Adresse der Maschine, auf der traffic66 läuft. Abtastung 1:1000 ist ein guter Anfang auf Gigabit-Strecken; auf einer kleinen Strecke oder einer Firewall ohne Abtastung senden, wenn das Gerät es erlaubt. Beispiele aus der Dokumentation der Hersteller; mit Ihrer Firmware-Version abgleichen.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: softflowd-Paket installieren und unter **Services > softflowd** Schnittstelle, Host 192.168.1.10, Port 2055, Version 9 wählen. Bei pfSense Plus gibt es auch **Firewall > Packet Flow Data (pflow)**.
+
+**OPNsense**: unter **Reporting > NetFlow** Schnittstellen, Version 9 und Ziel 192.168.1.10:2055 wählen, dann Apply.
 
 ## Häufige Befehle
 
@@ -98,6 +177,8 @@ Abrechnung nach Produktlinie, Abrechnungspool, IP-Gruppe oder einzelner IP: 95.-
 <img src="images/geo.png" alt="Geo & Netze" width="49%"> <img src="images/interfaces.png" alt="Schnittstellenprüfung" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="Flow-Pfade" width="49%"> <img src="images/findings.png" alt="Funde" width="49%">
 
 ## Vollständiges Handbuch
 

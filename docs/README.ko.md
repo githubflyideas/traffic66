@@ -8,6 +8,12 @@ sFlow, NetFlow, IPFIX 플로 분석을 하나의 프로그램으로 처리합니
 
 트래픽 데이터는 자체 서버에만 남습니다. 텔레메트리가 없고 어디에도 업로드하지 않습니다.
 
+프로그램 하나로 끝납니다. 데이터베이스 서버도 Docker도 설치할 필요가 없고, 작은 머신에서 돌아갑니다.
+
+과금이 내장되어 있습니다. 95백분위 과금과 사용량 과금, 커밋과 포함 트래픽, 구간별 가격, 과금 풀, 예측이 붙은 발생 금액, 체크섬으로 동결하는 월별 명세서.
+
+웹 UI와 터미널 UI는 16개 언어.
+
 ## 빠른 시작
 
 1. 시스템에 맞는 압축 파일을 내려받으세요: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -32,6 +38,79 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 - 장비가 서버 IP 로 보내게 하세요: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739(모든 인터페이스, 모든 포트가 모든 프로토콜을 받음).
 - 시작 직후 데이터가 없는 것은 정상이니 잠시 기다리세요: 장비는 첫 패킷 후 몇 초 안에 **설정**에 나타나고, 차트는 약 1분 늦게 채워집니다. NetFlow v9/IPFIX는 먼저 장비의 템플릿이 필요하며, 샘플링 레이트를 아직 알리지 않은 장비의 레코드는 최대 5분(`-sampling-wait`) 보관된 뒤 1:1로 집계됩니다.
 - 요구 사항: 따로 설치할 것 없음. 웹 UI를 인터넷에 직접 노출하지 마세요. 내부망에서 쓰거나 HTTPS 리버스 프록시 뒤에 두세요.
+
+## 장비를 여기로 보내기
+
+192.168.1.10을 traffic66이 도는 머신의 주소로 바꾸세요. 기가비트 회선에서는 샘플링 1:1000이 좋은 시작입니다. 작은 회선이나 방화벽에서는 장비가 허용하면 샘플링 없이 보내세요. 각 벤더 문서의 설정 예시입니다. 펌웨어 버전과 대조하세요.
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: softflowd 패키지를 설치하고 **Services > softflowd**에서 인터페이스, 호스트 192.168.1.10, 포트 2055, 버전 9를 고릅니다. pfSense Plus에는 **Firewall > Packet Flow Data (pflow)**도 있습니다.
+
+**OPNsense**: **Reporting > NetFlow**에서 인터페이스, 버전 9, 목적지 192.168.1.10:2055를 고르고 Apply를 누릅니다.
 
 ## 자주 쓰는 명령
 
@@ -95,6 +174,8 @@ macOS: 먼저 그 폴더에서 `xattr -dr com.apple.quarantine .` 실행.
 <img src="images/geo.png" alt="지역 및 네트워크" width="49%"> <img src="images/interfaces.png" alt="인터페이스 대조" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="플로 경로" width="49%"> <img src="images/findings.png" alt="탐지" width="49%">
 
 ## 전체 설명서
 

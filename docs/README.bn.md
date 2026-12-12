@@ -10,6 +10,12 @@ interface counter-এর সাথে মেলে কি না — web UI ও 
 
 আপনার ট্রাফিক ডেটা আপনার নিজের সার্ভারেই থাকে: কোনো টেলিমেট্রি নেই, কোথাও কিছু আপলোড হয় না।
 
+একটাই প্রোগ্রাম, আর কিছু ইনস্টল করতে হয় না: ডেটাবেস সার্ভার নেই, Docker নেই। ছোট মেশিনেই চলে।
+
+বিলিং ভেতরেই আছে: 95th-percentile ও ভলিউম প্রাইসিং, commit ও অন্তর্ভুক্ত ট্রাফিক, ধাপে ধাপে দাম, বিলিং পুল, forecast সহ accrued পরিমাণ, checksum সহ freeze করা মাসিক statement।
+
+Web UI ও terminal UI 16টি ভাষায়।
+
 ## দ্রুত শুরু
 
 1. আপনার সিস্টেমের আর্কাইভ ডাউনলোড করুন: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -34,6 +40,79 @@ macOS: আগে ফোল্ডারে `xattr -dr com.apple.quarantine .` চ
 - ডিভাইসগুলোকে সার্ভার IP-তে পাঠাতে দিন: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (সব ইন্টারফেস; প্রতিটি পোর্ট সব প্রোটোকল নেয়)।
 - চালুর ঠিক পরে কিছুক্ষণ ডেটা না থাকা স্বাভাবিক: ডিভাইস প্রথম প্যাকেটের কয়েক সেকেন্ড পরে **সেটিংস**-এ দেখা যায়, চার্ট প্রায় এক মিনিট পিছিয়ে থাকে। NetFlow v9/IPFIX-এর আগে ডিভাইসের টেমপ্লেট লাগে; যে ডিভাইস এখনও স্যাম্পলিং হার পাঠায়নি তার রেকর্ড সর্বোচ্চ ৫ মিনিট (`-sampling-wait`) ধরে রাখা হয়, তারপর 1:1 ধরে গোনা হয়।
 - প্রয়োজনীয়তা: কিছু ইনস্টল করতে হয় না। ওয়েব UI সরাসরি ইন্টারনেটে খুলে দেবেন না: অভ্যন্তরীণ নেটওয়ার্কে বা HTTPS সহ রিভার্স প্রক্সির পিছনে রাখুন।
+
+## ডিভাইসগুলো এখানে পাঠান
+
+192.168.1.10-এর জায়গায় traffic66 চালানো মেশিনের ঠিকানা লিখুন। গিগাবিট লিংকে 1:1000 sampling ভালো শুরু; ছোট লিংক বা firewall-এ ডিভাইস দিলে sampling ছাড়া পাঠান। এগুলো প্রতিটি vendor-এর নথির উদাহরণ; আপনার firmware version-এর সঙ্গে মিলিয়ে দেখুন।
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**: softflowd প্যাকেজ ইনস্টল করুন, **Services > softflowd**-এ interface বেছে নিন, host 192.168.1.10, port 2055, version 9। pfSense Plus-এ **Firewall > Packet Flow Data (pflow)**-ও আছে।
+
+**OPNsense**: **Reporting > NetFlow**-এ interface বেছে নিন, version 9, destination 192.168.1.10:2055, Apply চাপুন।
 
 ## সাধারণ কমান্ড
 
@@ -97,6 +176,8 @@ macOS: আগে ফোল্ডারে `xattr -dr com.apple.quarantine .` চ
 <img src="images/geo.png" alt="ভূগোল ও নেটওয়ার্ক" width="49%"> <img src="images/interfaces.png" alt="ইন্টারফেস মিলানো" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="Flow paths" width="49%"> <img src="images/findings.png" alt="Findings" width="49%">
 
 ## সম্পূর্ণ ম্যানুয়াল
 

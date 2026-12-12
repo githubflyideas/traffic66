@@ -8,6 +8,12 @@
 
 流量資料只留在你自己的伺服器上：沒有遙測，不向任何地方上傳。
 
+一個程式，不用裝別的東西：沒有資料庫伺服器，沒有 Docker，小機器就能跑。
+
+帳單是內建的：95 分位和總量計費、保底和含包量、階梯價、計費池、應計金額帶預測、月度帳單凍結帶校驗和。
+
+Web 介面和終端介面支援 16 種語言。
+
 ## 快速開始
 
 1. 從這裡下載對應系統的壓縮檔： [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -32,6 +38,79 @@ macOS：先在該目錄執行 `xattr -dr com.apple.quarantine .`。
 - 把設備的流量匯出指向伺服器 IP：sFlow UDP 6343，NetFlow v5/v9 UDP 2055，IPFIX UDP 4739（監聽所有網卡；每個連接埠都接收所有協定）。
 - 剛啟動時沒資料很正常，稍等一下：設備送來第一個封包後幾秒內就會出現在 **設定** 裡，圖表大約晚 1 分鐘。NetFlow v9/IPFIX 要先等到設備的範本；設備還沒回報取樣率時，記錄最多暫存 5 分鐘（`-sampling-wait`），之後按 1:1 計入。
 - 執行需求：不用安裝任何相依套件。不要把 Web 介面直接暴露到網際網路：放在內網，或放在帶 HTTPS 的反向代理後面。
+
+## 把裝置指向它
+
+把 192.168.1.10 換成執行 traffic66 的機器位址。千兆鏈路採樣 1:1000 是個好起點；小鏈路或防火牆上，裝置允許的話就不要採樣。下面是各廠商文件裡的範例設定，請對照你的韌體版本檢查。
+
+**VyOS** (sFlow, UDP 6343)
+
+```
+set system sflow interface eth0
+set system sflow sampling-rate 1000
+set system sflow polling 30
+set system sflow server 192.168.1.10 port 6343
+commit
+```
+
+**MikroTik RouterOS** (NetFlow v9, UDP 2055)
+
+```
+/ip traffic-flow set enabled=yes interfaces=all active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.168.1.10 port=2055 version=9 v9-template-timeout=1m
+```
+
+**Cisco IOS / IOS XE** (NetFlow v9, UDP 2055)
+
+```
+flow record TRAFFIC66
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match ip protocol
+ match interface input
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp sys-uptime first
+ collect timestamp sys-uptime last
+flow exporter TRAFFIC66
+ destination 192.168.1.10
+ transport udp 2055
+ template data timeout 60
+flow monitor TRAFFIC66
+ record TRAFFIC66
+ exporter TRAFFIC66
+ cache timeout active 60
+ cache timeout inactive 15
+interface GigabitEthernet0/1
+ ip flow monitor TRAFFIC66 input
+```
+
+**FortiGate** (NetFlow v9, UDP 2055; FortiOS 7.2 and later)
+
+```
+config system netflow
+    set active-flow-timeout 60
+    set inactive-flow-timeout 15
+    set template-tx-timeout 60
+    config collectors
+        edit 1
+            set collector-ip 192.168.1.10
+            set collector-port 2055
+        next
+    end
+end
+config system interface
+    edit "wan1"
+        set netflow-sampler both
+    next
+end
+```
+
+**pfSense**：安裝 softflowd 套件，在 **Services > softflowd** 裡選介面，主機填 192.168.1.10，連接埠 2055，版本 9。pfSense Plus 也可以用 **Firewall > Packet Flow Data (pflow)**。
+
+**OPNsense**：**Reporting > NetFlow** 裡選介面，版本 9，目的地填 192.168.1.10:2055，點 Apply。
 
 ## 常用命令
 
@@ -95,6 +174,8 @@ macOS：先在該目錄執行 `xattr -dr com.apple.quarantine .`。
 <img src="images/geo.png" alt="地理與業者" width="49%"> <img src="images/interfaces.png" alt="介面核對" width="49%">
 
 <img src="images/tui-top.png" alt="TUI" width="49%">
+
+<img src="images/paths.png" alt="流路徑" width="49%"> <img src="images/findings.png" alt="發現" width="49%">
 
 ## 完整手冊
 
