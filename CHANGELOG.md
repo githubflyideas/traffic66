@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## Unreleased
+
+- **Geo databases.** Strengthened validation of uploaded and downloaded database files: a file over its size limit, or a damaged one, is refused whole instead of being installed in part.
+
 ## 2.26.5
 
 - **README.** Fresh screenshots of the current interface in all 16 languages, and a new section with example exporter configurations for VyOS, MikroTik, Cisco, FortiGate, pfSense and OPNsense that can be copied as they are.

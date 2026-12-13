@@ -2,11 +2,13 @@ package api
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"net/http/httptest"
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/githubflyideas/traffic66/internal/enrich"
@@ -59,5 +61,47 @@ func TestGeoUpload(t *testing.T) {
 	}
 	if n := len(s.ASN.Sources()); n != 3 {
 		t.Errorf("%d sources", n)
+	}
+}
+
+// A gzipped table that decompresses past the limit is refused whole
+// (413 too_big), never installed shortened; a damaged checksum is
+// refused too; a sound upload still installs.
+func TestGeoUploadGzipLimits(t *testing.T) {
+	old := maxGeoUpload
+	maxGeoUpload = 1024
+	defer func() { maxGeoUpload = old }()
+	gz := func(plain string) []byte {
+		var buf bytes.Buffer
+		zw := gzip.NewWriter(&buf)
+		zw.Write([]byte(plain))
+		zw.Close()
+		return buf.Bytes()
+	}
+	line := "198.51.100.0\t198.51.100.255\t64501\tNL\tExample Table Net\n"
+	dir := t.TempDir()
+	s := &Server{ASN: enrich.NewASNDB(), DataDir: dir}
+	up := func(b []byte) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		s.putGeo(w, httptest.NewRequest("POST", "/api/geo", bytes.NewReader(b)))
+		return w
+	}
+	// decompresses to well over 4*1024, compresses to well under 1024
+	if w := up(gz(strings.Repeat(line, 200))); w.Code != 413 || !strings.Contains(w.Body.String(), `"code":"too_big"`) {
+		t.Fatalf("oversized: %d %s", w.Code, w.Body)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "asn.tsv.gz")); err == nil {
+		t.Error("oversized upload was installed")
+	}
+	bad := gz(line)
+	bad[len(bad)-8] ^= 0xff // the gzip checksum
+	if w := up(bad); w.Code != 400 {
+		t.Fatalf("damaged checksum: %d %s", w.Code, w.Body)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "asn.tsv.gz")); err == nil {
+		t.Error("damaged upload was installed")
+	}
+	if w := up(gz(line)); w.Code != 200 || !strings.Contains(w.Body.String(), `"installed":"asn.tsv.gz"`) {
+		t.Fatalf("sound upload: %d %s", w.Code, w.Body)
 	}
 }

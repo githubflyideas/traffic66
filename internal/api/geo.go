@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -15,7 +16,32 @@ import (
 )
 
 // maxGeoUpload bounds an uploaded database (GeoLite2-City is about 70 MB).
-const maxGeoUpload = 512 << 20
+// A var so tests can shrink it.
+var maxGeoUpload int64 = 512 << 20
+
+// gunzipLimited decompresses a gzip stream of at most limit bytes. One
+// extra byte is read to tell "exactly at the limit" from "over it": over
+// the limit is an error, never a silently shortened database. Reading to
+// the end also verifies the gzip checksum.
+func gunzipLimited(r io.Reader, limit int64) ([]byte, error) {
+	zr, err := gzip.NewReader(r)
+	if err != nil {
+		return nil, err
+	}
+	b, err := io.ReadAll(io.LimitReader(zr, limit+1))
+	if err != nil {
+		zr.Close()
+		return nil, err
+	}
+	if int64(len(b)) > limit {
+		zr.Close()
+		return nil, &http.MaxBytesError{Limit: limit}
+	}
+	if err := zr.Close(); err != nil {
+		return nil, err
+	}
+	return b, nil
+}
 
 func (s *Server) getGeo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"sources": s.ASN.Sources()})
@@ -58,13 +84,14 @@ func (s *Server) putGeo(w http.ResponseWriter, r *http.Request) {
 	default:
 		plain := b
 		if len(b) > 2 && b[0] == 0x1f && b[1] == 0x8b {
-			zr, err := gzip.NewReader(bytes.NewReader(b))
-			if err != nil {
-				failInput(w, err)
-				return
-			}
-			if plain, err = io.ReadAll(io.LimitReader(zr, 4*maxGeoUpload)); err != nil {
-				fail(w, badf("gzip: %v", err))
+			var err error
+			if plain, err = gunzipLimited(bytes.NewReader(b), 4*maxGeoUpload); err != nil {
+				var mbe *http.MaxBytesError
+				if errors.As(err, &mbe) {
+					fail(w, err) // 413 too_big; nothing is installed
+				} else {
+					fail(w, badf("gzip: %v", err))
+				}
 				return
 			}
 		}
