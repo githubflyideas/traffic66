@@ -1,8 +1,9 @@
 package api
 
 import (
-	"compress/gzip"
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -58,12 +59,21 @@ func download(ctx context.Context, url string) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", url, resp.Status)
 	}
-	zr, err := gzip.NewReader(io.LimitReader(resp.Body, maxGeoUpload))
+	// Both the download and what it decompresses to are bounded, and
+	// over either bound is an error, never a silently shortened file.
+	gz, err := io.ReadAll(io.LimitReader(resp.Body, maxGeoUpload+1))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", url, err)
 	}
-	b, err := io.ReadAll(io.LimitReader(zr, maxGeoUpload))
+	if int64(len(gz)) > maxGeoUpload {
+		return nil, fmt.Errorf("%s: over the %d byte size limit", url, maxGeoUpload)
+	}
+	b, err := gunzipLimited(bytes.NewReader(gz), maxGeoUpload)
 	if err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			return nil, fmt.Errorf("%s: over the %d byte size limit", url, maxGeoUpload)
+		}
 		return nil, fmt.Errorf("%s: %w", url, err)
 	}
 	return b, nil

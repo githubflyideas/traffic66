@@ -132,3 +132,53 @@ func TestDBIPUpdate(t *testing.T) {
 		t.Errorf("asked %v", asked)
 	}
 }
+
+// A download over the size limit, compressed or decompressed, and one
+// with a damaged checksum are errors, never shortened databases.
+func TestDBIPDownloadLimits(t *testing.T) {
+	old := maxGeoUpload
+	maxGeoUpload = 1024
+	defer func() { maxGeoUpload = old }()
+	gz := func(plain []byte) []byte {
+		var buf bytes.Buffer
+		zw := gzip.NewWriter(&buf)
+		zw.Write(plain)
+		zw.Close()
+		return buf.Bytes()
+	}
+	var body []byte
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(body)
+	}))
+	defer ts.Close()
+	// decompresses past the limit
+	body = gz(bytes.Repeat([]byte("x"), 4096))
+	if _, err := download(t.Context(), ts.URL); err == nil || !strings.Contains(err.Error(), "size limit") {
+		t.Errorf("decompressed oversize: %v", err)
+	}
+	// compressed past the limit (incompressible bytes)
+	raw := make([]byte, 4096)
+	x := uint32(1)
+	for i := range raw {
+		x = x*1664525 + 1013904223
+		raw[i] = byte(x >> 24)
+	}
+	body = gz(raw)
+	if int64(len(body)) <= maxGeoUpload {
+		t.Fatalf("fixture compresses to %d, want over %d", len(body), maxGeoUpload)
+	}
+	if _, err := download(t.Context(), ts.URL); err == nil || !strings.Contains(err.Error(), "size limit") {
+		t.Errorf("compressed oversize: %v", err)
+	}
+	// damaged checksum
+	body = gz([]byte("hello"))
+	body[len(body)-8] ^= 0xff
+	if _, err := download(t.Context(), ts.URL); err == nil {
+		t.Error("damaged checksum accepted")
+	}
+	// sound download
+	body = gz([]byte("hello"))
+	if b, err := download(t.Context(), ts.URL); err != nil || string(b) != "hello" {
+		t.Errorf("sound download: %q %v", b, err)
+	}
+}
