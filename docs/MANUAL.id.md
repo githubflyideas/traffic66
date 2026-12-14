@@ -610,6 +610,8 @@ Antarmuka web memakai HTTP biasa: di jaringan yang tidak tepercaya, gunakan
 Anda. Community SNMP disimpan sebagai teks biasa; gunakan community
 read-only.
 
+HTTPS juga bisa dinyalakan di halaman: **Pengaturan → Sertifikat SSL**. Sertifikat swatanda tangan (dibuat di sini, berlaku setahun, memperbarui sendiri) dan sertifikat yang diunggah gratis di semua instalasi; sertifikat otomatis Let's Encrypt adalah fitur terdaftar. Port yang sama lalu menjawab HTTP dan HTTPS, dan HTTP dapat dialihkan ke HTTPS. Sertifikat otomatis memerlukan server ini dapat dijangkau dari internet publik: domain harus menunjuk ke server ini dan port 80 serta 443 harus sampai ke sini (teruskan port bila di belakang NAT) — tanpa itu otoritas tidak dapat memeriksa domain, jadi gunakan sertifikat swatanda tangan atau yang diunggah. Mematikan HTTPS di halaman menghapus sertifikat dan kunci yang tersimpan. Bila flag `-tls` diberikan, flag itu yang berlaku dan halaman hanya menampilkan sertifikat yang dipakai.
+
 | Gejala | Solusi |
 |---|---|
 | "waiting for the sampling rate" | Ekspor sampler options, atau `unsampled` di baris perangkat |

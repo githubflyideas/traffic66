@@ -529,6 +529,8 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 
 Web 界面使用明文 HTTP：在不可信的网络中，请使用 `-addr 127.0.0.1:8066` 并在前面加一层 TLS 代理（`caddy reverse-proxy --from traffic66.example.com --to 127.0.0.1:8066`），或使用 SSH 隧道。UDP 端口只对你的设备放行。SNMP community 以明文保存；请使用只读 community。
 
+HTTPS 也可以在页面里开启：**设置 → SSL 证书**。自签证书（本机生成、有效期一年、自动续期）和上传证书在所有安装上都免费；自动 Let's Encrypt 证书是注册功能。同一个端口随后同时应答 HTTP 和 HTTPS，HTTP 可以重定向到 HTTPS。自动证书需要本机能从公网到达：域名须解析到本机，80 和 443 端口须能到达本机（在 NAT 后面时做端口转发）——做不到时证书机构无法验证域名，请改用自签或上传证书。在页面里关闭 HTTPS 会删除保存的证书和私钥。给了 `-tls` 参数时以参数为准，页面只显示正在使用的证书。
+
 | 现象 | 解决方法 |
 |---|---|
 | "waiting for the sampling rate" | 导出采样器选项，或在设备行上使用 `unsampled` |

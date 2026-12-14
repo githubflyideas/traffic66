@@ -3296,10 +3296,10 @@ views.geodb = async (el) => {
 // Settings has three tabs: the settings themselves, the inventory (the
 // names of addresses) and one's account. Capture files and offline mode
 // have only the account.
-const SET_TABS = [['sources', 'nav.sources'], ['account', 'nav.account'], ['tokens', 'acct.tok_title'], ['auth', 'nav.auth'], ['geodb', 'nav.geodb'], ['license', 'nav.license']];
-const SET_VIEWS = new Set(['sources', 'account', 'tokens', 'auth', 'geodb', 'license']);
+const SET_TABS = [['sources', 'nav.sources'], ['account', 'nav.account'], ['tokens', 'acct.tok_title'], ['auth', 'nav.auth'], ['geodb', 'nav.geodb'], ['ssl', 'nav.ssl'], ['license', 'nav.license']];
+const SET_VIEWS = new Set(['sources', 'account', 'tokens', 'auth', 'geodb', 'ssl', 'license']);
 const setTabs = cur => {
-  const tabs = SET_TABS.filter(([v]) => (v === 'account' || v === 'license' || !(inSB() || offlineMode)) && !(v === 'license' && whiteHidden()) && (v !== 'auth' || authAvail) && (v !== 'tokens' || !!(me && me.admin && !me.fixed && !me.must_change)));
+  const tabs = SET_TABS.filter(([v]) => (v === 'account' || v === 'license' || !(inSB() || offlineMode)) && !(v === 'license' && whiteHidden()) && (v !== 'auth' || authAvail) && (v !== 'tokens' || !!(me && me.admin && !me.fixed && !me.must_change)) && (v !== 'ssl' || !!(me && me.admin)));
   return `<div class="seg settabs" role="tablist">${tabs.map(([v, k]) =>
     `<button role="tab" data-settab="${v}" aria-selected="${cur === v}">${esc(t(k))}</button>`).join('')}</div>`;
 };
@@ -3343,6 +3343,114 @@ async function brandPanel(el) {
 // whiteHidden: on a white labelled installation, what names the product
 // (the licence page, the manual) is not shown to people who do not run it.
 const whiteHidden = () => BRAND.white && !(me && me.admin);
+
+views.ssl = async (el) => {
+  if (!(me && me.admin)) { go('overview'); return; }
+  el.innerHTML = `${setTabs('ssl')}<div class="grid"><div class="panel c12" id="sslPanel"><div class="empty">${esc(t('loading'))}</div></div></div>`;
+  const res = await fetch('/api/ssl');
+  const st = await res.json().catch(() => ({}));
+  if (!el.isConnected) return;
+  const box = $('#sslPanel');
+  if (!res.ok) {
+    box.innerHTML = `<div class="ph"><h2>${esc(t('ssl.title'))}</h2></div><div class="verdict bad">${esc(failText(res, st))}</div>`;
+    return;
+  }
+  const locked = !!st.cli_locked;
+  const dis = locked ? ' disabled' : '';
+  const fmtExp = s => s ? String(s).slice(0, 10) : '—';
+  const acmeOK = paid();
+  const modeOpts = [
+    ['off', t('ssl.mode_off')],
+    ['self', t('ssl.mode_self')],
+    ['upload', t('ssl.mode_upload')],
+    ['acme', t('ssl.mode_acme') + (acmeOK ? '' : ' — ' + t('ssl.acme_registered'))],
+  ];
+  box.innerHTML = `<div class="ph"><h2>${esc(t('ssl.title'))}</h2><span class="sub">${esc(t('ssl.sub'))}</span>
+    <span class="tag ${st.active ? 'ok' : ''}" style="margin-inline-start:auto">${esc(st.active ? t('ssl.status_active') : t('ssl.status_off'))}</span></div>
+    ${locked ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t('ssl.cli_locked'))}</div>` : ''}
+    ${st.error ? `<div class="verdict bad" style="margin:0 0 12px">${esc(st.error)}</div>` : ''}
+    ${st.active ? `<div class="slform" style="margin-bottom:14px">
+      <div class="afield"><label>${esc(t('ssl.names'))}</label><div>${esc((st.names || []).join(', ') || '—')}</div></div>
+      <div class="afield"><label>${esc(t('ssl.expires'))}</label><div>${esc(fmtExp(st.not_after))}</div></div>
+      ${st.fingerprint ? `<div class="afield slwide"><label>${esc(t('ssl.fingerprint'))}</label><div class="mono" style="word-break:break-all">${esc(st.fingerprint)}</div></div>` : ''}
+    </div>` : ''}
+    <div class="slform">
+      <div class="afield slwide"><label for="sslMode">${esc(t('ssl.mode'))}</label>
+        <select id="sslMode"${dis}>${modeOpts.map(([v, l]) => `<option value="${v}"${st.mode === v ? ' selected' : ''}${v === 'acme' && !acmeOK && st.mode !== 'acme' ? ' disabled' : ''}>${esc(l)}</option>`).join('')}</select></div>
+      <div class="afield slwide" id="sslSelfRow"><label for="sslSANs">${esc(t('ssl.sans'))}</label>
+        <input id="sslSANs" value="${esc((st.sans || []).join(', '))}" placeholder="${esc(t('ssl.sans_ph'))}" spellcheck="false"${dis}></div>
+      <div class="afield slwide" id="sslUploadCertRow"><label for="sslCert">${esc(t('ssl.cert_pem'))}</label>
+        <textarea class="inv" id="sslCert" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----"${dis}></textarea>
+        <div style="margin-top:6px"><label class="btn" style="cursor:pointer"><input type="file" id="sslCertFile" accept=".pem,.crt,.cer" hidden${dis}>${esc(t('lic.choose'))}</label></div></div>
+      <div class="afield slwide" id="sslUploadKeyRow"><label for="sslKey">${esc(t('ssl.key_pem'))}</label>
+        <textarea class="inv" id="sslKey" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----"${dis}></textarea>
+        <div style="margin-top:6px"><label class="btn" style="cursor:pointer"><input type="file" id="sslKeyFile" accept=".pem,.key" hidden${dis}>${esc(t('lic.choose'))}</label></div></div>
+      <div class="afield" id="sslAcmeDomRow"><label for="sslDomains">${esc(t('ssl.domains'))}</label>
+        <input id="sslDomains" value="${esc((st.domains || []).join(', '))}" placeholder="monitor.example.com" spellcheck="false"${dis}></div>
+      <div class="afield" id="sslAcmeEmailRow"><label for="sslEmail">${esc(t('ssl.email'))}</label>
+        <input id="sslEmail" type="email" value="${esc(st.email || '')}" placeholder="admin@example.com" spellcheck="false"${dis}></div>
+      <div class="afield slwide" id="sslAcmeNoteRow"><div class="muted" style="font-size:var(--fs-4)">${esc(t('ssl.acme_note'))}</div></div>
+      <div class="afield slwide" id="sslRedirRow"><label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+        <input type="checkbox" id="sslRedirect"${st.redirect ? ' checked' : ''}${dis}><span>${esc(t('ssl.redirect'))}</span></label></div>
+    </div>
+    <div class="afbtns" style="justify-content:flex-start;margin-top:12px;gap:10px">
+      ${!locked ? `<button class="btn primary" id="sslSave">${esc(t('acct.save'))}</button>` : ''}
+      ${(st.mode === 'self' || st.mode === 'upload') && st.active ? `<button class="btn" id="sslDl">${esc(t('ssl.download_cert'))}</button>` : ''}
+      <span id="sslMsg" class="slmsg" role="status"></span>
+    </div>`;
+
+  const modeEl = $('#sslMode');
+  const syncMode = () => {
+    const m = modeEl.value;
+    $('#sslSelfRow').style.display = m === 'self' ? '' : 'none';
+    $('#sslUploadCertRow').style.display = m === 'upload' ? '' : 'none';
+    $('#sslUploadKeyRow').style.display = m === 'upload' ? '' : 'none';
+    $('#sslAcmeDomRow').style.display = m === 'acme' ? '' : 'none';
+    $('#sslAcmeEmailRow').style.display = m === 'acme' ? '' : 'none';
+    $('#sslAcmeNoteRow').style.display = m === 'acme' ? '' : 'none';
+    $('#sslRedirRow').style.display = m === 'off' ? 'none' : '';
+  };
+  modeEl.onchange = syncMode;
+  syncMode();
+
+  if ($('#sslCertFile')) $('#sslCertFile').onchange = async e => {
+    const f = e.target.files[0]; if (f) $('#sslCert').value = await f.text(); e.target.value = '';
+  };
+  if ($('#sslKeyFile')) $('#sslKeyFile').onchange = async e => {
+    const f = e.target.files[0]; if (f) $('#sslKey').value = await f.text(); e.target.value = '';
+  };
+  if ($('#sslDl')) $('#sslDl').onclick = async () => {
+    const r = await fetch('/api/ssl/cert');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.pem) { const m = $('#sslMsg'); m.className = 'slmsg bad'; m.textContent = failText(r, j); return; }
+    const blob = new Blob([j.pem], {type: 'application/x-pem-file'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = j.filename || 'traffic66.crt';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  if ($('#sslSave')) $('#sslSave').onclick = async () => {
+    const m = $('#sslMsg');
+    const split = v => v.split(/[\s,]+/).map(x => x.trim()).filter(Boolean);
+    const body = {
+      mode: modeEl.value,
+      redirect: !!$('#sslRedirect').checked,
+      sans: split($('#sslSANs').value),
+      domains: split($('#sslDomains').value),
+      email: $('#sslEmail').value.trim(),
+      cert_pem: $('#sslCert').value,
+      key_pem: $('#sslKey').value,
+    };
+    const r = await fetch('/api/ssl', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { m.className = 'slmsg bad'; m.textContent = j.detail || failText(r, j); return; }
+    await loadStatus();
+    await views.ssl(el);
+    const m2 = $('#sslMsg');
+    if (m2) { m2.className = 'slmsg ok'; m2.textContent = t('acct.saved'); }
+  };
+};
 
 views.license = async (el) => {
   if (whiteHidden()) { go('overview'); return; }

@@ -654,6 +654,8 @@ tunnel. What is worth avoiding is the default: plain HTTP on every
 interface, which sends the password and the session cookie across the
 network in the clear. Allow the UDP ports only from your devices. SNMP communities are stored in clear text; use read-only ones.
 
+HTTPS can also be switched on in the page: **Settings → SSL Certificate**. A self-signed certificate (made here, kept for a year, renewed by itself) and an uploaded certificate are free on every installation; automatic Let's Encrypt certificates are a registered feature. The same port then answers both HTTP and HTTPS, and HTTP can be redirected to HTTPS. Automatic certificates need this server reachable from the public internet: the domain must resolve to it, and ports 80 and 443 must reach it (forward them if it sits behind NAT) — without that the authority cannot check the domain, so use a self-signed or uploaded certificate instead. Switching HTTPS off in the page removes the stored certificate and key. When the `-tls` flags are given they win, and the page only reports the certificate in use.
+
 | Symptom | Fix |
 |---|---|
 | "waiting for the sampling rate" | Export sampler options, or `unsampled` on the device line |

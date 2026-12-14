@@ -905,13 +905,20 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 // are handed to anyone who opens the page, and somebody who does not
 // trust the certificate yet cannot sign in to fetch it.
 func (s *Server) certDownload(w http.ResponseWriter, r *http.Request) {
-	if s.Cert == nil || !s.Cert.SelfSigned || s.Cert.CertPath == "" {
-		utilHeaders(w)
-		writeErr(w, http.StatusNotFound, "not_found", nil)
-		return
+	var b []byte
+	if s.Cert != nil && s.Cert.SelfSigned && s.Cert.CertPath != "" {
+		var err error
+		b, err = os.ReadFile(s.Cert.CertPath)
+		if err != nil {
+			b = nil
+		}
+	} else if s.SSL != nil {
+		st := s.SSL.Status()
+		if st.SelfSigned {
+			b, _ = s.SSL.CertPEM()
+		}
 	}
-	b, err := os.ReadFile(s.Cert.CertPath)
-	if err != nil {
+	if len(b) == 0 {
 		utilHeaders(w)
 		writeErr(w, http.StatusNotFound, "not_found", nil)
 		return
@@ -925,15 +932,29 @@ func (s *Server) certDownload(w http.ResponseWriter, r *http.Request) {
 // settings page can show the fingerprint a browser warned about. nil over
 // plain HTTP.
 func (s *Server) certInfo() any {
-	if s.Cert == nil {
-		return nil
+	if s.Cert != nil {
+		return map[string]any{
+			"self_signed": s.Cert.SelfSigned,
+			"names":       s.Cert.Names,
+			"fingerprint": s.Cert.Fingerprint,
+			"expires":     s.Cert.NotAfter.UTC().Format("2006-01-02"),
+		}
 	}
-	return map[string]any{
-		"self_signed": s.Cert.SelfSigned,
-		"names":       s.Cert.Names,
-		"fingerprint": s.Cert.Fingerprint,
-		"expires":     s.Cert.NotAfter.UTC().Format("2006-01-02"),
+	if s.SSL != nil {
+		st := s.SSL.Status()
+		if st.Active {
+			out := map[string]any{
+				"self_signed": st.SelfSigned,
+				"names":       st.Names,
+				"fingerprint": st.Fingerprint,
+			}
+			if !st.NotAfter.IsZero() {
+				out["expires"] = st.NotAfter.UTC().Format("2006-01-02")
+			}
+			return out
+		}
 	}
+	return nil
 }
 
 func (s *Server) licenseState() any {

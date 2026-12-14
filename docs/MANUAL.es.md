@@ -612,6 +612,8 @@ La interfaz web es HTTP simple: en redes no confiables use
 equipos. Las comunidades SNMP se guardan en texto claro; use comunidades de
 solo lectura.
 
+HTTPS también se puede activar en la página: **Ajustes → Certificado SSL**. Un certificado autofirmado (creado aquí, válido un año, renovado por sí solo) y un certificado subido son gratuitos en toda instalación; los certificados automáticos de Let's Encrypt son una función de registro. El mismo puerto responde entonces a HTTP y HTTPS, y HTTP puede redirigirse a HTTPS. Los certificados automáticos necesitan que este servidor sea alcanzable desde internet: el dominio debe apuntar a él y los puertos 80 y 443 deben llegar a él (rediríjalos si está tras NAT); sin eso la autoridad no puede comprobar el dominio, así que use un certificado autofirmado o subido. Apagar HTTPS en la página elimina el certificado y la clave guardados. Si se dan las opciones `-tls`, mandan ellas y la página solo muestra el certificado en uso.
+
 | Síntoma | Solución |
 |---|---|
 | "esperando la tasa de muestreo" | Exporte las opciones del muestreador, o `unsampled` en la línea del equipo |
