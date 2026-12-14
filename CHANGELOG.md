@@ -3,7 +3,7 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
-## Unreleased
+## 2.26.6
 
 - **Geo databases.** Strengthened validation of uploaded and downloaded database files: a file over its size limit, or a damaged one, is refused whole instead of being installed in part.
 
