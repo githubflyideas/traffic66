@@ -1204,5 +1204,7 @@
 "ssl.expires": "Válido até",
 "ssl.fingerprint": "Impressão digital SHA-256",
 "ssl.download_cert": "Baixar certificado (.crt)",
-"ssl.cli_locked": "O certificado está bloqueado pelas opções -tls da linha de comando."
+"ssl.cli_locked": "O certificado está bloqueado pelas opções -tls da linha de comando.",
+"ssl.plain_warn": "HTTP em texto simples: logins, senhas e dados de tráfego cruzam a rede sem criptografia. Use apenas numa rede interna confiável ou atrás de um proxy reverso que termina o TLS.",
+"ssl.cli_http_locked": "O HTTP em texto simples está bloqueado pela opção -http da linha de comando e não pode ser alterado aqui. Inicie sem -http para ativar o HTTPS."
 }

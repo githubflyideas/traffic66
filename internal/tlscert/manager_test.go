@@ -436,3 +436,91 @@ func TestConcurrentApplyAndHandshake(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// A fresh installation starts on HTTPS: EnsureDefaultSelf switches a
+// self-signed certificate on, without the HTTP redirect, and persists
+// it. A saved configuration — including plain HTTP chosen in the page
+// — is never overridden.
+func TestEnsureDefaultSelf(t *testing.T) {
+	dir := t.TempDir()
+	m, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	on, err := m.EnsureDefaultSelf()
+	if err != nil || !on {
+		t.Fatalf("fresh: on=%v err=%v", on, err)
+	}
+	st := m.Status()
+	if st.Mode != ModeSelf || !st.Active || !st.SelfSigned || st.Redirect {
+		t.Fatalf("fresh status: %+v", st)
+	}
+	if cert, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || cert == nil {
+		t.Fatalf("fresh certificate: %v %v", cert, err)
+	}
+	// Persisted: a new manager sees it, and the default does not
+	// switch it again.
+	m2, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if on, err := m2.EnsureDefaultSelf(); err != nil || on {
+		t.Fatalf("saved self: on=%v err=%v", on, err)
+	}
+	if st := m2.Status(); st.Mode != ModeSelf || !st.Active {
+		t.Fatalf("saved self status: %+v", st)
+	}
+	// The owner switches to plain HTTP; the default must not undo it.
+	if _, err := m2.Apply(ApplyRequest{Mode: ModeOff}); err != nil {
+		t.Fatal(err)
+	}
+	m3, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if on, err := m3.EnsureDefaultSelf(); err != nil || on {
+		t.Fatalf("saved off: on=%v err=%v", on, err)
+	}
+	if st := m3.Status(); st.Mode != ModeOff || st.Active {
+		t.Fatalf("saved off status: %+v", st)
+	}
+}
+
+// The -http flag locks plain HTTP for the run without touching the
+// saved configuration: the page cannot change it, no certificate is
+// served, and starting without the flag brings HTTPS back.
+func TestHTTPLocked(t *testing.T) {
+	dir := t.TempDir()
+	m, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.EnsureDefaultSelf(); err != nil {
+		t.Fatal(err)
+	}
+	m.SetHTTPLocked()
+	st := m.Status()
+	if st.Mode != ModeOff || st.Active || !st.CLILocked || !st.CLIHTTP {
+		t.Fatalf("locked status: %+v", st)
+	}
+	if m.Active() {
+		t.Fatal("locked manager reports HTTPS active")
+	}
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf}); err == nil || !strings.Contains(err.Error(), "-http") {
+		t.Fatalf("apply while locked: %v", err)
+	}
+	if _, err := m.GetCertificate(&tls.ClientHelloInfo{}); err == nil {
+		t.Fatal("locked manager serves a certificate")
+	}
+	if on, err := m.EnsureDefaultSelf(); err != nil || on {
+		t.Fatalf("default while locked: on=%v err=%v", on, err)
+	}
+	// The saved configuration survived the locked run.
+	m2, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := m2.Status(); st.Mode != ModeSelf || !st.Active {
+		t.Fatalf("after locked run: %+v", st)
+	}
+}

@@ -57,7 +57,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.26.7"
+const devVersion = "2.26.8"
 
 func init() {
 	if version == "" {
@@ -281,7 +281,7 @@ func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }
 type serveFlags struct {
 	addr, data, listen, user, password, asn, inventory string
 	tlsCert, tlsKey, publicURL, trustedProxies         string
-	tls                                                bool
+	tls, http                                          bool
 	dnsUpstream                                        string
 	noDNS                                              bool
 	threats                                            multiFlag
@@ -323,7 +323,8 @@ func serve(args []string, demo bool) {
 	}
 	fs.StringVar(&f.addr, "addr", ":8066", "web UI and API address")
 	fs.StringVar(&f.data, "data", defData, "data directory")
-	fs.BoolVar(&f.tls, "tls", false, "serve the web UI over HTTPS with a certificate traffic66 keeps in the data directory")
+	fs.BoolVar(&f.tls, "tls", false, "serve the web UI over HTTPS with a certificate traffic66 keeps in the data directory (a fresh installation already starts on HTTPS; see -http)")
+	fs.BoolVar(&f.http, "http", false, "serve the web UI over plain HTTP for this run, whatever Settings says (behind a reverse proxy that ends TLS, or on a trusted internal network)")
 	fs.StringVar(&f.tlsCert, "tls-cert", "", "serve the web UI over HTTPS with this certificate")
 	fs.StringVar(&f.tlsKey, "tls-key", "", "the private key for -tls-cert")
 	fs.StringVar(&f.publicURL, "public-url", "", "the address browsers use behind a reverse proxy, e.g. https://traffic66.example.org (see the manual)")
@@ -387,6 +388,12 @@ func serve(args []string, demo bool) {
 		l.Close()
 	}
 
+	// A fresh installation is one with neither a password file nor a
+	// database yet, judged before this start creates either. It
+	// starts on HTTPS with a self-signed certificate; an installation
+	// that already exists keeps the scheme it has until its owner
+	// switches in Settings, so an upgrade never moves anybody.
+	freshInstall := isFreshInstall(f.data)
 	if err := os.MkdirAll(f.data, 0o755); err != nil {
 		fatalf("cannot create the data directory: %v; choose one with -data", err)
 	}
@@ -702,6 +709,22 @@ func serve(args []string, demo bool) {
 	}
 	sslMgr.SetACMEAllowed(demo || (lic != nil && lic.State().Registered()))
 	srv.SSL = sslMgr
+	if f.http {
+		sslMgr.SetHTTPLocked()
+		log.Printf("web UI: plain HTTP for this run (-http); sign-ins and data cross the network unencrypted")
+	} else if freshInstall && !demo && offline == nil && tlsCfg == nil {
+		if on, err := sslMgr.EnsureDefaultSelf(); err != nil {
+			// HTTPS by default must not keep a fresh installation
+			// from starting at all: say so and serve plain HTTP,
+			// which Settings can switch on once the cause is fixed.
+			log.Printf("web UI: could not start on HTTPS (%v); serving plain HTTP, switch it on in Settings -> SSL Certificate", err)
+		} else if on {
+			st := sslMgr.Status()
+			log.Printf("web UI: HTTPS with a self-signed certificate made here, valid for %s until %s", strings.Join(st.Names, ", "), st.NotAfter.Format("2006-01-02"))
+			log.Printf("web UI certificate fingerprint (SHA-256): %s", st.Fingerprint)
+			log.Printf("your browser will warn about it once; check that fingerprint, download the certificate in Settings -> SSL Certificate to trust it, or switch to plain HTTP there")
+		}
+	}
 	ln, err := net.Listen("tcp", f.addr)
 	if err != nil {
 		fatalf("web: %v", err)
@@ -747,7 +770,7 @@ func serve(args []string, demo bool) {
 	}
 	if doubleClick {
 		log.Printf("opening the web UI in your browser; close this window to stop traffic66")
-		tui.OpenBrowser("http://" + displayAddr(ln.Addr()))
+		tui.OpenBrowser(scheme + "://" + displayAddr(ln.Addr()))
 	}
 
 	<-ctx.Done()
@@ -1321,6 +1344,8 @@ func (f *serveFlags) check() error {
 		}
 	}
 	switch {
+	case f.http && (f.tls || f.tlsCert != "" || f.tlsKey != ""):
+		return fmt.Errorf("-http and the -tls flags say opposite things; give one or the other")
 	case f.retention < 1 || f.retention > 3650:
 		return fmt.Errorf("-retention-days %d: use 1 to 3650", f.retention)
 	case !(f.mem > 0 && f.mem <= 0.8):
@@ -1347,6 +1372,19 @@ func (f *serveFlags) check() error {
 		}
 	}
 	return nil
+}
+
+// isFreshInstall reports whether the data directory holds no earlier
+// installation: no password file and no database. Files a user may
+// drop in before the first start (inventory, a licence, a Geo table)
+// do not make it an old installation.
+func isFreshInstall(dir string) bool {
+	for _, name := range []string{auth.FileName, "traffic66.duckdb"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // parsePublicURL reads -public-url: http or https and a host, nothing more

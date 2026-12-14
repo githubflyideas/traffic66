@@ -3,6 +3,10 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.8
+
+- **HTTPS by default on a fresh installation.** A new installation starts on HTTPS with a self-signed certificate (no HTTP redirect, so the first visit is not pushed into the browser warning twice); switch to plain HTTP in Settings → SSL Certificate — the page warns that sign-ins and data then cross the network unencrypted — or start with `-http` to force plain HTTP for that run, which locks the page the way the `-tls` flags do. An existing installation keeps its current scheme when it upgrades, so nobody is moved by an update.
+
 ## 2.26.7
 
 - **HTTPS in the page.** Settings gains an SSL Certificate tab: switch HTTPS on or off without a restart, on the same port. A self-signed certificate (made here, valid a year, renewed by itself) and an uploaded certificate are free on every installation; automatic Let's Encrypt certificates are a registered feature. Automatic certificates need this server reachable from the public internet — the domain resolving to it and ports 80 and 443 reaching it — and the page, the manual and the README say so. HTTP can be redirected to HTTPS, the certificate can be downloaded, and switching HTTPS off removes the stored certificate and key. The `-tls` command-line flags keep working as before and take precedence over the page.

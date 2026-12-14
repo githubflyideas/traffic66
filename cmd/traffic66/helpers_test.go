@@ -187,6 +187,8 @@ func TestServeFlagsCheck(t *testing.T) {
 		{"listen empty name", func(f *serveFlags) { f.listen = "=:6343" }, "-listen"},
 		{"threat missing", func(f *serveFlags) { f.threats = multiFlag{"list=/nonexistent-xyz.txt"} }, "-threat"},
 		{"public url", func(f *serveFlags) { f.publicURL = "ftp://example.org" }, "-public-url"},
+		{"http and tls", func(f *serveFlags) { f.http, f.tls = true, true }, "-http"},
+		{"http and tls-cert", func(f *serveFlags) { f.http, f.tlsCert = true, "cert.pem" }, "-http"},
 	}
 	for _, tc := range bad {
 		f := ok
@@ -273,3 +275,36 @@ type fakeAddr struct{ s string }
 
 func (a *fakeAddr) Network() string { return "tcp" }
 func (a *fakeAddr) String() string  { return a.s }
+
+// A fresh installation has neither a password file nor a database;
+// either one makes it an existing installation that an upgrade must
+// not move to HTTPS on its own. Files dropped in before the first
+// start do not count.
+func TestIsFreshInstall(t *testing.T) {
+	dir := t.TempDir()
+	if !isFreshInstall(dir) {
+		t.Fatal("empty directory is not fresh")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "inventory.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !isFreshInstall(dir) {
+		t.Fatal("inventory before first start makes it old")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "traffic66.duckdb"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if isFreshInstall(dir) {
+		t.Fatal("database present but still fresh")
+	}
+	dir2 := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir2, "password"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if isFreshInstall(dir2) {
+		t.Fatal("password file present but still fresh")
+	}
+	if !isFreshInstall(filepath.Join(dir2, "not-there")) {
+		t.Fatal("missing directory is not fresh")
+	}
+}

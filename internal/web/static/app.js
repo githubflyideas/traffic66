@@ -372,7 +372,7 @@ async function resolveNames() {
 // ------------------------------------------------------------ state & API
 // the billing page is called Customer billing
 const navKey = v => v === 'billing' ? 'nav.custbilling' : v === 'tokens' ? 'acct.tok_title' : 'nav.' + v;
-const VIEWS = ['help', 'account', 'tokens', 'auth', 'license', 'integrations', 'overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'cleanup', 'sandbox', 'ifaces', 'names', 'sources', 'geodb', 'detail', 'billing'];
+const VIEWS = ['help', 'account', 'tokens', 'auth', 'license', 'integrations', 'overview', 'findings', 'topn', 'traffic', 'sankey', 'geo', 'threats', 'records', 'cleanup', 'sandbox', 'ifaces', 'names', 'sources', 'geodb', 'ssl', 'detail', 'billing'];
 const RANGES = ['15m', '30m', '1h', '6h', '12h', '24h', '7d', '30d'];
 // The selector's short labels, the same in every language (M minutes,
 // H hours, D days, W weeks); the full name is the button's tooltip.
@@ -3367,7 +3367,8 @@ views.ssl = async (el) => {
   ];
   box.innerHTML = `<div class="ph"><h2>${esc(t('ssl.title'))}</h2><span class="sub">${esc(t('ssl.sub'))}</span>
     <span class="tag ${st.active ? 'ok' : ''}" style="margin-inline-start:auto">${esc(st.active ? t('ssl.status_active') : t('ssl.status_off'))}</span></div>
-    ${locked ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t('ssl.cli_locked'))}</div>` : ''}
+    ${locked ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t(st.cli_http ? 'ssl.cli_http_locked' : 'ssl.cli_locked'))}</div>` : ''}
+    <div class="verdict warn" id="sslPlainWarn" style="margin:0 0 12px;display:none">${esc(t('ssl.plain_warn'))}</div>
     ${st.error ? `<div class="verdict bad" style="margin:0 0 12px">${esc(st.error)}</div>` : ''}
     ${st.active ? `<div class="slform" style="margin-bottom:14px">
       <div class="afield"><label>${esc(t('ssl.names'))}</label><div>${esc((st.names || []).join(', ') || '—')}</div></div>
@@ -3409,6 +3410,7 @@ views.ssl = async (el) => {
     $('#sslAcmeEmailRow').style.display = m === 'acme' ? '' : 'none';
     $('#sslAcmeNoteRow').style.display = m === 'acme' ? '' : 'none';
     $('#sslRedirRow').style.display = m === 'off' ? 'none' : '';
+    $('#sslPlainWarn').style.display = m === 'off' ? '' : 'none';
   };
   modeEl.onchange = syncMode;
   syncMode();

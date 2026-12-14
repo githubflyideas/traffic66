@@ -1204,5 +1204,7 @@
 "ssl.expires": "有效期限至",
 "ssl.fingerprint": "SHA-256 指紋",
 "ssl.download_cert": "下載憑證 (.crt)",
-"ssl.cli_locked": "目前憑證由命令列 -tls 參數鎖定，無法在網頁中修改。"
+"ssl.cli_locked": "目前憑證由命令列 -tls 參數鎖定，無法在網頁中修改。",
+"ssl.plain_warn": "明文 HTTP：登入、密碼和流量資料在網路上不加密傳輸。僅在可信內網，或在終止 TLS 的反向代理之後使用。",
+"ssl.cli_http_locked": "明文 HTTP 已被命令列 -http 鎖定，不能在此更改。去掉 -http 啟動即可開啟 HTTPS。"
 }

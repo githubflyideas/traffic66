@@ -1204,5 +1204,7 @@
 "ssl.expires": "Hiệu lực đến",
 "ssl.fingerprint": "Dấu vân tay SHA-256",
 "ssl.download_cert": "Tải xuống chứng chỉ (.crt)",
-"ssl.cli_locked": "Chứng chỉ bị khóa bởi tham số dòng lệnh -tls và không thể đổi tại đây."
+"ssl.cli_locked": "Chứng chỉ bị khóa bởi tham số dòng lệnh -tls và không thể đổi tại đây.",
+"ssl.plain_warn": "HTTP thuần: đăng nhập, mật khẩu và dữ liệu lưu lượng đi qua mạng không mã hóa. Chỉ dùng trên mạng nội bộ đáng tin cậy hoặc sau proxy ngược kết thúc TLS.",
+"ssl.cli_http_locked": "HTTP thuần bị khóa bởi cờ dòng lệnh -http và không đổi được tại đây. Khởi động không có -http để bật HTTPS."
 }

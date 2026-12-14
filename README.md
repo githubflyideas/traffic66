@@ -45,7 +45,7 @@ Upgrade, roll back and reverse proxy: [manual](docs/MANUAL.md#12-install-upgrade
 
 Devices: send sFlow to UDP 6343, NetFlow v5/v9 to UDP 2055, IPFIX to UDP 4739 on this host.
 
-Nothing to install. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet. HTTPS can be switched on in the page itself (Settings → SSL Certificate): self-signed and uploaded certificates are free; automatic Let's Encrypt certificates are a registered feature and need the domain resolving to this server with ports 80 and 443 reaching it.
+Nothing to install. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet. HTTPS can be switched on in the page itself (Settings → SSL Certificate): self-signed and uploaded certificates are free; automatic Let's Encrypt certificates are a registered feature and need the domain resolving to this server with ports 80 and 443 reaching it. A fresh installation starts on HTTPS with a self-signed certificate; switch to plain HTTP in Settings → SSL Certificate, or start with `-http` to force plain HTTP for that run. An existing installation keeps its current scheme when it upgrades.
 
 ## Point your devices at it
 

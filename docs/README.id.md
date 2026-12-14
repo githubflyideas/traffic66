@@ -38,7 +38,7 @@ Lalu:
 - Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru.
 - Arahkan perangkat ke IP server: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (semua antarmuka; setiap port menerima semua protokol).
 - Tidak ada data sesaat setelah mulai itu wajar: perangkat muncul di **Pengaturan** beberapa detik setelah paket pertamanya, dan grafik tertinggal sekitar satu menit. NetFlow v9/IPFIX perlu template perangkat terlebih dahulu; rekaman dari perangkat yang belum mengirim laju sampling-nya ditahan hingga 5 menit (`-sampling-wait`), lalu dihitung 1:1.
-- Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS. HTTPS juga bisa dinyalakan di halaman itu sendiri (Pengaturan → Sertifikat SSL): sertifikat swatanda tangan dan yang diunggah gratis; sertifikat otomatis Let's Encrypt adalah fitur terdaftar dan memerlukan domain menunjuk ke server ini serta port 80 dan 443 sampai ke sini.
+- Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS. HTTPS juga bisa dinyalakan di halaman itu sendiri (Pengaturan → Sertifikat SSL): sertifikat swatanda tangan dan yang diunggah gratis; sertifikat otomatis Let's Encrypt adalah fitur terdaftar dan memerlukan domain menunjuk ke server ini serta port 80 dan 443 sampai ke sini. Instalasi baru mulai dengan HTTPS dan sertifikat swatanda tangan; beralih ke HTTP polos di Pengaturan → Sertifikat SSL, atau mulai dengan `-http` untuk memaksa HTTP polos pada jalan ini. Instalasi yang sudah ada mempertahankan cara saat ini saat ditingkatkan.
 
 ## Arahkan perangkat Anda ke sini
 
