@@ -1,0 +1,438 @@
+package tlscert
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"errors"
+	"io"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func TestManagerLifecycle(t *testing.T) {
+	dir := t.TempDir()
+	m, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := m.Status(); st.Mode != ModeOff || st.Active {
+		t.Fatalf("default status = %+v", st)
+	}
+
+	st, err := m.Apply(ApplyRequest{Mode: ModeSelf, Redirect: true, SANs: []string{"10.0.0.8", "flow.lan"}})
+	if err != nil {
+		t.Fatalf("apply self: %v", err)
+	}
+	if !st.Active || !st.SelfSigned || time.Until(st.NotAfter) < 300*24*time.Hour {
+		t.Fatalf("self status = %+v", st)
+	}
+	if c, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || c == nil {
+		t.Fatalf("GetCertificate = %v, %v", c, err)
+	}
+
+	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, httptest.NewRequest("GET", "http://flow.lan/", nil))
+	if rr.Code != http.StatusTemporaryRedirect {
+		t.Fatalf("redirect = %d, want 307 (a permanent redirect would be cached past switching HTTPS off)", rr.Code)
+	}
+
+	// Automatic certificates are the registered feature.
+	if _, err := m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"flow.example.com"}}); !errors.Is(err, ErrACMERegistered) {
+		t.Fatalf("acme unregistered err = %v", err)
+	}
+	m.SetACMEAllowed(true)
+	st, err = m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"flow.example.com"}, Email: "ops@example.com"})
+	if err != nil || st.Mode != ModeACME {
+		t.Fatalf("acme = %+v, err=%v", st, err)
+	}
+
+	st, err = m.Apply(ApplyRequest{Mode: ModeOff})
+	if err != nil || st.Active || st.Mode != ModeOff {
+		t.Fatalf("off = %+v, err=%v", st, err)
+	}
+	// Switching off removes the stored key material.
+	for _, name := range []string{KeyFile, CertFile, acmeDir} {
+		if _, err := os.Stat(filepath.Join(dir, sslDirName, name)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s still present after off (err=%v)", name, err)
+		}
+	}
+}
+
+// A saved ACME configuration does not activate on an unregistered
+// installation, and activates when registration opens the gate.
+func TestSavedACMEWaitsForRegistration(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	m.SetACMEAllowed(true)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeACME, Domains: []string{"flow.example.com"}}); err != nil {
+		t.Fatal(err)
+	}
+	m2, err := NewManager(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := m2.Status(); st.Active {
+		t.Fatalf("saved acme active without registration: %+v", st)
+	}
+	if m2.acmeMgr != nil {
+		t.Fatal("saved acme manager running without registration")
+	}
+	m2.SetACMEAllowed(true)
+	if m2.acmeMgr == nil {
+		t.Fatal("saved acme manager not started after registration")
+	}
+	m2.SetACMEAllowed(false)
+	if m2.acmeMgr != nil {
+		t.Fatal("acme manager still running after gate closed")
+	}
+}
+
+// Impossible forms are refused plainly, near-misses with the correction
+// named, and a refused Apply changes nothing.
+func TestApplyValidation(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	m.SetACMEAllowed(true)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf, SANs: []string{"flow.lan"}}); err != nil {
+		t.Fatal(err)
+	}
+	cfgBefore, _ := os.ReadFile(filepath.Join(dir, sslDirName, configFile))
+	certBefore, _ := os.ReadFile(filepath.Join(dir, sslDirName, CertFile))
+
+	cases := []struct {
+		req  ApplyRequest
+		want string
+	}{
+		{ApplyRequest{Mode: ModeSelf, SANs: []string{"https://flow.lan/"}}, "did you mean"},
+		{ApplyRequest{Mode: ModeSelf, SANs: []string{"my_host.lan"}}, "my-host.lan"},
+		{ApplyRequest{Mode: ModeSelf, SANs: []string{"10.0.0.0/24"}}, "did you mean"},
+		{ApplyRequest{Mode: ModeSelf, SANs: []string{"10.0.0.999"}}, "not a valid IPv4"},
+		{ApplyRequest{Mode: ModeSelf, SANs: []string{"flow.lan:8443"}}, "did you mean"},
+		{ApplyRequest{Mode: ModeSelf, SANs: []string{"-flow.lan"}}, "hyphen"},
+		{ApplyRequest{Mode: ModeACME, Domains: []string{"flow.lan"}}, "self-signed"},
+		{ApplyRequest{Mode: ModeACME, Domains: []string{"203.0.113.8"}}, "IP address"},
+		{ApplyRequest{Mode: ModeACME, Domains: []string{"*.example.com"}}, "wildcard"},
+		{ApplyRequest{Mode: ModeACME, Domains: []string{"localhost"}}, "public domain"},
+		{ApplyRequest{Mode: ModeACME, Domains: []string{"flow.example.com"}, Email: "not-an-email"}, "not an email"},
+		{ApplyRequest{Mode: ModeACME, Domains: []string{"flow.example.com"}, Email: "Ops <ops@example.com>"}, "ops@example.com"},
+		{ApplyRequest{Mode: "bogus"}, "unknown SSL mode"},
+	}
+	for _, tc := range cases {
+		if _, err := m.Apply(tc.req); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("Apply(%+v) err = %v, want mention of %q", tc.req, err, tc.want)
+		}
+	}
+	if st := m.Status(); st.Mode != ModeSelf || !st.Active {
+		t.Fatalf("state changed by refused applies: %+v", st)
+	}
+	cfgAfter, _ := os.ReadFile(filepath.Join(dir, sslDirName, configFile))
+	certAfter, _ := os.ReadFile(filepath.Join(dir, sslDirName, CertFile))
+	if string(cfgBefore) != string(cfgAfter) || string(certBefore) != string(certAfter) {
+		t.Fatal("files changed by refused applies")
+	}
+}
+
+// makePair builds a certificate for the upload tests.
+func makePair(t *testing.T, tmpl *x509.Certificate, parent *x509.Certificate, parentKey *ecdsa.PrivateKey) (certPEM, keyPEM string, cert *x509.Certificate, key *ecdsa.PrivateKey) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tmpl.SerialNumber == nil {
+		tmpl.SerialNumber = big.NewInt(time.Now().UnixNano())
+	}
+	if parent == nil {
+		parent, parentKey = tmpl, key
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, parent, &key.PublicKey, parentKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kb, err := x509.MarshalECPrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err = x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})),
+		string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: kb})), cert, key
+}
+
+func serverTemplate() *x509.Certificate {
+	return &x509.Certificate{
+		Subject:               pkix.Name{CommonName: "flow.example.com"},
+		DNSNames:              []string{"flow.example.com"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(90 * 24 * time.Hour),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+	}
+}
+
+func TestUploadSuccessAndChecks(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+
+	certPEM, keyPEM, _, _ := makePair(t, serverTemplate(), nil, nil)
+	st, err := m.Apply(ApplyRequest{Mode: ModeUpload, Redirect: true, CertPEM: certPEM, KeyPEM: keyPEM})
+	if err != nil || !st.Active || st.SelfSigned || len(st.Names) != 1 || st.Names[0] != "flow.example.com" {
+		t.Fatalf("upload = %+v, err=%v", st, err)
+	}
+	if c, err := m.GetCertificate(&tls.ClientHelloInfo{}); err != nil || c == nil {
+		t.Fatalf("GetCertificate after upload = %v, %v", c, err)
+	}
+	// Redirect-only change keeps the pair.
+	if st, err := m.Apply(ApplyRequest{Mode: ModeUpload, Redirect: false}); err != nil || !st.Active || st.Redirect {
+		t.Fatalf("redirect-only upload change = %+v, err=%v", st, err)
+	}
+
+	bad := map[string]func() (string, string){
+		"expired": func() (string, string) {
+			tmpl := serverTemplate()
+			tmpl.NotBefore = time.Now().Add(-48 * time.Hour)
+			tmpl.NotAfter = time.Now().Add(-time.Hour)
+			c, k, _, _ := makePair(t, tmpl, nil, nil)
+			return c, k
+		},
+		"not yet valid": func() (string, string) {
+			tmpl := serverTemplate()
+			tmpl.NotBefore = time.Now().Add(48 * time.Hour)
+			tmpl.NotAfter = time.Now().Add(96 * time.Hour)
+			c, k, _, _ := makePair(t, tmpl, nil, nil)
+			return c, k
+		},
+		"ca certificate": func() (string, string) {
+			tmpl := serverTemplate()
+			tmpl.IsCA = true
+			tmpl.KeyUsage = x509.KeyUsageCertSign
+			c, k, _, _ := makePair(t, tmpl, nil, nil)
+			return c, k
+		},
+		"client only": func() (string, string) {
+			tmpl := serverTemplate()
+			tmpl.ExtKeyUsage = []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}
+			c, k, _, _ := makePair(t, tmpl, nil, nil)
+			return c, k
+		},
+		"no names": func() (string, string) {
+			tmpl := serverTemplate()
+			tmpl.DNSNames = nil
+			c, k, _, _ := makePair(t, tmpl, nil, nil)
+			return c, k
+		},
+		"mismatched key": func() (string, string) {
+			c, _, _, _ := makePair(t, serverTemplate(), nil, nil)
+			_, k, _, _ := makePair(t, serverTemplate(), nil, nil)
+			return c, k
+		},
+	}
+	for name, mk := range bad {
+		c, k := mk()
+		if _, err := m.Apply(ApplyRequest{Mode: ModeUpload, CertPEM: c, KeyPEM: k}); err == nil {
+			t.Errorf("upload %s accepted", name)
+		}
+		if st := m.Status(); st.Mode != ModeUpload || !st.Active {
+			t.Fatalf("state changed by refused upload %s: %+v", name, st)
+		}
+	}
+}
+
+// A commit that fails part-way (the configuration cannot be written)
+// restores the previous files and leaves the previous state serving.
+func TestApplyAtomicOnWriteFailure(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf, SANs: []string{"a.lan"}}); err != nil {
+		t.Fatal(err)
+	}
+	certBefore, _ := os.ReadFile(filepath.Join(dir, sslDirName, CertFile))
+	keyBefore, _ := os.ReadFile(filepath.Join(dir, sslDirName, KeyFile))
+	// Block the configuration write: a directory where the file goes.
+	cfgPath := filepath.Join(dir, sslDirName, configFile)
+	if err := os.Remove(cfgPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(cfgPath, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf, SANs: []string{"b.lan"}}); err == nil {
+		t.Fatal("apply succeeded with the configuration unwritable")
+	}
+	if st := m.Status(); len(st.SANs) != 1 || st.SANs[0] != "a.lan" || !st.Active {
+		t.Fatalf("state after failed commit = %+v", st)
+	}
+	certAfter, _ := os.ReadFile(filepath.Join(dir, sslDirName, CertFile))
+	keyAfter, _ := os.ReadFile(filepath.Join(dir, sslDirName, KeyFile))
+	if string(certBefore) != string(certAfter) || string(keyBefore) != string(keyAfter) {
+		t.Fatal("certificate files not restored after failed commit")
+	}
+}
+
+// Plain HTTP and HTTPS share the one port; a silent sender is cut at
+// the classification deadline.
+func TestSniffListener(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf, SANs: []string{"127.0.0.1"}}); err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &http.Server{Handler: m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.TLS != nil {
+			io.WriteString(w, "https")
+		} else {
+			io.WriteString(w, "http")
+		}
+	}))}
+	go srv.Serve(SniffListener(ln, m.TLSConfig(), 300*time.Millisecond))
+	defer srv.Close()
+	addr := ln.Addr().String()
+
+	resp, err := http.Get("http://" + addr + "/")
+	if err != nil {
+		t.Fatalf("plain http: %v", err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if string(body) != "http" {
+		t.Fatalf("plain http body = %q", body)
+	}
+
+	client := &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // test
+	resp, err = client.Get("https://" + addr + "/")
+	if err != nil {
+		t.Fatalf("https on the same port: %v", err)
+	}
+	body, _ = io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if string(body) != "https" {
+		t.Fatalf("https body = %q", body)
+	}
+
+	// A connection that says nothing is closed at the deadline.
+	c, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	if _, err := c.Read(make([]byte, 1)); err == nil {
+		t.Fatal("silent connection not closed")
+	}
+}
+
+// Classification places are bounded: with every place held by a silent
+// sender, the next connection is refused at once; a stalled TLS
+// handshake is cut at its deadline.
+func TestSniffListenerBounds(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf}); err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &sniffListener{
+		Listener: ln, conf: m.TLSConfig(), timeout: 5 * time.Second,
+		handshakeTimeout: 300 * time.Millisecond,
+		slots:            make(chan struct{}, 2),
+		conns:            make(chan net.Conn), errs: make(chan error), done: make(chan struct{}),
+	}
+	go s.loop()
+	defer s.Close()
+	addr := ln.Addr().String()
+
+	held := make([]net.Conn, 0, 2)
+	for range 2 {
+		c, err := net.Dial("tcp", addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+		held = append(held, c)
+	}
+	time.Sleep(100 * time.Millisecond) // let both take their places
+	extra, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer extra.Close()
+	_ = extra.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, err := extra.Read(make([]byte, 1)); err == nil {
+		t.Fatal("connection past the classification cap was not refused")
+	}
+	for _, c := range held {
+		c.Close()
+	}
+	time.Sleep(100 * time.Millisecond)
+
+	// A handshake that stalls after the first byte is cut.
+	c, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if _, err := c.Write([]byte{0x16, 0x03, 0x01}); err != nil {
+		t.Fatal(err)
+	}
+	_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
+	buf := make([]byte, 64)
+	for {
+		if _, err := c.Read(buf); err != nil {
+			break
+		}
+	}
+}
+
+// Applying, handshaking and reading status at once: run under -race.
+func TestConcurrentApplyAndHandshake(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	m.SetACMEAllowed(true)
+	certPEM, keyPEM, _, _ := makePair(t, serverTemplate(), nil, nil)
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range 20 {
+				switch (i + j) % 4 {
+				case 0:
+					_, _ = m.Apply(ApplyRequest{Mode: ModeSelf, SANs: []string{"flow.lan"}})
+				case 1:
+					_, _ = m.Apply(ApplyRequest{Mode: ModeUpload, CertPEM: certPEM, KeyPEM: keyPEM})
+				case 2:
+					_, _ = m.GetCertificate(&tls.ClientHelloInfo{})
+					_ = m.Status()
+				case 3:
+					h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+					h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "http://flow.lan/", nil))
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}

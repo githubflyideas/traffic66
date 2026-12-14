@@ -616,6 +616,8 @@ verwenden Sie `-addr 127.0.0.1:8066` hinter einem TLS-Proxy (`caddy reverse-prox
 Ihren Geräten. SNMP-Communities werden im Klartext gespeichert; verwenden
 Sie nur lesende.
 
+HTTPS lässt sich auch in der Seite einschalten: **Einstellungen → SSL-Zertifikat**. Ein selbstsigniertes Zertifikat (hier erstellt, ein Jahr gültig, erneuert sich selbst) und ein hochgeladenes Zertifikat sind in jeder Installation kostenlos; automatische Let's-Encrypt-Zertifikate sind eine Registrierungsfunktion. Derselbe Port antwortet dann auf HTTP und HTTPS, und HTTP kann auf HTTPS umgeleitet werden. Automatische Zertifikate brauchen diesen Server aus dem öffentlichen Internet erreichbar: Die Domain muss auf ihn zeigen und die Ports 80 und 443 müssen ihn erreichen (hinter NAT weiterleiten) — sonst kann die Stelle die Domain nicht prüfen, dann ein selbstsigniertes oder hochgeladenes Zertifikat verwenden. HTTPS in der Seite auszuschalten entfernt das gespeicherte Zertifikat und den Schlüssel. Sind die `-tls`-Optionen gegeben, gelten sie, und die Seite zeigt nur das verwendete Zertifikat.
+
 | Symptom | Abhilfe |
 |---|---|
 | "Warte auf die Sampling-Rate" | Sampler-Optionen exportieren oder `unsampled` in der Gerätezeile |

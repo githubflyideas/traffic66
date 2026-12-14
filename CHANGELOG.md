@@ -3,6 +3,11 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.7
+
+- **HTTPS in the page.** Settings gains an SSL Certificate tab: switch HTTPS on or off without a restart, on the same port. A self-signed certificate (made here, valid a year, renewed by itself) and an uploaded certificate are free on every installation; automatic Let's Encrypt certificates are a registered feature. Automatic certificates need this server reachable from the public internet — the domain resolving to it and ports 80 and 443 reaching it — and the page, the manual and the README say so. HTTP can be redirected to HTTPS, the certificate can be downloaded, and switching HTTPS off removes the stored certificate and key. The `-tls` command-line flags keep working as before and take precedence over the page.
+- **Certificate checks.** Names, domains and the contact address are checked when they are entered, with the likely correction named for a near-miss; an uploaded certificate is checked for its validity window and server use before it is accepted. A refused change leaves the previous settings serving.
+
 ## 2.26.6
 
 - **Geo databases.** Strengthened validation of uploaded and downloaded database files: a file over its size limit, or a damaged one, is refused whole instead of being installed in part.

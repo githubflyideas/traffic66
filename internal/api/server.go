@@ -76,6 +76,7 @@ type Server struct {
 	// plain HTTP. The settings page shows its fingerprint so somebody can
 	// check the one their browser warned about.
 	Cert *tlscert.Info
+	SSL  *tlscert.Manager
 	// PublicURL is the address the browser uses (-public-url), when it is
 	// set: behind a reverse proxy, the origin of a change must be it.
 	PublicURL *url.URL
@@ -290,6 +291,9 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("DELETE /api/sandbox/files", s.deleteSandbox)
 	api("POST /api/sandbox/active", s.putSandboxActive)
 	adminAPI("POST /api/license", setting(&s.setMu, s.putLicense))
+	adminAPI("GET /api/ssl", s.getSSL)
+	adminAPI("POST /api/ssl", setting(&s.setMu, s.postSSL))
+	adminAPI("GET /api/ssl/cert", s.getSSLCert)
 	adminAPI("POST /api/logo", setting(&s.setMu, s.putLogo))
 	adminAPI("DELETE /api/logo", setting(&s.setMu, s.deleteLogo))
 	api("GET /api/geo", s.getGeo)
@@ -460,6 +464,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"POST", "/api/cleanup/billing"}, {"GET", "/api/sandbox"},
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},
+	{"GET", "/api/ssl"}, {"POST", "/api/ssl"}, {"GET", "/api/ssl/cert"},
 	{"GET", "/api/geo"}, {"POST", "/api/geo"}, {"DELETE", "/api/geo"}, {"POST", "/api/geo/dbip"},
 	{"GET", "/api/billing"}, {"GET", "/api/billing/overview"}, {"GET", "/api/billing/lookup"}, {"GET", "/api/billing/export"},
 	{"GET", "/api/billing/book"}, {"POST", "/api/billing/customers"}, {"POST", "/api/billing/contracts"},

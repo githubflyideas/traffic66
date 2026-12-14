@@ -57,7 +57,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.26.6"
+const devVersion = "2.26.7"
 
 func init() {
 	if version == "" {
@@ -696,6 +696,12 @@ func serve(args []string, demo bool) {
 		}
 		return out
 	}
+	sslMgr, err := tlscert.NewManager(f.data)
+	if err != nil {
+		fatalf("ssl: %v", err)
+	}
+	sslMgr.SetACMEAllowed(demo || (lic != nil && lic.State().Registered()))
+	srv.SSL = sslMgr
 	ln, err := net.Listen("tcp", f.addr)
 	if err != nil {
 		fatalf("web: %v", err)
@@ -703,6 +709,7 @@ func serve(args []string, demo bool) {
 	scheme := "http"
 	if tlsCfg != nil {
 		info := tlsInfo
+		sslMgr.SetCLICert(tlsCfg, info)
 		ln = tls.NewListener(ln, tlsCfg)
 		scheme = "https"
 		srv.Cert = &info
@@ -711,11 +718,16 @@ func serve(args []string, demo bool) {
 			log.Printf("web UI certificate fingerprint (SHA-256): %s", info.Fingerprint)
 			log.Printf("your browser will warn about it once; check that fingerprint, or add %s to your trusted certificates", info.CertPath)
 		}
+	} else {
+		ln = tlscert.SniffListener(ln, sslMgr.TLSConfig(), 10*time.Second)
+		if st := sslMgr.Status(); st.Active {
+			scheme = "https"
+		}
 	}
 	// No overall read timeout: a capture upload legitimately takes long.
 	// Idle connections are dropped, and the one unauthenticated route that
 	// reads a body (sign-in) puts its own deadline on it.
-	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+	hs := &http.Server{Handler: sslMgr.HTTPHandler(srv.Handler()), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go hs.Serve(ln)
 	log.Printf("web UI: %s://%s", scheme, displayAddr(ln.Addr()))
 	if offline != nil {

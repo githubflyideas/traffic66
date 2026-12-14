@@ -602,6 +602,8 @@ Giao diện web dùng HTTP thuần: trên mạng không tin cậy, hãy dùng
 của bạn. Community SNMP được lưu dạng văn bản thuần; hãy dùng community chỉ
 đọc.
 
+HTTPS cũng có thể bật ngay trong trang: **Cài đặt → Chứng chỉ SSL**. Chứng chỉ tự ký (tạo tại đây, hiệu lực một năm, tự gia hạn) và chứng chỉ tải lên đều miễn phí ở mọi bản cài; chứng chỉ tự động Let's Encrypt là tính năng đăng ký. Cùng một cổng khi đó trả lời cả HTTP và HTTPS, và HTTP có thể chuyển hướng sang HTTPS. Chứng chỉ tự động cần máy chủ này truy cập được từ internet công cộng: tên miền phải trỏ về nó và cổng 80 cùng 443 phải tới được nó (chuyển tiếp cổng nếu ở sau NAT) — không được thì cơ quan cấp không kiểm tra được tên miền, hãy dùng chứng chỉ tự ký hoặc tải lên. Tắt HTTPS trong trang sẽ xóa chứng chỉ và khóa đã lưu. Khi đã cho cờ `-tls` thì cờ đó thắng và trang chỉ hiển thị chứng chỉ đang dùng.
+
 | Triệu chứng | Cách xử lý |
 |---|---|
 | "đang chờ tỷ lệ lấy mẫu" | Xuất sampler options, hoặc thêm `unsampled` vào dòng device |

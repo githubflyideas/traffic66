@@ -621,6 +621,8 @@ L'interface web est en HTTP simple : sur des réseaux non fiables, utilisez
 équipements. Les communautés SNMP sont stockées en clair ; utilisez des
 communautés en lecture seule.
 
+HTTPS peut aussi s'activer dans la page : **Réglages → Certificat SSL**. Un certificat auto-signé (créé ici, valable un an, renouvelé tout seul) et un certificat téléversé sont gratuits sur toute installation ; les certificats automatiques Let's Encrypt sont une fonction d'enregistrement. Le même port répond alors en HTTP et en HTTPS, et HTTP peut être redirigé vers HTTPS. Les certificats automatiques exigent que ce serveur soit joignable depuis internet : le domaine doit pointer vers lui et les ports 80 et 443 doivent l'atteindre (redirigez-les s'il est derrière un NAT) — sinon l'autorité ne peut pas vérifier le domaine, utilisez alors un certificat auto-signé ou téléversé. Éteindre HTTPS dans la page supprime le certificat et la clé enregistrés. Si les options `-tls` sont données, elles priment et la page ne fait qu'afficher le certificat en usage.
+
 | Symptôme | Solution |
 |---|---|
 | "en attente du taux d'échantillonnage" | Exportez les options de l'échantillonneur, ou `unsampled` sur la ligne de l'équipement |

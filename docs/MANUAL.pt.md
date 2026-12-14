@@ -609,6 +609,8 @@ A interface web usa HTTP puro: em redes não confiáveis, use
 seus equipamentos. As communities SNMP ficam gravadas em texto puro; use
 communities somente leitura.
 
+O HTTPS também pode ser ligado na página: **Configurações → Certificado SSL**. Um certificado autoassinado (criado aqui, válido por um ano, renovado sozinho) e um certificado enviado são gratuitos em toda instalação; os certificados automáticos Let's Encrypt são um recurso de registro. A mesma porta passa a responder HTTP e HTTPS, e o HTTP pode ser redirecionado para HTTPS. Os certificados automáticos precisam que este servidor seja alcançável pela internet pública: o domínio deve apontar para ele e as portas 80 e 443 devem chegar a ele (encaminhe-as se estiver atrás de NAT) — sem isso a autoridade não consegue verificar o domínio, então use um certificado autoassinado ou enviado. Desligar o HTTPS na página remove o certificado e a chave guardados. Com as opções `-tls`, elas vencem e a página só mostra o certificado em uso.
+
 | Sintoma | Solução |
 |---|---|
 | "waiting for the sampling rate" | Exporte as opções do sampler, ou `unsampled` na linha do equipamento |

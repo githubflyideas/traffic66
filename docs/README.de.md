@@ -38,7 +38,7 @@ Dann:
 - Anmelden: Benutzer `admin`, Passwort `traffic66`. Bei der ersten Anmeldung setzen Sie ein neues Passwort.
 - Geräte an die Server-IP senden lassen: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (alle Schnittstellen; jeder Port nimmt jedes Protokoll).
 - Direkt nach dem Start ist es normal, dass noch nichts zu sehen ist: Ein Gerät erscheint Sekunden nach seinem ersten Paket unter **Einstellungen**, die Diagramme folgen etwa eine Minute später. NetFlow v9/IPFIX brauchen zuerst das Template des Geräts; Datensätze eines Geräts, das seine Sampling-Rate noch nicht gemeldet hat, werden bis zu 5 Minuten zurückgehalten (`-sampling-wait`) und danach als 1:1 gezählt.
-- Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS.
+- Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS. HTTPS lässt sich auch in der Seite selbst einschalten (Einstellungen → SSL-Zertifikat): selbstsignierte und hochgeladene Zertifikate sind kostenlos; automatische Let's-Encrypt-Zertifikate sind eine Registrierungsfunktion und brauchen die Domain auf diesen Server zeigend sowie die Ports 80 und 443 ihn erreichend.
 
 ## Geräte hierher zeigen lassen
 
