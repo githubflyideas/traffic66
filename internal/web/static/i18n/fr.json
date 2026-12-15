@@ -1204,5 +1204,7 @@
 "ssl.expires": "Valide jusqu'au",
 "ssl.fingerprint": "Empreinte SHA-256",
 "ssl.download_cert": "Télécharger le certificat (.crt)",
-"ssl.cli_locked": "Le certificat est verrouillé par les options -tls en ligne de commande."
+"ssl.cli_locked": "Le certificat est verrouillé par les options -tls en ligne de commande.",
+"ssl.plain_warn": "HTTP en clair : connexions, mots de passe et données de trafic traversent le réseau sans chiffrement. À n'utiliser que sur un réseau interne de confiance ou derrière un proxy inverse qui termine TLS.",
+"ssl.cli_http_locked": "Le HTTP en clair est verrouillé par l'option -http en ligne de commande et ne peut pas être changé ici. Démarrez sans -http pour activer HTTPS."
 }

@@ -1204,5 +1204,7 @@
 "ssl.expires": "有效期至",
 "ssl.fingerprint": "SHA-256 指纹",
 "ssl.download_cert": "下载证书 (.crt)",
-"ssl.cli_locked": "当前证书由命令行 -tls 参数锁定，无法在网页中修改。"
+"ssl.cli_locked": "当前证书由命令行 -tls 参数锁定，无法在网页中修改。",
+"ssl.plain_warn": "明文 HTTP：登录、密码和流量数据在网络上不加密传输。仅在可信内网，或在终止 TLS 的反向代理之后使用。",
+"ssl.cli_http_locked": "明文 HTTP 已被命令行 -http 锁定，不能在此更改。去掉 -http 启动即可开启 HTTPS。"
 }

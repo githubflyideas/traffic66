@@ -38,7 +38,7 @@ Sau đó:
 - Đăng nhập: người dùng `admin`, mật khẩu `traffic66`. Lần đăng nhập đầu bắt buộc đặt mật khẩu mới.
 - Cho thiết bị gửi về IP máy chủ: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (mọi card mạng; mỗi cổng nhận mọi giao thức).
 - Ngay sau khi khởi động, chưa có dữ liệu một lúc là bình thường: thiết bị xuất hiện trong **Cài đặt** vài giây sau gói đầu tiên, biểu đồ chậm khoảng một phút. NetFlow v9/IPFIX cần template của thiết bị trước; bản ghi từ thiết bị chưa gửi tỷ lệ lấy mẫu được giữ tối đa 5 phút (`-sampling-wait`), sau đó tính 1:1.
-- Yêu cầu: không cần cài thêm gì. Đừng để giao diện web lộ trực tiếp ra Internet: dùng trong mạng nội bộ hoặc sau reverse proxy có HTTPS. HTTPS cũng có thể bật ngay trong trang (Cài đặt → Chứng chỉ SSL): chứng chỉ tự ký và tải lên đều miễn phí; chứng chỉ tự động Let's Encrypt là tính năng đăng ký và cần tên miền trỏ về máy chủ này cùng cổng 80 và 443 tới được nó.
+- Yêu cầu: không cần cài thêm gì. Đừng để giao diện web lộ trực tiếp ra Internet: dùng trong mạng nội bộ hoặc sau reverse proxy có HTTPS. HTTPS cũng có thể bật ngay trong trang (Cài đặt → Chứng chỉ SSL): chứng chỉ tự ký và tải lên đều miễn phí; chứng chỉ tự động Let's Encrypt là tính năng đăng ký và cần tên miền trỏ về máy chủ này cùng cổng 80 và 443 tới được nó. Cài đặt mới bắt đầu với HTTPS và chứng chỉ tự ký; chuyển sang HTTP thuần trong Cài đặt → Chứng chỉ SSL, hoặc khởi động với `-http` để ép HTTP thuần cho lần chạy này. Cài đặt hiện có giữ nguyên cách hiện tại khi nâng cấp.
 
 ## Trỏ thiết bị của bạn về đây
 

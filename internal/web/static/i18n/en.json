@@ -1204,5 +1204,7 @@
 "ssl.expires": "Valid until",
 "ssl.fingerprint": "SHA-256 fingerprint",
 "ssl.download_cert": "Download certificate (.crt)",
-"ssl.cli_locked": "Certificate is managed by command-line -tls flags and cannot be changed here."
+"ssl.cli_locked": "Certificate is managed by command-line -tls flags and cannot be changed here.",
+"ssl.plain_warn": "Plain HTTP: sign-ins, passwords and traffic data cross the network unencrypted. Only use it on a trusted internal network or behind a reverse proxy that ends TLS.",
+"ssl.cli_http_locked": "Plain HTTP is locked by the command-line -http flag and cannot be changed here. Start without -http to switch HTTPS on."
 }

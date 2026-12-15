@@ -1204,5 +1204,7 @@
 "ssl.expires": "Berlaku hingga",
 "ssl.fingerprint": "Sidik jari SHA-256",
 "ssl.download_cert": "Unduh sertifikat (.crt)",
-"ssl.cli_locked": "Sertifikat dikunci oleh flag -tls baris perintah dan tidak dapat diubah di sini."
+"ssl.cli_locked": "Sertifikat dikunci oleh flag -tls baris perintah dan tidak dapat diubah di sini.",
+"ssl.plain_warn": "HTTP polos: login, kata sandi, dan data lalu lintas melintasi jaringan tanpa enkripsi. Gunakan hanya di jaringan internal tepercaya atau di belakang proxy terbalik yang mengakhiri TLS.",
+"ssl.cli_http_locked": "HTTP polos dikunci oleh flag baris perintah -http dan tidak dapat diubah di sini. Mulai tanpa -http untuk mengaktifkan HTTPS."
 }

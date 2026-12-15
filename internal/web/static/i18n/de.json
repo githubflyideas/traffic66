@@ -1204,5 +1204,7 @@
 "ssl.expires": "Gültig bis",
 "ssl.fingerprint": "SHA-256-Fingerabdruck",
 "ssl.download_cert": "Zertifikat herunterladen (.crt)",
-"ssl.cli_locked": "Das Zertifikat ist über -tls-Startparameter gesperrt und kann hier nicht geändert werden."
+"ssl.cli_locked": "Das Zertifikat ist über -tls-Startparameter gesperrt und kann hier nicht geändert werden.",
+"ssl.plain_warn": "Klartext-HTTP: Anmeldungen, Passwörter und Verkehrsdaten laufen unverschlüsselt über das Netz. Nur in einem vertrauenswürdigen internen Netz oder hinter einem Reverse Proxy verwenden, der TLS beendet.",
+"ssl.cli_http_locked": "Klartext-HTTP ist durch die Kommandozeilen-Option -http festgelegt und kann hier nicht geändert werden. Ohne -http starten, um HTTPS einzuschalten."
 }

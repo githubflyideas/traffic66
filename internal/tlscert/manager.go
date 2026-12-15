@@ -71,6 +71,7 @@ type Status struct {
 	Domains     []string  `json:"domains,omitempty"`
 	Email       string    `json:"email,omitempty"`
 	CLILocked   bool      `json:"cli_locked,omitempty"`
+	CLIHTTP     bool      `json:"cli_http,omitempty"`
 	Active      bool      `json:"active"`
 	SelfSigned  bool      `json:"self_signed,omitempty"`
 	Names       []string  `json:"names,omitempty"`
@@ -92,7 +93,15 @@ type Manager struct {
 	cliCfg    *tls.Config
 	cliInfo   Info
 	cliLocked bool
-	acmeMgr   *acmeManager
+	// httpLocked is the -http flag: plain HTTP for this run, whatever
+	// the page has saved. The saved configuration is left untouched,
+	// so starting without -http brings it back.
+	httpLocked bool
+	// configured says a configuration file was there at startup (or
+	// has been saved since): the choice is the user's, and the
+	// fresh-install default must not override it.
+	configured bool
+	acmeMgr    *acmeManager
 	// acmeAllowed is the registration gate for automatic certificates,
 	// set by the caller from the licence state. Self-signed and uploaded
 	// certificates are not gated.
@@ -100,9 +109,11 @@ type Manager struct {
 	lastErr     string
 }
 
-// NewManager initializes a Manager from dataDir/ssl. Defaults to ModeOff
-// (plain HTTP). A saved ACME configuration is only activated once
-// SetACMEAllowed reports a registered installation.
+// NewManager initializes a Manager from dataDir/ssl. With no saved
+// configuration it defaults to ModeOff (plain HTTP) until the caller
+// asks for the fresh-install default with EnsureDefaultSelf. A saved
+// ACME configuration is only activated once SetACMEAllowed reports a
+// registered installation.
 func NewManager(dataDir string) (*Manager, error) {
 	m := &Manager{
 		dir: filepath.Join(dataDir, sslDirName),
@@ -115,6 +126,7 @@ func NewManager(dataDir string) (*Manager, error) {
 		}
 		return nil, err
 	}
+	m.configured = true
 	var cfg Config
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		m.lastErr = err.Error()
@@ -182,6 +194,36 @@ func (m *Manager) SetCLICert(cfg *tls.Config, info Info) {
 	m.lastErr = ""
 }
 
+// SetHTTPLocked locks the manager to plain HTTP for this run (the
+// -http flag), symmetric with SetCLICert: the page only reports it,
+// and the saved configuration is not touched.
+func (m *Manager) SetHTTPLocked() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.cliLocked = true
+	m.httpLocked = true
+	m.lastErr = ""
+}
+
+// EnsureDefaultSelf gives a fresh installation HTTPS from the first
+// start: a self-signed certificate, no HTTP redirect (a redirect only
+// pushes the first visitor into the browser warning sooner). It does
+// nothing when a configuration was already saved — an installation
+// that has been running plain HTTP keeps running it until its owner
+// switches in the page. It reports whether it switched HTTPS on.
+func (m *Manager) EnsureDefaultSelf() (bool, error) {
+	m.mu.RLock()
+	configured, locked := m.configured, m.cliLocked
+	m.mu.RUnlock()
+	if configured || locked {
+		return false, nil
+	}
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf, Redirect: false}); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
 // Status returns a snapshot of the SSL state.
 func (m *Manager) Status() Status {
 	m.mu.RLock()
@@ -198,6 +240,13 @@ func (m *Manager) statusUnlocked() Status {
 		Email:     m.cfg.Email,
 		CLILocked: m.cliLocked,
 		Error:     m.lastErr,
+	}
+	if m.httpLocked {
+		st.Mode = ModeOff
+		st.Redirect = false
+		st.CLIHTTP = true
+		st.Error = ""
+		return st
 	}
 	if m.cliLocked {
 		st.Active = true
@@ -257,6 +306,9 @@ type fileWrite struct {
 func (m *Manager) Apply(req ApplyRequest) (Status, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.httpLocked {
+		return Status{}, errors.New("plain HTTP is locked by the command-line -http flag; start without it to change HTTPS here")
+	}
 	if m.cliLocked {
 		return Status{}, errors.New("TLS certificate is locked by command-line -tls flags")
 	}
@@ -410,6 +462,7 @@ func (m *Manager) commit(p prepared) error {
 		m.acmeMgr.close()
 	}
 	m.cfg = p.cfg
+	m.configured = true
 	m.cert = p.cert
 	m.leaf = p.leaf
 	m.acmeMgr = p.acmeMgr
@@ -438,7 +491,7 @@ func (m *Manager) commit(p prepared) error {
 func (m *Manager) Active() bool {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return m.cliLocked || m.acmeActiveLocked() || ((m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload) && m.cert != nil)
+	return !m.httpLocked && (m.cliLocked || m.acmeActiveLocked() || ((m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload) && m.cert != nil))
 }
 
 // acmeActiveLocked reports an issued automatic certificate in use.
@@ -467,6 +520,10 @@ func (m *Manager) TLSConfig() *tls.Config {
 // GetCertificate serves the active UI certificate to TLS handshakes.
 func (m *Manager) GetCertificate(h *tls.ClientHelloInfo) (*tls.Certificate, error) {
 	m.mu.RLock()
+	if m.httpLocked {
+		m.mu.RUnlock()
+		return nil, errors.New("HTTPS is disabled by the -http flag")
+	}
 	cli := m.cliLocked
 	cliCfg := m.cliCfg
 	mode := m.cfg.Mode
@@ -545,11 +602,12 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 		m.mu.RLock()
 		mode := m.cfg.Mode
 		redirect := m.cfg.Redirect
-		active := m.cliLocked || m.acmeActiveLocked() || ((mode == ModeSelf || mode == ModeUpload) && m.cert != nil)
+		httpLocked := m.httpLocked
+		active := !httpLocked && (m.cliLocked || m.acmeActiveLocked() || ((mode == ModeSelf || mode == ModeUpload) && m.cert != nil))
 		acmeMgr := m.acmeMgr
 		m.mu.RUnlock()
 
-		if mode == ModeACME && acmeMgr != nil && acmeMgr.serveChallenge(w, r) {
+		if !httpLocked && mode == ModeACME && acmeMgr != nil && acmeMgr.serveChallenge(w, r) {
 			return
 		}
 		if active && redirect && r.TLS == nil && !strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
@@ -564,6 +622,10 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 // CertPEM returns the current PEM certificate file bytes.
 func (m *Manager) CertPEM() ([]byte, error) {
 	m.mu.RLock()
+	if m.httpLocked {
+		m.mu.RUnlock()
+		return nil, errors.New("no downloadable certificate: plain HTTP is locked by the -http flag")
+	}
 	cli := m.cliLocked
 	cliPath := m.cliInfo.CertPath
 	mode := m.cfg.Mode

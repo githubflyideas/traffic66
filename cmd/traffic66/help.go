@@ -83,7 +83,7 @@ type flagGroup struct {
 // serveFlagGroups is the flag layout of serve and the demo. Flags from
 // parts compiled in separately follow, grouped by extFlagGroups.
 var serveFlagGroups = []flagGroup{
-	{"Common options", []string{"addr", "data", "listen", "tls", "user", "password", "retention-days", "min-free"}},
+	{"Common options", []string{"addr", "data", "listen", "tls", "http", "user", "password", "retention-days", "min-free"}},
 	{"Collection and data", []string{"capture", "archive-dir", "memory", "no-dns", "dns-upstream"}},
 	{"Reverse proxy", []string{"public-url", "trusted-proxies", "tls-cert", "tls-key"}},
 }

@@ -73,7 +73,8 @@ Then:
 | Collectors on one IP address | `./traffic66 -listen sflow=10.0.0.5:6343,netflow=10.0.0.5:2055,ipfix=10.0.0.5:4739` |
 | Web UI on a given IP and port | `./traffic66 -addr 10.0.0.5:8080` |
 | Web UI on this machine only | `./traffic66 -addr 127.0.0.1:8066` |
-| Web UI over HTTPS | `./traffic66 -tls` |
+| Web UI over HTTPS | on by default on a fresh installation; `./traffic66 -tls` forces it |
+| Web UI over plain HTTP | `./traffic66 -http` |
 | Data directory | `./traffic66 -data /var/lib/traffic66` |
 | Keep 7 days of flow detail | `./traffic66 -retention-days 7` |
 | Memory: 20% of RAM for the database | `./traffic66 -memory 0.20` |
@@ -631,7 +632,9 @@ why.
 
 Behind a reverse proxy, see [Reverse proxy](#reverse-proxy).
 
-The web UI is plain HTTP unless it is told otherwise. It can serve HTTPS
+A fresh installation serves the web UI over HTTPS with a self-signed
+certificate it makes itself. An installation that already exists keeps
+the scheme it has when it upgrades. Either way it can serve HTTPS
 itself, on any installation, registered or not:
 
 ```
@@ -650,11 +653,11 @@ which is also what protects the password file next to it. A proxy in front
 works as well, if you would rather hold the certificate there: keep the web
 UI on this machine (`-addr 127.0.0.1:8066`) behind `caddy reverse-proxy
 --from traffic66.example.com --to 127.0.0.1:8066`, or reach it over an SSH
-tunnel. What is worth avoiding is the default: plain HTTP on every
+tunnel. What is worth avoiding is plain HTTP on every
 interface, which sends the password and the session cookie across the
 network in the clear. Allow the UDP ports only from your devices. SNMP communities are stored in clear text; use read-only ones.
 
-HTTPS can also be switched on in the page: **Settings → SSL Certificate**. A self-signed certificate (made here, kept for a year, renewed by itself) and an uploaded certificate are free on every installation; automatic Let's Encrypt certificates are a registered feature. The same port then answers both HTTP and HTTPS, and HTTP can be redirected to HTTPS. Automatic certificates need this server reachable from the public internet: the domain must resolve to it, and ports 80 and 443 must reach it (forward them if it sits behind NAT) — without that the authority cannot check the domain, so use a self-signed or uploaded certificate instead. Switching HTTPS off in the page removes the stored certificate and key. When the `-tls` flags are given they win, and the page only reports the certificate in use.
+HTTPS can also be switched on in the page: **Settings → SSL Certificate**. A self-signed certificate (made here, kept for a year, renewed by itself) and an uploaded certificate are free on every installation; automatic Let's Encrypt certificates are a registered feature. The same port then answers both HTTP and HTTPS, and HTTP can be redirected to HTTPS. Automatic certificates need this server reachable from the public internet: the domain must resolve to it, and ports 80 and 443 must reach it (forward them if it sits behind NAT) — without that the authority cannot check the domain, so use a self-signed or uploaded certificate instead. Switching HTTPS off in the page removes the stored certificate and key. When the `-tls` flags are given they win, and the page only reports the certificate in use. A fresh installation starts on HTTPS with a self-signed certificate; switch to plain HTTP in Settings → SSL Certificate, or start with `-http` to force plain HTTP for that run. An existing installation keeps its current scheme when it upgrades.
 
 | Symptom | Fix |
 |---|---|

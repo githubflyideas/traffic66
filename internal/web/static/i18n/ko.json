@@ -1204,5 +1204,7 @@
 "ssl.expires": "만료일",
 "ssl.fingerprint": "SHA-256 지문",
 "ssl.download_cert": "인증서 다운로드 (.crt)",
-"ssl.cli_locked": "인증서가 명령줄 -tls 플래그로 잠겨 있어 여기에서 변경할 수 없습니다."
+"ssl.cli_locked": "인증서가 명령줄 -tls 플래그로 잠겨 있어 여기에서 변경할 수 없습니다.",
+"ssl.plain_warn": "평문 HTTP: 로그인, 비밀번호, 트래픽 데이터가 암호화되지 않은 채 네트워크를 오갑니다. 신뢰할 수 있는 내부 네트워크나 TLS를 종료하는 리버스 프록시 뒤에서만 사용하세요.",
+"ssl.cli_http_locked": "평문 HTTP가 명령줄 -http 플래그로 잠겨 있어 여기서 바꿀 수 없습니다. -http 없이 시작하면 HTTPS를 켤 수 있습니다."
 }
