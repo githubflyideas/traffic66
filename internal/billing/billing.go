@@ -60,6 +60,9 @@ func Open(dir string) (*Book, error) {
 	if err := readJSON(filepath.Join(dir, "recon.json"), &b.recons); err != nil {
 		return nil, err
 	}
+	if err := b.recoverFreezes(); err != nil {
+		return nil, err
+	}
 	return b, nil
 }
 
@@ -74,17 +77,12 @@ func readJSON(path string, v any) error {
 	return json.Unmarshal(data, v)
 }
 
-func (b *Book) save() error {
-	for name, v := range map[string]any{"customers.json": b.customers, "contracts.json": b.contracts} {
-		data, err := json.MarshalIndent(v, "", " ")
-		if err != nil {
-			return err
-		}
-		if err := atomicfile.WriteFile(filepath.Join(b.dir, name), data, 0o644); err != nil {
-			return err
-		}
+func (b *Book) saveFile(name string, v any) error {
+	data, err := json.MarshalIndent(v, "", " ")
+	if err != nil {
+		return err
 	}
-	return nil
+	return atomicfile.WriteFile(filepath.Join(b.dir, name), data, 0o644)
 }
 
 // Limits on what the book holds.
@@ -159,7 +157,7 @@ func (b *Book) PutCustomer(c contract.Customer, actor, from string) error {
 	}
 	old := b.customers
 	b.customers = next
-	if err := b.save(); err != nil {
+	if err := b.saveFile("customers.json", next); err != nil {
 		b.customers = old
 		return err
 	}
@@ -205,7 +203,7 @@ func (b *Book) PutContract(k contract.Contract, actor, from string, hasObject fu
 	}
 	old := b.contracts
 	b.contracts = next
-	if err := b.save(); err != nil {
+	if err := b.saveFile("contracts.json", next); err != nil {
 		b.contracts = old
 		return err
 	}

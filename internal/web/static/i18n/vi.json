@@ -251,6 +251,7 @@
 "err.network": "Không kết nối được {app}. Hãy kiểm tra nó đang chạy và địa chỉ đúng.",
 "err.not_admin": "Chỉ quản trị viên mới làm được việc này.",
 "err.bad_request": "Không hiểu được yêu cầu. Hãy tải lại trang rồi thử lại.",
+"err.invoice_pending": "Lần đóng băng hóa đơn này trước đó đã bị gián đoạn và đang chờ khôi phục. Hãy khởi động lại {app} rồi đóng băng lại.",
 "login.title": "Đăng nhập",
 "login.user": "Người dùng",
 "login.password": "Mật khẩu",

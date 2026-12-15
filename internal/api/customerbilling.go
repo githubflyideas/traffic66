@@ -167,7 +167,11 @@ func custFail(w http.ResponseWriter, err error) {
 		fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error(), "code": "billing_refused"})
+	code := "billing_refused"
+	if errors.Is(err, billing.ErrPendingInvoice) {
+		code = "invoice_pending"
+	}
+	writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error(), "code": code})
 }
 
 func (a *billAPI) custPutCustomer(w http.ResponseWriter, r *http.Request) {

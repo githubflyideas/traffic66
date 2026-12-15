@@ -168,3 +168,68 @@ func TestSampleSourceGapsAreNotZero(t *testing.T) {
 		t.Fatalf("complete %v, buckets %v", m.Complete, m.Usage.In[:5])
 	}
 }
+
+func TestCombinedCoverage(t *testing.T) {
+	src := steady(10, nil)
+	rows := src.Rows
+	src.Rows = func(key string, a, b time.Time) ([]Sample, error) {
+		r, err := rows(key, a, b)
+		if key == "product:b" {
+			return r[1:], err
+		}
+		return append(r, r[0]), err
+	}
+	m, err := src.Usage([]string{"a", "b"}, jan, jan.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Complete || m.Usage.In[0] >= 0 || m.Usage.In[1] <= 0 {
+		t.Fatal("duplicate samples masked missing object")
+	}
+}
+
+func TestBrokenVoidMarker(t *testing.T) {
+	b := newBook(t)
+	r, err := b.Freeze("k1", jan, steady(100, nil), FreezeOpts{Actor: "admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(b.dir, "invoices", "k1", "2026-01-01", "v1.void.json")
+	if err := os.WriteFile(path, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Invoice(r.Number); err == nil || len(b.Verify()) == 0 {
+		t.Fatal("invalid void marker ignored")
+	}
+}
+
+func TestFreezeRecoveryAndMissingInvoice(t *testing.T) {
+	b := newBook(t)
+	r, err := b.Freeze("k1", jan, steady(100, nil), FreezeOpts{Actor: "admin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(b.dir, "invoices", "k1", "2026-01-01", "v1.json")
+	if err := os.Rename(path, path+".pending"); err != nil {
+		t.Fatal(err)
+	}
+	b, err = Open(b.dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := b.Invoice(r.Number)
+	if err != nil || got.SHA256 != r.SHA256 || len(b.Verify()) != 0 {
+		t.Fatal("audited invoice not recovered")
+	}
+	for _, name := range []string{path, path + ".sha256"} {
+		if err := os.Rename(name, name+".lost"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(b.Verify()) == 0 {
+		t.Fatal("missing invoice went unnoticed")
+	}
+	if _, err := b.Freeze("k1", jan, steady(100, nil), FreezeOpts{}); err == nil {
+		t.Fatal("reused missing invoice number")
+	}
+}

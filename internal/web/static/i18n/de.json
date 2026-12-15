@@ -251,6 +251,7 @@
 "err.network": "{app} ist nicht erreichbar. Prüfen Sie, ob es läuft und die Adresse stimmt.",
 "err.not_admin": "Nur der Administrator kann das tun.",
 "err.bad_request": "Die Anfrage wurde nicht verstanden. Laden Sie die Seite neu und versuchen Sie es erneut.",
+"err.invoice_pending": "Ein früheres Festschreiben dieser Rechnung wurde unterbrochen und wartet auf Wiederherstellung. Starten Sie {app} neu und schreiben Sie dann erneut fest.",
 "login.title": "Anmelden",
 "login.user": "Benutzer",
 "login.password": "Passwort",

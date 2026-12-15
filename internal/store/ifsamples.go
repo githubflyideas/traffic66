@@ -58,7 +58,13 @@ func (s *Store) foldIfaceSamples(now time.Time) error {
 			oldest = t
 		}
 	}
-	rows.Close()
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
 	// counters from before the oldest wanted bucket are read once more,
 	// for the delta that crosses into it
 	from := oldest.Add(-15 * time.Minute)

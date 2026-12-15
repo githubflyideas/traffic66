@@ -57,7 +57,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.26.8"
+const devVersion = "2.26.9"
 
 func init() {
 	if version == "" {
@@ -415,7 +415,11 @@ func serve(args []string, demo bool) {
 	if err != nil {
 		fatalf("store: %v%s", err, storeHelp(err, f.data))
 	}
-	defer st.Close()
+	defer func() {
+		if err := st.Close(); err != nil {
+			log.Printf("store close: %v", err)
+		}
+	}()
 
 	invPath := f.inventory
 	if invPath == "" {
@@ -427,7 +431,11 @@ func serve(args []string, demo bool) {
 	}
 	// the priced objects' 5-minute samples are materialised from
 	// here on (and backfilled over the records that remain)
-	st.SetBillingObjects(inv.BillingObjects())
+	book, err := billing.Open(filepath.Join(f.data, "billing"))
+	if err != nil {
+		fatalf("billing: %v", err)
+	}
+	(&api.Server{Store: st, Inv: inv, Cust: book}).SyncCustomerObjects()
 	asn := enrich.NewASNDB()
 	asnPath := f.asn
 	if asnPath == "" {
@@ -559,7 +567,11 @@ func serve(args []string, demo bool) {
 	if demo {
 		backfillDemo(pipe, st)
 	}
-	go pipe.Run(ctx)
+	pipeDone := make(chan struct{})
+	go func() {
+		defer close(pipeDone)
+		pipe.Run(ctx)
+	}()
 	go det.Loop(ctx)
 
 	var listens []api.ListenInfo
@@ -661,17 +673,12 @@ func serve(args []string, demo bool) {
 	srv := &api.Server{Store: st, Pipe: pipe, Col: col, Inv: inv, ASN: asn, Thr: thr, DNS: dns, Det: det, Static: web.FS(), Version: version, BuildKind: buildKind,
 		Demo: demo, Check: checker.Check, CheckGated: checker.CheckGated, Exists: checker.Exists, Accounts: checker, LocalTok: tok, DataDir: f.data, Started: time.Now(), Listen: listens}
 	srv.Guard = guard
-	book, err := billing.Open(filepath.Join(f.data, "billing"))
-	if err != nil {
-		fatalf("billing: %v", err)
-	}
 	srv.Cust = book
 	costBook, err := billing.Open(filepath.Join(f.data, "cost"))
 	if err != nil {
 		fatalf("cost: %v", err)
 	}
 	srv.Cost = costBook
-	srv.SyncCustomerObjects()
 	srv.SNMP = poller.Status
 	srv.PublicURL, _ = parsePublicURL(f.publicURL)
 	srv.TrustedProxies, _ = api.ParseTrustedProxies(f.trustedProxies)
@@ -778,6 +785,7 @@ func serve(args []string, demo bool) {
 	sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	hs.Shutdown(sctx)
 	cancel()
+	<-pipeDone
 	pipe.Stop()
 	os.Remove(tokPath)
 }

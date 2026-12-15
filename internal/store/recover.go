@@ -34,7 +34,9 @@ func (s *Store) WasClean() bool {
 		return true
 	}
 	var n int64
-	s.DB.QueryRow(`SELECT count(*) FROM (SELECT 1 FROM hot LIMIT 1)`).Scan(&n)
+	if err := s.DB.QueryRow(`SELECT count(*) FROM (SELECT 1 FROM hot LIMIT 1)`).Scan(&n); err != nil {
+		return false
+	}
 	return n == 0 && len(s.segments()) == 0
 }
 
@@ -54,7 +56,9 @@ func (s *Store) segments() []segment {
 func (s *Store) RebuildRecentRollups(now time.Time) (time.Time, error) {
 	var from time.Time
 	var h sql.NullTime
-	s.DB.QueryRow(`SELECT min(ts) FROM hot`).Scan(&h)
+	if err := s.DB.QueryRow(`SELECT min(ts) FROM hot`).Scan(&h); err != nil {
+		return time.Time{}, fmt.Errorf("recover hot range: %w", err)
+	}
 	if h.Valid {
 		from = h.Time.UTC()
 	}
@@ -70,7 +74,7 @@ func (s *Store) RebuildRecentRollups(now time.Time) (time.Time, error) {
 	defer s.resumeBuilds(s.pauseBuilds())
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
-	return from, s.rebuildRange(from, now.Add(48*time.Hour))
+	return from, s.rebuildUntil(from, now.Add(48*time.Hour), now)
 }
 
 // rebuildRange recomputes r_ts, r_host and r_dim for [from, to) from the
@@ -78,6 +82,10 @@ func (s *Store) RebuildRecentRollups(now time.Time) (time.Time, error) {
 // duplicates left out, minutes for r_ts and hours for the rest. The rows
 // counted per interface (obsif, obsunk) are kept. s.wmu must be held.
 func (s *Store) rebuildRange(from, to time.Time) error {
+	return s.rebuildUntil(from, to, time.Now())
+}
+
+func (s *Store) rebuildUntil(from, to, now time.Time) error {
 	src := fmt.Sprintf("(SELECT * FROM %s WHERE ts >= ? AND ts < ? AND NOT dup)", s.Source(from, to))
 	sum := func(c string) string {
 		return fmt.Sprintf("sum(CASE WHEN %s > %d THEN 0 ELSE %s END)::UBIGINT", c, wrapLimit, c)
@@ -139,16 +147,20 @@ func (s *Store) rebuildRange(from, to time.Time) error {
 		tx.Rollback()
 		return fmt.Errorf("rebuild summaries: %w", err)
 	}
-	if _, err := tx.Exec(`DELETE FROM r_bill5 WHERE ts >= ? AND ts < ?`, from.UTC(), to.UTC()); err != nil {
-		tx.Rollback()
-		return fmt.Errorf("rebuild summaries: %w", err)
+	// The next fold owns all rows at or after the committed watermark.
+	end := s.foldWatermark()
+	if end.After(now) {
+		end = now
 	}
-	srcLit := fmt.Sprintf("(SELECT * FROM %s WHERE ts >= %s AND ts < %s)",
-		s.Source(from, to), tsLiteral(from), tsLiteral(to))
-	for key, addrs := range s.billingObjects() {
-		if err := s.insertSamples(tx, key, addrs, srcLit, from, to); err != nil {
+	if end.After(to) {
+		end = to
+	}
+	if end.After(from) {
+		srcLit := fmt.Sprintf("(SELECT * FROM %s WHERE ts >= %s AND ts < %s)",
+			s.Source(from, end), tsLiteral(from), tsLiteral(end))
+		if err := s.sampleHistory(tx, srcLit, from, end, true); err != nil {
 			tx.Rollback()
-			return fmt.Errorf("rebuild summaries: %w", err)
+			return fmt.Errorf("recover billing samples: %w", err)
 		}
 	}
 	return tx.Commit()

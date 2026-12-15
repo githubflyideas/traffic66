@@ -46,8 +46,9 @@ func (s SampleSource) Usage(objects []string, from, to time.Time) (*contract.Mea
 	in := make([]uint64, n)
 	out := make([]uint64, n)
 	ins := make([]uint64, n)
-	seen := make([]bool, n)
-	for _, o := range objects {
+	coverage := make([]int, n)
+	last := make([]int, n)
+	for j, o := range objects {
 		rows, err := s.Rows(s.Key(o), from, to)
 		if err != nil {
 			return nil, err
@@ -60,13 +61,16 @@ func (s SampleSource) Usage(objects []string, from, to time.Time) (*contract.Mea
 			in[i] += r.In
 			out[i] += r.Out
 			ins[i] += r.Inside
-			seen[i] = true
+			if last[i] != j+1 {
+				coverage[i]++
+				last[i] = j + 1
+			}
 		}
 	}
 	u := &tariff.Usage{Step: bucket, In: make([]float64, n), Out: make([]float64, n), Total: make([]float64, n)}
 	complete := true
 	for i := 0; i < n; i++ {
-		if !seen[i] {
+		if len(objects) == 0 || coverage[i] != len(objects) {
 			u.In[i], u.Out[i], u.Total[i] = -1, -1, -1
 			complete = false
 			continue
@@ -247,18 +251,20 @@ func (b *Book) Freeze(contractID string, at time.Time, src contract.Source, o Fr
 		return nil, err
 	}
 	path := filepath.Join(dir, "v"+strconv.Itoa(version)+".json")
-	fh, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o444)
+	pending := path + ".pending"
+	hashes, err := b.invoiceHashes()
 	if err != nil {
 		return nil, err
 	}
-	if _, err = fh.Write(data); err == nil {
-		err = fh.Sync()
+	if hashes[f.Number] != "" {
+		return nil, fmt.Errorf("invoice already audited: %s", f.Number)
 	}
-	if cerr := fh.Close(); err == nil {
-		err = cerr
+	if _, err := os.Lstat(pending); err == nil {
+		return nil, ErrPendingInvoice
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
 	}
-	if err != nil {
-		os.Remove(path)
+	if err := atomicfile.WriteFile(pending, data, 0o600); err != nil {
 		return nil, err
 	}
 	sum := sha256.Sum256(data)
@@ -273,16 +279,10 @@ func (b *Book) Freeze(contractID string, at time.Time, src contract.Source, o Fr
 	if err := b.audit(o.Actor, o.From, "invoice", f.Number, action, map[string]any{"sha256": hexsum, "total": inv.Total, "reason": o.Reason}); err != nil {
 		return nil, err
 	}
-	out, err := readDir(dir)
-	if err != nil {
-		return nil, err
+	if err := publishFreeze(pending, path); err != nil {
+		return nil, fmt.Errorf("audited invoice %s pending recovery: %w", f.Number, err)
 	}
-	for _, r := range out {
-		if r.Version == version {
-			return r, nil
-		}
-	}
-	return nil, errors.New("not found after writing")
+	return &Record{Frozen: f, SHA256: hexsum, Status: "frozen"}, nil
 }
 
 // readDir reads every kept invoice of one cycle, with its state.
@@ -311,11 +311,12 @@ func readDir(dir string) ([]*Record, error) {
 		sum := sha256.Sum256(data)
 		r.SHA256 = hex.EncodeToString(sum[:])
 		r.Status = "frozen"
-		if vd, err := os.ReadFile(filepath.Join(dir, strings.TrimSuffix(name, ".json")+".void.json")); err == nil {
-			var v Void
-			if json.Unmarshal(vd, &v) == nil {
-				r.Void, r.Status = &v, "void"
-			}
+		marker := filepath.Join(dir, strings.TrimSuffix(name, ".json")+".void.json")
+		v, err := readVoid(marker)
+		if err == nil {
+			r.Void, r.Status = v, "void"
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, err
 		}
 		recs = append(recs, &r)
 	}
@@ -334,6 +335,24 @@ func readDir(dir string) ([]*Record, error) {
 	return recs, nil
 }
 
+func readVoid(path string) (*Void, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var v Void
+	if json.Unmarshal(data, &v) != nil || v.At.IsZero() || strings.TrimSpace(v.Reason) == "" {
+		return nil, fmt.Errorf("invalid void record: %s", path)
+	}
+	return &v, nil
+}
+
+// ErrPendingInvoice refuses a freeze while an interrupted freeze of
+// the same invoice waits on disk: a restart recovers it (or sets it
+// aside unaudited) before the freeze may be retried. The API names it
+// with a code so the page can say it in the reader's language.
+var ErrPendingInvoice = errors.New("pending invoice: restart to recover before retrying")
+
 // Invoices lists the kept invoices of a contract ("" for all), newest cycle first.
 func (b *Book) Invoices(contractID string) ([]*Record, error) {
 	b.mu.Lock()
@@ -348,7 +367,10 @@ func (b *Book) Invoices(contractID string) ([]*Record, error) {
 		if contractID != "" && k.Name() != contractID {
 			continue
 		}
-		cs, _ := os.ReadDir(filepath.Join(root, k.Name()))
+		cs, err := os.ReadDir(filepath.Join(root, k.Name()))
+		if err != nil {
+			return nil, err
+		}
 		for _, c := range cs {
 			recs, err := readDir(filepath.Join(root, k.Name(), c.Name()))
 			if err != nil {
@@ -398,6 +420,11 @@ func (b *Book) VoidInvoice(number, actor, from, reason string) error {
 	k := r.Contract
 	p := contract.Period{From: r.Invoice.From, To: r.Invoice.To}
 	path := filepath.Join(b.dir, "invoices", k.ID, cycleDir(&c, p), "v"+strconv.Itoa(r.Version)+".void.json")
+	if _, err := os.Stat(path); err == nil {
+		return errors.New("already void")
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	data, _ := json.Marshal(Void{At: time.Now().UTC(), By: actor, Reason: reason})
 	if err := atomicfile.WriteFile(path, data, 0o444); err != nil {
 		return err
@@ -408,23 +435,125 @@ func (b *Book) VoidInvoice(number, actor, from, reason string) error {
 // Verify checks every kept invoice against its checksum and the audit log
 // against its chain, and returns what does not hold.
 func (b *Book) Verify() []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	expected, auditErr := b.invoiceHashes()
 	var bad []string
 	root := filepath.Join(b.dir, "invoices")
-	filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".json") || strings.HasSuffix(path, ".void.json") {
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".json.pending") {
+			bad = append(bad, "pending: "+path)
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".json") {
+			return nil
+		}
+		if strings.HasSuffix(path, ".void.json") {
+			if _, err := readVoid(path); err != nil {
+				bad = append(bad, err.Error())
+			}
 			return nil
 		}
 		data, rerr := os.ReadFile(path)
 		want, serr := os.ReadFile(path + ".sha256")
 		sum := sha256.Sum256(data)
-		if rerr != nil || serr != nil || strings.TrimSpace(string(want)) != hex.EncodeToString(sum[:]) {
+		hash := hex.EncodeToString(sum[:])
+		var header struct{ Number string }
+		invalid := json.Unmarshal(data, &header) != nil || header.Number == ""
+		if auditErr == nil {
+			invalid = invalid || expected[header.Number] != hash
+			delete(expected, header.Number)
+		}
+		if invalid || rerr != nil || serr != nil || strings.TrimSpace(string(want)) != hash {
 			rel, _ := filepath.Rel(root, path)
 			bad = append(bad, rel)
 		}
 		return nil
 	})
-	if err := b.VerifyAudit(); err != nil {
+	if err != nil {
 		bad = append(bad, err.Error())
 	}
+	if auditErr != nil {
+		bad = append(bad, auditErr.Error())
+	} else {
+		for number := range expected {
+			bad = append(bad, "missing invoice: "+number)
+		}
+	}
 	return bad
+}
+
+// Caller owns the book lock or is opening the book.
+func (b *Book) invoiceHashes() (map[string]string, error) {
+	hashes := make(map[string]string)
+	prev := ""
+	err := b.eachAudit(func(e AuditEntry) error {
+		if e.Prev != prev || e.Hash != e.sum() {
+			return errors.New("broken audit chain")
+		}
+		prev = e.Hash
+		if e.Kind != "invoice" || (e.Action != "freeze" && e.Action != "revise") {
+			return nil
+		}
+		var detail struct{ SHA256 string }
+		if json.Unmarshal(e.Detail, &detail) != nil || len(detail.SHA256) != 64 || hashes[e.Object] != "" {
+			return fmt.Errorf("invalid invoice audit: %s", e.Object)
+		}
+		hashes[e.Object] = detail.SHA256
+		return nil
+	})
+	return hashes, err
+}
+
+func publishFreeze(pending, path string) error {
+	if _, err := os.Lstat(path); err == nil {
+		return fmt.Errorf("invoice already exists: %s", path)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := os.Chmod(pending, 0o444); err != nil {
+		return err
+	}
+	return os.Rename(pending, path)
+}
+
+// Only publish an interrupted freeze if audited bytes and checksum agree.
+func (b *Book) recoverFreezes() error {
+	var hashes map[string]string
+	return filepath.WalkDir(filepath.Join(b.dir, "invoices"), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".json.pending") {
+			return err
+		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("unexpected pending file: %s", p)
+		}
+		if hashes == nil {
+			hashes, err = b.invoiceHashes()
+			if err != nil {
+				return err
+			}
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		var f Frozen
+		if json.Unmarshal(data, &f) != nil || f.Invoice == nil || f.Number == "" {
+			return fmt.Errorf("invalid pending invoice: %s", p)
+		}
+		path := strings.TrimSuffix(p, ".pending")
+		want := hashes[f.Number]
+		if want == "" {
+			// Keep unaudited data for inspection, outside the invoice list.
+			return os.Rename(p, p+".uncommitted-"+strconv.FormatInt(time.Now().UnixNano(), 10))
+		}
+		sum := sha256.Sum256(data)
+		check, err := os.ReadFile(path + ".sha256")
+		if err != nil || want != hex.EncodeToString(sum[:]) || strings.TrimSpace(string(check)) != want {
+			return fmt.Errorf("pending invoice checksum mismatch: %s", p)
+		}
+		return publishFreeze(p, path)
+	})
 }

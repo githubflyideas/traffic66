@@ -251,6 +251,7 @@
 "err.network": "Unable to connect to {app}. Verify that the service is running and that the address is correct.",
 "err.not_admin": "Only the administrator can do this.",
 "err.bad_request": "The request was not understood. Reload the page and try again.",
+"err.invoice_pending": "An earlier freeze of this invoice was interrupted and is waiting to be recovered. Restart {app}, then freeze again.",
 "login.title": "Sign in",
 "login.user": "User",
 "login.password": "Password",

@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"errors"
 	"fmt"
 	"log"
 	"net/netip"
@@ -764,6 +765,19 @@ func (s *Store) Usage() Usage {
 	return u
 }
 
+// FlushWriters checks all buffered writes before marking a clean stop.
+func (s *Store) FlushWriters() error {
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	var err error
+	for _, a := range []*duckdb.Appender{s.appHot, s.appTS, s.appHost, s.appDim, s.appIfc} {
+		if a != nil {
+			err = errors.Join(err, a.Flush())
+		}
+	}
+	return err
+}
+
 // Close flushes and closes everything.
 func (s *Store) Close() error {
 	s.closing.Store(true)
@@ -771,16 +785,19 @@ func (s *Store) Close() error {
 	s.pauseBuilds()
 	s.wmu.Lock()
 	defer s.wmu.Unlock()
+	var err error
 	for _, a := range []*duckdb.Appender{s.appHot, s.appTS, s.appHost, s.appDim, s.appIfc} {
 		if a != nil {
-			a.Close()
+			err = errors.Join(err, a.Close())
 		}
 	}
 	if s.wconn != nil {
-		s.wconn.Close()
+		err = errors.Join(err, s.wconn.Close())
 	}
-	s.DB.Close()
-	return s.conn.Close()
+	if err != nil {
+		err = errors.Join(err, s.MarkClean(false))
+	}
+	return errors.Join(err, s.DB.Close(), s.conn.Close())
 }
 
 // TotalMemory is the machine's physical memory in bytes.
