@@ -21,8 +21,7 @@ import (
 // bytes it sent, and the bytes that stayed inside it, judged by both
 // ends of each flow as the billing summaries judge them, so
 // in + out − inside is the bucket's total with inside counted once.
-// A bucket with no traffic has no row; the reader knows the window
-// it asked for and counts the gaps itself.
+// A folded idle bucket has a zero row. A missing row is a gap.
 //
 // Membership is judged when the bucket folds, not when the bill is
 // asked for: a line edited today keeps the samples its old membership
@@ -187,15 +186,24 @@ func (s *Store) rebuildSampleHours(from, to time.Time) error {
 		return nil
 	}
 	for h := from.UTC().Truncate(time.Hour); !h.After(to.UTC().Truncate(time.Hour)); h = h.Add(time.Hour) {
-		if _, err := s.DB.Exec(`DELETE FROM r_bill5 WHERE ts >= ? AND ts < ?`, h, h.Add(time.Hour)); err != nil {
-			return fmt.Errorf("rebuild billing samples: %w", err)
-		}
 		src := fmt.Sprintf("(SELECT * FROM %s WHERE ts >= %s AND ts < %s)",
 			s.Source(h, h.Add(time.Hour)), tsLiteral(h), tsLiteral(h.Add(time.Hour)))
+		tx, err := s.DB.Begin()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM r_bill5 WHERE ts >= ? AND ts < ?`, h, h.Add(time.Hour)); err != nil {
+			tx.Rollback()
+			return fmt.Errorf("rebuild billing samples: %w", err)
+		}
 		for key, addrs := range objs {
-			if err := s.insertSamples(s.DB, key, addrs, src, h, h.Add(time.Hour)); err != nil {
+			if err := s.insertSamples(tx, key, addrs, src, h, h.Add(time.Hour)); err != nil {
+				tx.Rollback()
 				return err
 			}
+		}
+		if err := tx.Commit(); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -245,4 +253,22 @@ func (s *Store) DropOldestSampleMonth() (int64, error) {
 		s.DB.Exec(`CHECKPOINT`)
 	}
 	return n, nil
+}
+
+// sampleHistory rebuilds every priced object's samples in [from, to)
+// from the flow rows of src, in the caller's transaction. With replace
+// the rows already there are deleted first, in the same transaction,
+// so a failed rebuild leaves the old samples standing.
+func (s *Store) sampleHistory(tx *sql.Tx, src string, from, to time.Time, replace bool) error {
+	if replace {
+		if _, err := tx.Exec(`DELETE FROM r_bill5 WHERE ts >= ? AND ts < ?`, from.UTC(), to.UTC()); err != nil {
+			return err
+		}
+	}
+	for key, addrs := range s.billingObjects() {
+		if err := s.insertSamples(tx, key, addrs, src, from, to); err != nil {
+			return err
+		}
+	}
+	return nil
 }

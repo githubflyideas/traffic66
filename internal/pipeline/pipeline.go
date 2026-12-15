@@ -32,6 +32,9 @@ type Config struct {
 
 // Pipeline is safe for concurrent Submit calls.
 type Pipeline struct {
+	admission sync.RWMutex
+	stopping  bool
+
 	dmu    sync.Mutex
 	delays delayHist // how late data arrives
 	cfg    Config
@@ -125,6 +128,12 @@ func (p *Pipeline) Submit(recs []flow.Record) {
 	if len(recs) == 0 {
 		return
 	}
+	p.admission.RLock()
+	defer p.admission.RUnlock()
+	if p.stopping {
+		p.Dropped.Add(uint64(len(recs)))
+		return
+	}
 	select {
 	case p.in <- recs:
 	default:
@@ -136,6 +145,12 @@ func (p *Pipeline) Submit(recs []flow.Record) {
 // full they are counted as dropped, like records are.
 func (p *Pipeline) SubmitCounters(c []flow.IfCounters) {
 	if len(c) == 0 {
+		return
+	}
+	p.admission.RLock()
+	defer p.admission.RUnlock()
+	if p.stopping {
+		p.DroppedCounters.Add(uint64(len(c)))
 		return
 	}
 	select {
@@ -188,7 +203,17 @@ func (p *Pipeline) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			p.admission.Lock()
+			p.stopping = true
+			p.admission.Unlock()
+			for len(p.in) > 0 {
+				p.Ingest(<-p.in)
+				p.FlushRows()
+			}
 			p.FlushRows()
+			for len(p.ctr) > 0 {
+				p.IngestCounters(<-p.ctr)
+			}
 			p.FlushRollups()
 			return
 		case recs := <-p.in:
@@ -322,6 +347,9 @@ func (p *Pipeline) Recover(now time.Time) {
 func (p *Pipeline) Stop() {
 	p.FlushRows()
 	p.FlushRollups()
+	if err := p.st.FlushWriters(); err != nil {
+		p.fail(err)
+	}
 	if p.WriteErrs.Load() == 0 {
 		if err := p.st.MarkClean(true); err != nil {
 			p.fail(err)

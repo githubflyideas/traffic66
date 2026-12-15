@@ -251,6 +251,7 @@
 "err.network": "Não foi possível alcançar o {app}. Verifique se ele está em execução e se o endereço está certo.",
 "err.not_admin": "Só o administrador pode fazer isso.",
 "err.bad_request": "O pedido não foi entendido. Recarregue a página e tente de novo.",
+"err.invoice_pending": "Um congelamento anterior desta fatura foi interrompido e aguarda recuperação. Reinicie o {app} e congele novamente.",
 "login.title": "Entrar",
 "login.user": "Usuário",
 "login.password": "Senha",

@@ -251,6 +251,7 @@
 "err.network": "Tidak dapat menghubungi {app}. Periksa bahwa ia berjalan dan alamatnya benar.",
 "err.not_admin": "Hanya administrator yang dapat melakukan ini.",
 "err.bad_request": "Permintaan tidak dipahami. Muat ulang halaman lalu coba lagi.",
+"err.invoice_pending": "Pembekuan faktur ini sebelumnya terputus dan menunggu pemulihan. Mulai ulang {app}, lalu bekukan lagi.",
 "login.title": "Masuk",
 "login.user": "Pengguna",
 "login.password": "Kata sandi",

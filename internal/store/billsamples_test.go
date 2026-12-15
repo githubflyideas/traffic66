@@ -55,3 +55,29 @@ func TestBillingSamples(t *testing.T) {
 		t.Errorf("after guard drop: %v", rows)
 	}
 }
+
+// Recovery rebuilds billing samples only up to the committed fold
+// watermark: rows at or after it belong to the next fold.
+func TestRecoveryBillingCutoff(t *testing.T) {
+	s := openFoldStore(t)
+	defer s.Close()
+	base := time.Now().UTC().Truncate(time.Hour).Add(-time.Hour)
+	addr := netip.MustParseAddr("192.0.2.7")
+	s.billMu.Lock()
+	s.billObjs = map[string][]netip.Addr{"A": {addr}, "B": {addr}}
+	s.billMu.Unlock()
+	now := base.Add(15 * time.Minute)
+	s.wmu.Lock()
+	s.foldWM.Store(base.Add(10 * time.Minute).UnixNano())
+	err := s.rebuildUntil(base, now.Add(48*time.Hour), now)
+	s.wmu.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"A", "B"} {
+		rows, err := s.BillingSamples(key, base, now.Add(48*time.Hour))
+		if err != nil || len(rows) != 2 || rows[0].At != base.UnixMilli() || rows[1].At != base.Add(5*time.Minute).UnixMilli() {
+			t.Fatalf("%s: unexpected recovered samples %v, err=%v", key, rows, err)
+		}
+	}
+}

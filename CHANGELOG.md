@@ -3,6 +3,11 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.9
+
+- **Billing integrity.** Frozen invoices survive an interrupted freeze: a restart recovers an audited invoice or sets the unfinished one aside, an invoice number is never reused, and verification now reports a missing or damaged invoice instead of passing over it. A damaged void marker is refused rather than ignored, and a bill's completeness is judged per object, so duplicate samples cannot mask a missing one.
+- **Cleaner stops and recovery.** Shutdown drains the records already received before stopping, and recovery rebuilds billing samples only up to the point the folder had committed, leaving the rest to the next fold. Errors while closing or recovering are reported instead of being passed over.
+
 ## 2.26.8
 
 - **HTTPS by default on a fresh installation.** A new installation starts on HTTPS with a self-signed certificate (no HTTP redirect, so the first visit is not pushed into the browser warning twice); switch to plain HTTP in Settings → SSL Certificate — the page warns that sign-ins and data then cross the network unencrypted — or start with `-http` to force plain HTTP for that run, which locks the page the way the `-tls` flags do. An existing installation keeps its current scheme when it upgrades, so nobody is moved by an update.
