@@ -23,12 +23,17 @@ import (
 // counted, 22000 if the members were simply added.
 func billingServer(t *testing.T) (*Server, time.Time) {
 	t.Helper()
+	return billingServerAt(t, time.Now().UTC().Add(-2*time.Hour).Truncate(time.Minute))
+}
+
+// billingServerAt is billingServer with the time of its rows given.
+func billingServerAt(t *testing.T, ts time.Time) (*Server, time.Time) {
+	t.Helper()
 	st, err := store.Open(store.Options{Dir: t.TempDir(), Threads: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	ts := time.Now().UTC().Add(-2 * time.Hour).Truncate(time.Minute)
 	a, b, user := "203.0.113.10", "203.0.113.11", "198.51.100.7"
 	mk := func(src, dst string, wire uint64) store.Row {
 		return store.Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst, CliInt: src != user, SrvInt: dst != user,

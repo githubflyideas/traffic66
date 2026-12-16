@@ -19,7 +19,12 @@ func lastMonth() (string, time.Time) {
 }
 
 func statementServer(t *testing.T) (*Server, string) {
-	s, _ := billingServer(t)
+	// the rows billingServer makes must not fall into the month under test:
+	// two hours ago is last month during the first two hours of a month,
+	// and the figures below came out too high then. The start of this month
+	// is always this month and always past.
+	n := time.Now().UTC()
+	s, _ := billingServerAt(t, time.Date(n.Year(), n.Month(), 1, 0, 0, 0, 0, time.UTC))
 	month, first := lastMonth()
 	mk := func(h int, src, dst string, wire uint64) store.Row {
 		ts := first.Add(time.Duration(h) * time.Hour)
