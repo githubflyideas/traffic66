@@ -468,6 +468,11 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 			return s.topConv(q, dim, src, ef, et, limit, by, dir)
 		}
 	}
+	if d.rollup != "" && !strings.HasPrefix(d.rollup, "host:") {
+		if tail, ok := s.minuteDims(q); ok {
+			return s.topMinute(q, d.rollup, tail, limit, ord[1]+" "+dir)
+		}
+	}
 	if d.rollup != "" && s.rollupOK(q, strings.HasPrefix(d.rollup, "host:")) {
 		return s.topRollup(q, d.rollup, limit, ord[1]+" "+dir)
 	}
@@ -720,6 +725,8 @@ func (s *Store) topConv(q Query, dim, table string, from, to time.Time, limit in
 	} else if !q.IncludeDup {
 		where += " AND NOT dup"
 	}
+	// the folded rest of an hour is not a conversation (trimConvHour)
+	where += " AND NOT (client = '*' AND server = '*')"
 	if dim == "threat" {
 		where += " AND threat <> ''"
 	}
@@ -814,7 +821,7 @@ func (s *Store) topRollup(q Query, rollup string, limit int, order string) ([]To
 	if strings.HasPrefix(rollup, "host:") {
 		role, _ := strconv.Atoi(rollup[5:])
 		sqlq = fmt.Sprintf(`SELECT ip, CAST(CASE WHEN sum(bytes) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(bytes) END AS UBIGINT), CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT), CAST(CASE WHEN sum(flows) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(flows) END AS UBIGINT), bool_or(internal) FROM {r_host}
-			WHERE ts >= ? AND ts < ? AND role = %d GROUP BY 1 ORDER BY %s LIMIT %d`, role, order, limit)
+			WHERE ts >= ? AND ts < ? AND role = %d AND ip <> '*' GROUP BY 1 ORDER BY %s LIMIT %d`, role, order, limit)
 	} else {
 		sqlq = fmt.Sprintf(`SELECT val, CAST(CASE WHEN sum(bytes) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(bytes) END AS UBIGINT), CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT), CAST(CASE WHEN sum(flows) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(flows) END AS UBIGINT), false FROM {r_dim}
 			WHERE ts >= ? AND ts < ? AND dim = ? GROUP BY 1 ORDER BY %s LIMIT %d`, order, limit)
@@ -1080,13 +1087,16 @@ func (s *Store) TotalSeries(q Query) (*Series, error) {
 
 // Totals are headline numbers for a range.
 type Totals struct {
-	Bytes     uint64 `json:"bytes"`
-	Wire      uint64 `json:"wire"`
-	Pkts      uint64 `json:"pkts"`
-	Flows     uint64 `json:"flows"`
-	Hosts     uint64 `json:"hosts"`     // internal addresses seen
-	Peers     uint64 `json:"peers"`     // external addresses seen
-	Countries uint64 `json:"countries"` // distinct peer countries
+	Bytes uint64 `json:"bytes"`
+	Wire  uint64 `json:"wire"`
+	Pkts  uint64 `json:"pkts"`
+	Flows uint64 `json:"flows"`
+	Hosts uint64 `json:"hosts"` // internal addresses seen
+	Peers uint64 `json:"peers"` // external addresses seen
+	// PeersAtLeast says Peers is a floor: part of the range is in hours
+	// that kept only their largest remote addresses (trimHostHour).
+	PeersAtLeast bool   `json:"peers_at_least,omitempty"`
+	Countries    uint64 `json:"countries"` // distinct peer countries
 }
 
 // oneRange runs one summary query over [from, to), substituting the
@@ -1118,7 +1128,10 @@ func (s *Store) Totals(q Query) (Totals, error) {
 		}
 		s.oneRange(q, `SELECT count(DISTINCT val) FROM {r_dim} WHERE ts >= ? AND ts < ? AND dim = 'country' AND val NOT IN ('', '__internal__')`, hf, ht, &t.Countries)
 		if v, _ := q.view(); v.key == "" {
-			s.oneRange(q, `SELECT count(DISTINCT ip) FILTER (WHERE internal), count(DISTINCT ip) FILTER (WHERE NOT internal) FROM {r_host} WHERE ts >= ? AND ts < ?`, hf, ht, &t.Hosts, &t.Peers)
+			// an hour whose remote addresses were bounded (trimHostHour)
+			// counts the ones it kept: the figure is then a floor
+			s.oneRange(q, `SELECT count(DISTINCT ip) FILTER (WHERE internal), count(DISTINCT ip) FILTER (WHERE NOT internal AND ip <> '*'),
+				coalesce(bool_or(ip = '*' AND NOT internal), false) FROM {r_host} WHERE ts >= ? AND ts < ?`, hf, ht, &t.Hosts, &t.Peers, &t.PeersAtLeast)
 			return t, nil
 		}
 		// a device or an interface has no summary by address: its
@@ -1144,6 +1157,91 @@ func (s *Store) Totals(q Query) (Totals, error) {
 	}
 	err = s.DB.QueryRow(s.hostCounts(q, where), args...).Scan(&t.Hosts, &t.Peers)
 	return t, err
+}
+
+// HostWire is the wire bytes of each of the addresses ips over the range:
+// for each one what Totals(q + an "ip" filter for it).Wire gives, read in
+// one pass over the flow records instead of one pass for each address.
+// A record counts for an address when the address is its client or its
+// server, once, even when it is both. Addresses are written the way the
+// "ip" filter reads them (an IPv4 address mapped into IPv6 is the IPv4
+// address); the result is keyed by the address as it was given. An
+// address that is not a single address (a prefix) is answered by the
+// filter itself, so the two never differ.
+func (s *Store) HostWire(q Query, ips []string) (map[string]uint64, error) {
+	out := make(map[string]uint64, len(ips))
+	if len(ips) == 0 {
+		return out, nil
+	}
+	norm := map[string][]string{} // normalised address -> the ways it was given
+	var order []string
+	for _, ip := range ips {
+		v := strings.TrimSpace(ip)
+		if p, err := netip.ParsePrefix(v); err == nil && !p.IsSingleIP() {
+			qq := q
+			qq.Filters = append(append([]Filter{}, q.Filters...), Filter{Field: "ip", Value: ip})
+			t, err := s.Totals(qq)
+			if err != nil {
+				return nil, err
+			}
+			out[ip] = t.Wire
+			continue
+		}
+		if p, err := netip.ParsePrefix(v); err == nil {
+			v = p.Addr().Unmap().String()
+		} else if a, err := netip.ParseAddr(v); err == nil {
+			v = a.Unmap().String()
+		}
+		if _, seen := norm[v]; !seen {
+			order = append(order, v)
+		}
+		norm[v] = append(norm[v], ip)
+	}
+	if len(order) == 0 {
+		return out, nil
+	}
+	where, args, err := q.where()
+	if err != nil {
+		return nil, err
+	}
+	in := "(" + strings.TrimSuffix(strings.Repeat("?,", len(order)), ",") + ")"
+	var list []any
+	for _, v := range order {
+		list = append(list, v)
+	}
+	src := s.Source(q.From, q.To)
+	sqlq := fmt.Sprintf(`SELECT ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT) FROM (
+			SELECT client AS ip, wire FROM %[1]s WHERE %[2]s AND client IN %[3]s
+			UNION ALL
+			SELECT server AS ip, wire FROM %[1]s WHERE %[2]s AND server IN %[3]s AND server <> client) GROUP BY ip`, src, where, in)
+	var all []any
+	all = append(all, args...)
+	all = append(all, list...)
+	all = append(all, args...)
+	all = append(all, list...)
+	rows, err := s.DB.Query(sqlq, all...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	got := map[string]uint64{}
+	for rows.Next() {
+		var ip string
+		var w uint64
+		if err := rows.Scan(&ip, &w); err != nil {
+			return nil, err
+		}
+		got[ip] = w
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for v, given := range norm {
+		for _, g := range given {
+			out[g] = got[v]
+		}
+	}
+	return out, nil
 }
 
 // hostCounts counts the internal addresses on either side, each once (a

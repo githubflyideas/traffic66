@@ -224,6 +224,8 @@ td.rank{color:var(--ink-3);width:2.5em;text-align:end}
 .v:hover{border-bottom-color:var(--accent);color:var(--accent-ink)}
 .v .ip{unicode-bidi:isolate;color:var(--ink-3);font-size:var(--fs-4);margin-inline-start:2px}
 .tag{display:inline-block;font-size:var(--fs-2);border-radius:4px;padding:0 5px;background:var(--surface-2);color:var(--ink-2);margin-inline-start:4px}
+.tag.ok{color:var(--good)}
+.tag.warn{color:var(--warn-ink)}
 
 .movers{list-style:none;margin:0;padding:0}
 .movers li{padding:8px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto;gap:3px 10px}

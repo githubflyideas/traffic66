@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/netip"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/githubflyideas/traffic66/internal/diskfree"
@@ -151,6 +153,15 @@ func partialFrom(out map[string]any, st *store.Store, q store.Query) {
 	}
 }
 
+// overviewWidth is how many of the overview's queries run at once.
+var overviewWidth = 4
+
+// overview answers the first page. Its parts read the database
+// independently of each other, so they run together, overviewWidth at
+// a time: the page was the sum of a dozen queries one after the other,
+// and is now about the slowest few of them. The admission gate counts
+// pages, not queries, so the width is what keeps one page from taking
+// the database's every thread.
 func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	q, err := parseQuery(r)
 	if err != nil {
@@ -159,13 +170,6 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	}
 	span := q.To.Sub(q.From)
 	out := map[string]any{"from": q.From.UnixMilli(), "to": q.To.UnixMilli()}
-
-	tot, err := s.Store.Totals(q)
-	if err != nil {
-		fail(w, err)
-		return
-	}
-	out["totals"] = tot
 
 	// the comparison: see planBaseline. Without data then there is no
 	// comparison (no fallback to something else).
@@ -181,14 +185,142 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	if plan.basis == "prev" {
 		out["base_days"] = plan.days
 	}
+
+	var wg sync.WaitGroup
+	slot := make(chan struct{}, overviewWidth)
+	// bounded runs one query in a free slot. spawn starts a part that
+	// holds no slot itself (it starts queries of its own and waits for
+	// them); run starts a part that is one query.
+	bounded := func(f func()) {
+		slot <- struct{}{}
+		defer func() { <-slot }()
+		f()
+	}
+	spawn := func(f func()) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			f()
+		}()
+	}
+	run := func(f func()) { spawn(func() { bounded(f) }) }
+	var mu sync.Mutex // out and the first error
+	var firstErr error
+	set := func(k string, v any) {
+		mu.Lock()
+		out[k] = v
+		mu.Unlock()
+	}
+	failed := func(err error) {
+		mu.Lock()
+		if firstErr == nil {
+			firstErr = err
+		}
+		mu.Unlock()
+	}
+
+	var tot store.Totals
+	var se *store.Series
 	var qbs []store.Query // the compared periods that have data
 	var btots []store.Totals
-	for _, back := range plan.shifts {
-		qb := shift(q, -back)
-		if bt, _ := s.Store.Totals(qb); bt.Wire > 0 {
-			qbs, btots = append(qbs, qb), append(btots, bt)
+	run(func() {
+		t, err := s.Store.Totals(q)
+		if err != nil {
+			failed(err)
+			return
 		}
+		tot = t
+	})
+	spawn(func() {
+		// each period is asked for on its own, and kept in order
+		type res struct {
+			qb store.Query
+			bt store.Totals
+			ok bool
+		}
+		rs := make([]res, len(plan.shifts))
+		var bw sync.WaitGroup
+		for i, back := range plan.shifts {
+			bw.Add(1)
+			go func() {
+				defer bw.Done()
+				bounded(func() {
+					qb := shift(q, -back)
+					if bt, _ := s.Store.Totals(qb); bt.Wire > 0 {
+						rs[i] = res{qb, bt, true}
+					}
+				})
+			}()
+		}
+		bw.Wait()
+		for _, x := range rs {
+			if x.ok {
+				qbs, btots = append(qbs, x.qb), append(btots, x.bt)
+			}
+		}
+	})
+	run(func() {
+		// the last five minutes whose data has arrived: flow records come
+		// in up to the settling delay late, and minutes still filling
+		// would make the rate read low
+		nowQ := q
+		nowQ.To = time.Now().UTC().Add(-store.Settle()).Truncate(time.Minute)
+		nowQ.From = nowQ.To.Add(-5 * time.Minute)
+		if nt, err := s.Store.Totals(nowQ); err == nil {
+			set("now_bps", float64(nt.Wire)*8/300)
+		}
+	})
+	run(func() {
+		x, err := s.Store.SeriesByApp(q, 8)
+		if err != nil {
+			failed(err)
+			return
+		}
+		se = x
+	})
+	donut := func(key, dim string, keep int) {
+		run(func() {
+			rows, err := s.Store.TopN(q, dim, 20)
+			if err != nil {
+				set(key, []slicePart(nil))
+				return
+			}
+			var parts []slicePart
+			var other uint64
+			for i, t := range rows {
+				if i < keep && t.Key != "" {
+					parts = append(parts, slicePart{t.Key, t.Wire})
+				} else {
+					other += t.Wire
+				}
+			}
+			if other > 0 {
+				parts = append(parts, slicePart{"__other__", other})
+			}
+			set(key, parts)
+		})
 	}
+	donut("dir", "dir", 4)
+	donut("proto", "proto", 2)
+	donut("country", "country", 3)
+	var clients []store.TopRow
+	var haveClients bool
+	run(func() {
+		if cl, err := s.Store.TopN(q, "client", 10); err == nil {
+			clients, haveClients = cl, true
+		}
+	})
+	run(func() {
+		if sv, err := s.Store.TopN(q, "service", 10); err == nil {
+			set("top_services", sv)
+		}
+	})
+	wg.Wait()
+	if firstErr != nil {
+		fail(w, firstErr)
+		return
+	}
+	out["totals"] = tot
 	basis, btot := plan.basis, meanTotals(btots)
 	if len(qbs) == 0 {
 		basis = ""
@@ -197,22 +329,6 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 	out["base_totals"] = btot
 	if plan.basis == "avg4" {
 		out["base_weeks"] = len(qbs)
-	}
-
-	// the last five minutes whose data has arrived: flow records come in
-	// up to the settling delay late, and minutes still filling would make
-	// the rate read low
-	nowQ := q
-	nowQ.To = time.Now().UTC().Add(-store.Settle()).Truncate(time.Minute)
-	nowQ.From = nowQ.To.Add(-5 * time.Minute)
-	if nt, err := s.Store.Totals(nowQ); err == nil {
-		out["now_bps"] = float64(nt.Wire) * 8 / 300
-	}
-
-	se, err := s.Store.SeriesByApp(q, 8)
-	if err != nil {
-		fail(w, err)
-		return
 	}
 	out["series"] = se
 	peak, peakAt := 0.0, int64(0)
@@ -226,51 +342,45 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	out["peak_bps"], out["peak_at"] = peak, peakAt
-	if len(qbs) > 0 {
-		var all [][]float64
-		for _, qb := range qbs {
-			if bs, err := s.Store.TotalSeries(qb); err == nil && len(bs.Values) == 1 {
-				all = append(all, bs.Values[0])
-			}
-		}
-		if len(all) > 0 {
-			// no traffic at all then means no data then (before the
-			// installation, or a gap): leave the line out instead of
-			// drawing zero
-			out["baseline"] = meanSeries(all, len(se.Times))
-		}
-	}
 
-	donut := func(dim string, keep int) []slicePart {
-		rows, err := s.Store.TopN(q, dim, 20)
-		if err != nil {
-			return nil
-		}
-		var parts []slicePart
-		var other uint64
-		for i, t := range rows {
-			if i < keep && t.Key != "" {
-				parts = append(parts, slicePart{t.Key, t.Wire})
-			} else {
-				other += t.Wire
+	// what the compared periods say needs their list, so it comes
+	// after: the line of the periods, and what the top clients were then
+	if len(qbs) > 0 {
+		spawn(func() {
+			all := make([][]float64, len(qbs))
+			var bw sync.WaitGroup
+			for i, qb := range qbs {
+				bw.Add(1)
+				go func() {
+					defer bw.Done()
+					bounded(func() {
+						if bs, err := s.Store.TotalSeries(qb); err == nil && len(bs.Values) == 1 {
+							all[i] = bs.Values[0]
+						}
+					})
+				}()
 			}
+			bw.Wait()
+			var some [][]float64
+			for _, v := range all {
+				if v != nil {
+					some = append(some, v)
+				}
+			}
+			if len(some) > 0 {
+				// no traffic at all then means no data then (before the
+				// installation, or a gap): leave the line out instead of
+				// drawing zero
+				set("baseline", meanSeries(some, len(se.Times)))
+			}
+		})
+		if haveClients && basis != "" {
+			bounded(func() { clients = s.withBase(clients, qbs, "client") })
 		}
-		if other > 0 {
-			parts = append(parts, slicePart{"__other__", other})
-		}
-		return parts
 	}
-	out["dir"] = donut("dir", 4)
-	out["proto"] = donut("proto", 2)
-	out["country"] = donut("country", 3)
-	if cl, err := s.Store.TopN(q, "client", 10); err == nil {
-		if basis != "" {
-			cl = s.withBase(cl, qbs, "client")
-		}
-		out["top_clients"] = cl
-	}
-	if sv, err := s.Store.TopN(q, "service", 10); err == nil {
-		out["top_services"] = sv
+	wg.Wait()
+	if haveClients {
+		out["top_clients"] = clients
 	}
 	partialFrom(out, s.Store, q)
 	writeJSON(w, http.StatusOK, out)
@@ -293,14 +403,13 @@ func (s *Server) withBase(rows []store.TopRow, qbs []store.Query, dim string) []
 	return rows
 }
 
+// hostWire is the wire bytes of each address over q, read in one pass
+// (see store.HostWire). A failure leaves the comparison out.
 func (s *Server) hostWire(q store.Query, ips []string) map[string]uint64 {
-	out := map[string]uint64{}
-	for _, ip := range ips {
-		qq := q
-		qq.Filters = append(append([]store.Filter{}, q.Filters...), store.Filter{Field: "ip", Value: ip})
-		if t, err := s.Store.Totals(qq); err == nil {
-			out[ip] = t.Wire
-		}
+	out, err := s.Store.HostWire(q, ips)
+	if err != nil {
+		log.Printf("api: baseline by address: %v", err)
+		return map[string]uint64{}
 	}
 	return out
 }
@@ -882,6 +991,15 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 	top, _ := strconv.Atoi(v.Get("top"))
 	if v.Get("by") == "ifload" {
 		se, err := s.Store.IfaceLoad(q)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, se)
+		return
+	}
+	if v.Get("by") == "ifsplit" {
+		se, err := s.Store.IfaceSplit(q, v.Get("dir"))
 		if err != nil {
 			fail(w, err)
 			return

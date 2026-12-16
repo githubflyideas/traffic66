@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -106,5 +107,29 @@ func TestThreatListSettings(t *testing.T) {
 	}
 	if c, _ := post(s.putTrusted, `{"text":""}`); c != 200 || s.Thr.TrustedLen() != 0 {
 		t.Fatal("trusted addresses not cleared")
+	}
+}
+
+// A list carrying private space (FireHOL level 1 carries the bogons) is
+// loaded without it and says how many entries were left out; one with
+// nothing else in it is refused rather than loaded empty.
+func TestThreatListLeavesOutPrivateSpace(t *testing.T) {
+	s := &Server{Thr: enrich.NewThreats(), DataDir: t.TempDir()}
+	post := func(body string) (int, map[string]any) {
+		w := httptest.NewRecorder()
+		s.putThreatList(w, httptest.NewRequest("POST", "/api/threats/lists", strings.NewReader(body)))
+		var j map[string]any
+		json.Unmarshal(w.Body.Bytes(), &j)
+		return w.Code, j
+	}
+	c, j := post(`{"name":"firehol","text":"0.0.0.0/8\n10.0.0.0/8\n192.168.0.0/16\n1.10.16.0/20\n"}`)
+	if c != 200 || j["skipped"] != float64(3) || j["entries"] != float64(1) {
+		t.Fatalf("%d %v", c, j)
+	}
+	if s.Thr.Match(netip.MustParseAddr("10.1.2.3")) != "" || s.Thr.Match(netip.MustParseAddr("1.10.16.1")) != "firehol" {
+		t.Fatal("matches")
+	}
+	if c, j := post(`{"name":"bogons","text":"10.0.0.0/8\n192.168.0.0/16\n"}`); c != 400 || j["code"] != "list_reserved" {
+		t.Fatalf("%d %v", c, j)
 	}
 }

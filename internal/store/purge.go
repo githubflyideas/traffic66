@@ -83,6 +83,14 @@ func (s *Store) PurgeBilling(before time.Time) (rows int64, err error) {
 		n, _ := r.RowsAffected()
 		rows += n
 	}
+	// the hourly rows from before the five-minute summaries are all
+	// gone once everything before the mark is: every row left is five
+	// minutes wide, and a range there is read so
+	if m := s.bill5From(); !m.IsZero() && (before.IsZero() || !before.Before(m)) {
+		if err := s.setBill5From(time.Time{}); err != nil {
+			return rows, err
+		}
+	}
 	s.DB.Exec(`CHECKPOINT`)
 	return rows, nil
 }
@@ -109,6 +117,7 @@ func (s *Store) PurgeBefore(before time.Time) (PurgeSize, error) {
 		s.SetMeta(viewsDone, time.Now().UTC().Format(time.RFC3339))
 		s.viewsReady.Store(true)
 		s.SetMeta(billKey, time.Now().UTC().Format(time.RFC3339))
+		s.setBill5From(time.Time{}) // nothing is left of the hourly rows
 		s.billReady.Store(true)
 		s.SetMeta(convKey, time.Now().UTC().Format(time.RFC3339))
 		s.convReady.Store(true)

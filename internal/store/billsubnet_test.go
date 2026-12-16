@@ -50,6 +50,7 @@ func subnetFixture(base time.Time) []Row {
 		ts := base.Add(time.Duration(h)*time.Hour + 13*time.Minute)
 		mk := func(src, dst string, wire uint64) Row {
 			return Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst,
+				CliInt: !fixtureOutside(src), SrvInt: !fixtureOutside(dst),
 				Bytes: wire * 3 / 4, Wire: wire, Pkts: 10, Flows: 1,
 				Exporter: "10.0.0.1", Dir: DirTransit}
 		}
@@ -157,15 +158,18 @@ func TestBillingSubnetFigures(t *testing.T) {
 			a.InBytes, a.OutBytes, a.Bytes, b.InBytes, b.OutBytes, b.Bytes)
 	}
 
-	// the whole of each family: every flow is inside traffic, so the
-	// billed figure is the family's whole wire, counted once — and
-	// no flow of the other family leaks in
+	// the whole of each family: the billed figure is the family's whole
+	// wire, counted once — and no flow of the other family leaks in. The
+	// remote ends of flows are not kept by address (they are billOther),
+	// so the flows to and from them count as arriving and leaving even
+	// for a range of every address: 22000 in and 23000 out an hour, of
+	// which 14000 is inside traffic that is in both.
 	v4, err := s.BillingSubnet(q, netip.MustParsePrefix("0.0.0.0/0"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v4.Bytes != 31000*H || v4.InBytes != 31000*H || v4.OutBytes != 31000*H {
-		t.Errorf("0.0.0.0/0: in/out/bytes = %d/%d/%d, want %d throughout", v4.InBytes, v4.OutBytes, v4.Bytes, 31000*H)
+	if v4.Bytes != 31000*H || v4.InBytes != 22000*H || v4.OutBytes != 23000*H {
+		t.Errorf("0.0.0.0/0: in/out/bytes = %d/%d/%d, want %d/%d/%d", v4.InBytes, v4.OutBytes, v4.Bytes, 22000*H, 23000*H, 31000*H)
 	}
 	v6, err := s.BillingSubnet(q, netip.MustParsePrefix("::/0"))
 	if err != nil {

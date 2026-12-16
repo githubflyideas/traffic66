@@ -11,7 +11,7 @@ import (
 // sandbox, where uploaded capture files are analysed apart from the live
 // data.
 func (s *Server) data(h func(*Server, http.ResponseWriter, *http.Request)) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
+	return s.admit(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("ds") != "sb" {
 			h(s, w, r)
 			return
@@ -28,7 +28,7 @@ func (s *Server) data(h func(*Server, http.ResponseWriter, *http.Request)) http.
 		c := &Server{Store: st, Det: det, Inv: inv, ASN: s.ASN, Thr: s.Thr, DNS: s.DNS, Static: s.Static, Version: s.Version,
 			Demo: s.Demo, DataDir: s.DataDir, Pipe: s.Pipe, Col: s.Col, SB: s.SB}
 		h(c, w, r)
-	}
+	})
 }
 
 func (s *Server) getSandbox(w http.ResponseWriter, r *http.Request) {

@@ -303,27 +303,36 @@ func (s *Server) billingOutOf(obj billingObject, q store.Query, b *store.Billing
 	if span := settledEnd.Sub(q.From).Seconds(); span > 0 {
 		out.AvgBps = float64(b.Bytes) * 8 / span
 	}
-	// peak and 95th percentile over the settled buckets only:
-	// a bucket still filling would pull every one of them down
+	// peak over the settled buckets only: a bucket still filling would pull
+	// every one of them down, and nor are buckets from before there was any
+	// data counted: zeros that are "not recorded", not "idle"
 	settledMs := settledEnd.UnixMilli()
-	stepMs := b.Step * 1000
-	var vals []float64
+	live := func(t, step int64) bool {
+		return !(step > 0 && t+step > settledMs) && !(b.DataFrom > 0 && t+step <= b.DataFrom)
+	}
 	for i, v := range b.Total {
-		if stepMs > 0 && b.Times[i]+stepMs > settledMs {
+		if !live(b.Times[i], b.Step*1000) {
 			continue
 		}
-		// nor buckets from before there was any data: zeros that are
-		// "not recorded", not "idle", would drag the percentile down
-		if b.DataFrom > 0 && b.Times[i]+stepMs <= b.DataFrom {
-			continue
-		}
-		vals = append(vals, v)
 		if v > out.PeakBps {
 			out.PeakBps, out.PeakAt = v, b.Times[i]
 		}
 	}
+	// the 95th percentile over the five-minute points the bill is sold by,
+	// not the chart's buckets, which may be hours wide
+	times, step, tot := b.Times, b.Step, b.Total
+	if f := b.Fine; f != nil {
+		times, step, tot = f.Times, f.Step, f.Total
+	}
+	var vals []float64
+	for i := range tot {
+		if !live(times[i], step*1000) {
+			continue
+		}
+		vals = append(vals, tot[i])
+	}
 	if len(vals) > 0 {
-		out.P95Bps, out.P95Step = percentile95(vals), b.Step
+		out.P95Bps, out.P95Step = percentile95(vals), step
 	}
 	return out
 }

@@ -10,7 +10,9 @@ import (
 	"math"
 	"net/netip"
 	"slices"
+	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -28,6 +30,10 @@ type Config struct {
 	// L2Given says L2Overhead was chosen, so 0 means none rather than the
 	// default of 18.
 	L2Given bool
+	// MinuteDimsFrom is where the summaries by dimension start to be kept
+	// by the minute (store/dimmin.go): the first full hour at or after it.
+	// Zero is now. Only a store that has not been switched yet takes it.
+	MinuteDimsFrom time.Time
 }
 
 // Pipeline is safe for concurrent Submit calls.
@@ -35,13 +41,15 @@ type Pipeline struct {
 	admission sync.RWMutex
 	stopping  bool
 
-	dmu    sync.Mutex
-	delays delayHist // how late data arrives
-	cfg    Config
-	st     *store.Store
-	Inv    *enrich.Inventory
-	ASN    *enrich.ASNDB
-	Thr    *enrich.Threats
+	trackMu sync.Mutex
+	tracked *string // the list last given to the store
+	dmu     sync.Mutex
+	delays  delayHist // how late data arrives
+	cfg     Config
+	st      *store.Store
+	Inv     *enrich.Inventory
+	ASN     *enrich.ASNDB
+	Thr     *enrich.Threats
 
 	in  chan []flow.Record
 	ctr chan []flow.IfCounters
@@ -109,7 +117,16 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 	if cfg.L2Overhead < 0 || (cfg.L2Overhead == 0 && !cfg.L2Given) {
 		cfg.L2Overhead = 18
 	}
-	return &Pipeline{
+	if st != nil {
+		from := cfg.MinuteDimsFrom
+		if from.IsZero() {
+			from = time.Now()
+		}
+		if err := st.EnableMinuteDims(from); err != nil {
+			log.Printf("pipeline: summaries by the minute: %v", err)
+		}
+	}
+	p := &Pipeline{
 		cfg: cfg, st: st, Inv: inv, ASN: asn, Thr: thr,
 		in:     make(chan []flow.Record, 4096),
 		ctr:    make(chan []flow.IfCounters, 256),
@@ -121,6 +138,48 @@ func New(cfg Config, st *store.Store, inv *enrich.Inventory, asn *enrich.ASNDB, 
 		expStr: map[netip.Addr]string{},
 		wake:   make(chan struct{}, 1),
 	}
+	p.syncTracked()
+	return p
+}
+
+// syncTracked tells the store which addresses the inventory names, so
+// that the billing summaries keep their traffic by address even where no
+// inventory network covers them. It does nothing while the list is as it
+// was last time.
+func (p *Pipeline) syncTracked() {
+	if p.st == nil || p.Inv == nil {
+		return
+	}
+	var addrs []string
+	for _, pr := range p.Inv.Products() {
+		for _, a := range pr.VIPs {
+			addrs = append(addrs, a.Unmap().String())
+		}
+	}
+	for _, pl := range p.Inv.Pools() {
+		for _, a := range pl.Addrs {
+			addrs = append(addrs, a.Unmap().String())
+		}
+	}
+	for a := range p.Inv.Hosts() {
+		addrs = append(addrs, a)
+	}
+	if len(p.Inv.Networks()) == 0 {
+		// nothing marks an address as ours: keep them all
+		addrs = append(addrs, store.TrackAll)
+	}
+	sort.Strings(addrs)
+	key := strings.Join(addrs, ",")
+	p.trackMu.Lock()
+	defer p.trackMu.Unlock()
+	if p.tracked != nil && *p.tracked == key {
+		return
+	}
+	if err := p.st.SetTracked(addrs); err != nil {
+		log.Printf("pipeline: the addresses billing keeps: %v", err)
+		return
+	}
+	p.tracked = &key
 }
 
 // Submit queues records; when the queue is full they are counted as dropped.
@@ -360,6 +419,7 @@ func (p *Pipeline) Stop() {
 // FlushRollups writes accumulated rollup rows, and whatever was queued
 // before them.
 func (p *Pipeline) FlushRollups() {
+	p.syncTracked()
 	p.mu.Lock()
 	p.queueRollups()
 	p.mu.Unlock()
@@ -702,6 +762,16 @@ func (p *Pipeline) rollup(r *store.Row, hasPeer bool) {
 		p.rTS[tk] = &cc
 	}
 	hour := r.TS.Truncate(time.Hour)
+	// the dimensions are kept by the minute from the mark on, by the hour
+	// before it, which is what the rebuild writes too (store/dimmin.go)
+	minute := r.TS.Truncate(time.Minute)
+	var mark time.Time
+	if p.st != nil {
+		mark = p.st.MinuteDimsFrom()
+	}
+	if mark.IsZero() || minute.Before(mark) {
+		minute = hour
+	}
 	for _, hk := range [...]store.HostKey{{TS: hour, IP: r.Client, Role: 1, Internal: r.CliInt}, {TS: hour, IP: r.Server, Role: 2, Internal: r.SrvInt}} {
 		if v := p.rHost[hk]; v != nil {
 			v.Add(c)
@@ -723,21 +793,21 @@ func (p *Pipeline) rollup(r *store.Row, hasPeer bool) {
 	// A fixed array rather than a slice literal, and concatenation rather
 	// than Sprintf: this runs once per row, and both otherwise allocate.
 	dims := [...]store.DimKey{
-		{TS: hour, Dim: "app", Val: r.App},
-		{TS: hour, Dim: "port", Val: strconv.Itoa(int(r.SvcPort)) + "/" + proto + "\t" + r.App},
-		{TS: hour, Dim: "country", Val: country},
-		{TS: hour, Dim: "proto", Val: strconv.Itoa(int(r.Proto))},
-		{TS: hour, Dim: "dir", Val: strconv.Itoa(int(r.Dir))},
-		{TS: hour, Dim: "exporter", Val: r.Exporter},
-		{TS: hour, Dim: "segment", Val: r.Segment},
-		{TS: hour, Dim: "encap", Val: strconv.Itoa(int(r.Encap))},
-		{TS: hour, Dim: "vlan", Val: strconv.Itoa(int(r.VLAN))},
+		{TS: minute, Dim: "app", Val: r.App},
+		{TS: minute, Dim: "port", Val: strconv.Itoa(int(r.SvcPort)) + "/" + proto + "\t" + r.App},
+		{TS: minute, Dim: "country", Val: country},
+		{TS: minute, Dim: "proto", Val: strconv.Itoa(int(r.Proto))},
+		{TS: minute, Dim: "dir", Val: strconv.Itoa(int(r.Dir))},
+		{TS: minute, Dim: "exporter", Val: r.Exporter},
+		{TS: minute, Dim: "segment", Val: r.Segment},
+		{TS: minute, Dim: "encap", Val: strconv.Itoa(int(r.Encap))},
+		{TS: minute, Dim: "vlan", Val: strconv.Itoa(int(r.VLAN))},
 	}
 	for _, k := range dims {
 		add(p.rDim, k)
 	}
 	if r.PeerASN != 0 {
-		add(p.rDim, store.DimKey{TS: hour, Dim: "asn",
+		add(p.rDim, store.DimKey{TS: minute, Dim: "asn",
 			Val: strconv.FormatUint(uint64(r.PeerASN), 10) + "\t" + r.PeerOrg})
 	}
 	_ = hasPeer

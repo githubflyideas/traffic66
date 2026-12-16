@@ -569,3 +569,39 @@ func TestSniffListenerSurvivesTemporaryAcceptErrors(t *testing.T) {
 		t.Fatal("no connection accepted after the temporary errors")
 	}
 }
+
+// Strict HTTPS serves nothing over plain HTTP: a page is sent to HTTPS,
+// a write is refused rather than forwarded. Compatible mode serves both,
+// and the status says which of the two is running.
+func TestStrictAndCompatibleHTTPS(t *testing.T) {
+	m, err := NewManager(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	call := func(method string) int {
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, httptest.NewRequest(method, "http://flow.lan/api/login", nil))
+		return rr.Code
+	}
+	if st := m.Status(); !st.PlainHTTP {
+		t.Fatalf("off: %+v", st)
+	}
+	st, err := m.Apply(ApplyRequest{Mode: ModeSelf})
+	if err != nil || !st.PlainHTTP {
+		t.Fatalf("compatible: %+v %v", st, err)
+	}
+	if call("POST") != 200 || call("GET") != 200 {
+		t.Fatal("compatible mode refused plain HTTP")
+	}
+	st, err = m.Apply(ApplyRequest{Mode: ModeSelf, Redirect: true})
+	if err != nil || st.PlainHTTP {
+		t.Fatalf("strict: %+v %v", st, err)
+	}
+	if c := call("GET"); c != http.StatusTemporaryRedirect {
+		t.Errorf("strict GET: %d", c)
+	}
+	if c := call("POST"); c != http.StatusForbidden {
+		t.Errorf("strict POST: %d, want 403", c)
+	}
+}

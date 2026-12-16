@@ -319,6 +319,8 @@ function failText(res, j = {}) {
   if (c === 'bad_request') return t('err.bad_request') + (j.error && j.error !== 'bad request' ? ' (' + j.error + ')' : '');
   if (c === 'file') return t('acct.err_file');
   if (c === 'invoice_pending') return t('err.invoice_pending');
+  if (c === 'overloaded') return t('err.overloaded');
+  if (c === 'list_reserved') return t('thr.err_reserved');
   if (c.startsWith('lic_')) return t('lic.err.' + c.slice(4), {d: ((j.detail || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0], e: j.detail || c});
   if (res.status >= 500) return t('err.server', {e: res.status + (c ? ' ' + c : '')});
   return j.message || j.error || res.statusText || String(res.status);
@@ -1166,7 +1168,7 @@ views.overview = async (el) => {
         : `<div class="kpi"><div class="lab">${t('kpi.now')}</div><div class="n">${fmtBps(d.now_bps)}</div><div class="d ${change > 0.1 ? 'up' : 'muted'}">${change == null ? '&nbsp;' : esc(baseText(d, 'kpi').split('{p}').join(changeTxt))}</div></div>`}
       <div class="kpi"><div class="lab">${t('kpi.total', {r: rangeLabel()})}</div><div class="n">${fmtBytes(tot.wire)}</div><div class="d muted">${esc(peakTxt)}</div></div>
       <div class="kpi"><div class="lab">${t('kpi.hosts')}</div><div class="n">${nf(tot.hosts)}</div><div class="d muted">&nbsp;</div></div>
-      <div class="kpi"><div class="lab">${t('kpi.peers')}</div><div class="n">${nf(tot.peers)}</div><div class="d muted">${esc(t('kpi.countries', {n: nf(tot.countries)}))}</div></div>
+      <div class="kpi"><div class="lab">${t('kpi.peers')}</div><div class="n">${tot.peers_at_least ? '≥ ' : ''}${nf(tot.peers)}</div><div class="d muted">${esc(t('kpi.countries', {n: nf(tot.countries)}))}</div></div>
       <div class="kpi"><div class="lab">${t('kpi.accuracy')}</div><div class="n">${acc.n}</div><div class="d">${acc.kind ? status(acc.kind, acc.d) : `<span class="muted">${esc(acc.d)}</span>`}</div></div>
     </div></div>
     <div class="panel c12"><div class="ph"><h2>${t({'': 'ov.bw_all', inbound: 'ov.bw_in', outbound: 'ov.bw_out'}[od])}</h2><span class="sub">${od && viaIf ? esc(ifSel ? ifName(ifSel) : ifk) : lines.length ? esc(baseText(d, 'sub')) : ''}</span>
@@ -2812,6 +2814,27 @@ views.auth = async (el) => {
   await ldapPanel($('#ldapPanel'));
 };
 
+// Public lists an administrator can download and upload here. traffic66
+// never fetches them itself: these are only the addresses, shown so nobody
+// has to look them up. Checked to load as published (enrich/feeds_test.go).
+const FEEDS = [
+  ['Spamhaus DROP', 'https://www.spamhaus.org/drop/drop_v4.json', 'hijacked'],
+  ['Spamhaus DROP IPv6', 'https://www.spamhaus.org/drop/drop_v6.json', 'hijacked'],
+  ['Spamhaus ASN-DROP', 'https://www.spamhaus.org/drop/asndrop.json', 'hijacked'],
+  ['abuse.ch Feodo Tracker', 'https://feodotracker.abuse.ch/downloads/ipblocklist_recommended.txt', 'c2'],
+  ['FireHOL level 1', 'https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset', 'mixed'],
+  ['Emerging Threats', 'https://rules.emergingthreats.net/blockrules/compromised-ips.txt', 'attack'],
+  ['CINS Army', 'https://cinsscore.com/list/ci-badguys.txt', 'attack'],
+  ['blocklist.de', 'https://lists.blocklist.de/lists/all.txt', 'attack'],
+  ['DShield', 'https://feeds.dshield.org/block.txt', 'attack'],
+  ['Tor exit nodes', 'https://check.torproject.org/torbulkexitlist', 'tor'],
+];
+function feedHints() {
+  return `<details class="feeds" style="margin:0 0 12px"><summary>${esc(t('thr.feeds'))}</summary>
+    <p class="muted" style="font-size:var(--fs-4);margin:6px 0">${esc(t('thr.feeds_note'))}</p>
+    <table><tr><th>${esc(t('thr.col_name'))}</th><th>${esc(t('thr.col_cat'))}</th><th>${esc(t('thr.col_url'))}</th></tr>
+    ${FEEDS.map(([n, u, c]) => `<tr><td class="nw">${esc(n)}</td><td class="nw">${esc(t('thr.cat.' + c))}</td><td style="word-break:break-all"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></td></tr>`).join('')}</table></details>`;
+}
 views.threats = async (el) => {
   const d = await api('threats', {limit: 66});
   const rows = d.rows || [], lists = d.lists || {};
@@ -2870,7 +2893,7 @@ async function threatPanels(host) {
   const lastDay = v => { if (!v || v.startsWith('0001')) return ''; const x = new Date(new Date(v).getTime() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const dayFmt = v => { const s = lastDay(v); return s ? new Intl.DateTimeFormat(LANG, {dateStyle: 'medium'}).format(new Date(s + 'T00:00:00')) : ''; };
   const can = d.editable && adm();
-  host.innerHTML = `${panel('c12', t('thr.manage'), t('thr.manage_sub'), `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.manual'))}</p>
+  host.innerHTML = `${panel('c12', t('thr.manage'), t('thr.manage_sub'), `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.manual'))}</p>${can ? feedHints() : ''}
       <table><tr><th>${t('thr.col_name')}</th><th class="num">${t('thr.col_entries')}</th><th>${t('thr.col_uploaded')}</th><th>${t('thr.col_expires')}</th><th>${t('thr.col_state')}</th><th>${t('thr.col_note')}</th><th><span class="vh">#</span></th></tr>
       ${lists.map(l => `<tr><td>${esc(l.name)}${l.file ? ` <span class="muted">${esc(l.file)}</span>` : ''}</td><td class="num">${nf(l.entries)}</td><td class="nw">${esc(dt(l.uploaded))}</td><td class="nw">${esc(dayFmt(l.expires))}</td><td>${status(l.expired ? 'warn' : 'ok', t(l.expired ? 'thr.expired' : 'thr.active'))}</td><td>${esc(l.note || '')}</td>
         <td class="nw" style="text-align:end">${can ? `<button class="btn sm" data-thretro="${esc(l.name)}">${esc(t('thr.retro'))}</button> <button class="btn sm" data-thred="${esc(l.name)}">${esc(t('thr.edit'))}</button> <button class="btn sm danger" data-thrm="${esc(l.name)}">${esc(t('thr.remove'))}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${esc(t('thr.no_lists', {where: t('nav.sources') + ' → ' + t('nav.geodb')}))}</td></tr>`}</table>
@@ -2942,7 +2965,7 @@ async function threatPanels(host) {
       body: JSON.stringify({name: q('#thrName').value.trim(), text, note: q('#thrNote').value, expires: q('#thrExp').value, file: pasted ? '' : fileName})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { msg.style.color = 'var(--crit)'; msg.textContent = failText(r, j); return; }
-    toast(text ? t('thr.imported', {n: nf(j.entries), x: j.name}) : t('acct.saved'));
+    toast(text ? t('thr.imported', {n: nf(j.entries), x: j.name}) + (j.skipped ? ' ' + t('thr.skipped', {n: nf(j.skipped)}) : '') : t('acct.saved'));
     await again();
     // a new list is run over what is already stored
     if (text && paid()) { const box = host.querySelector('#thrRetro'); if (box) retroSearch(box, j.name); }
@@ -3068,15 +3091,26 @@ views.ifaces = async (el) => {
   // out of a scoped view entirely.
   const excl = new Set((state.ifx || []).filter(k => list.some(f => keyOf(f) === k)));
   const incl = list.filter(f => !excl.has(keyOf(f)));
+  // The selection's chart is there whenever the device has several
+  // interfaces, merged (one line in, one out: the sum of the selection) or
+  // separate (one line for each interface). Separate lines are drawn for
+  // up to SPLIT_MAX interfaces; the merged line is always the sum of them.
+  const SPLIT_MAX = 20;
+  const showScope = list.length > 1 && incl.length > 0;
+  const canSplit = incl.length > 1 && incl.length <= SPLIT_MAX;
+  const split = !!state.ifsplit && canSplit;
   let scopeData = null;
-  if (excl.size && incl.length) {
+  if (showScope) {
     const sf = [...state.f, {f: 'ifscope', v: incl.map(keyOf).join(','), neg: false}];
-    const [load, sov, tapps, tcli] = await Promise.all([
-      api('series', {by: 'ifload'}, sf).catch(() => null),
-      api('overview', {}, sf).catch(() => null),
-      api('topn', {dim: 'app', limit: 8}, sf).catch(() => null),
-      api('topn', {dim: 'client', limit: 8}, sf).catch(() => null)]);
-    scopeData = {load, sov, tapps, tcli};
+    const none = Promise.resolve(null);
+    const [load, sin, sout, sov, tapps, tcli] = await Promise.all([
+      split ? none : api('series', {by: 'ifload'}, sf).catch(() => null),
+      split ? api('series', {by: 'ifsplit', dir: 'in'}, sf).catch(() => null) : none,
+      split ? api('series', {by: 'ifsplit', dir: 'out'}, sf).catch(() => null) : none,
+      excl.size ? api('overview', {}, sf).catch(() => null) : none,
+      excl.size ? api('topn', {dim: 'app', limit: 8}, sf).catch(() => null) : none,
+      excl.size ? api('topn', {dim: 'client', limit: 8}, sf).catch(() => null) : none]);
+    scopeData = {load, sin, sout, sov, tapps, tcli};
   }
   const topTable = (rows, cell) => `<table class="talk"><tr><th><span class="vh">#</span></th><th></th><th class="num">${t('col.traffic')}</th><th class="num">${t('col.pkts')}</th><th class="num">${t('col.flows')}</th></tr>
     ${(rows || []).map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${cell(r.key)}</td><td class="num">${fmtBytes(r.wire)}</td><td class="num">${nf(r.pkts)}</td><td class="num">${nf(r.flows)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${esc(t('empty.nodata'))}</td></tr>`}</table>`;
@@ -3118,10 +3152,18 @@ views.ifaces = async (el) => {
         ${admOnly(`<form class="ifform" data-form="${id}" hidden><input name="name" value="${esc(f.name || '')}" placeholder="${esc(t('if.name_ph'))}"><input name="tag" value="${esc(f.tag || '')}" placeholder="${esc(t('if.tag_ph'))}"><button class="btn primary" type="submit">${t('if.save')}</button><button class="btn" type="button" data-cancel>${t('nm.cancel')}</button></form>`)}`;
     }).join('')}</div>`)}
     <div class="panel c8" id="recon"></div></div>
-    ${excl.size ? `<div class="grid" style="margin-top:16px">
-    ${panel('c12', t('if.scope_title'), t('if.scope_sel', {x: incl.length, y: list.length}), incl.length ? `<div class="chart" id="ifLoad" style="height:250px" aria-label="${esc(t('if.scope_title'))}"></div>${leg(false)}
-      <div class="scopebar"><span class="muted">${scopeData?.sov ? `${fmtBytes(scopeData.sov.totals.wire)} · ${nf(scopeData.sov.totals.pkts)} ${t('col.pkts')} · ${nf(scopeData.sov.totals.flows)} ${t('col.flows')}` : ''}</span><span class="scopebtns"><button class="btn sm" data-scope-solo>${t('if.scope_solo')}</button> <button class="btn sm" data-scope-all>${t('if.scope_all')}</button></span></div>` : `<div class="empty">${esc(t('empty.nodata'))}</div><div class="scopebar"><span class="scopebtns"><button class="btn sm" data-scope-all>${t('if.scope_all')}</button></span></div>`)}
-    ${incl.length ? panel('c6', t('dim.app'), '', topTable(scopeData?.tapps?.rows, k => esc(appLabel(k)))) + panel('c6', t('dim.client'), '', topTable(scopeData?.tcli?.rows, k => ipCell(k, 'client'))) : ''}
+    ${showScope || excl.size ? `<div class="grid" style="margin-top:16px">
+    ${panel('c12', t('if.scope_title'), t('if.scope_sel', {x: incl.length, y: list.length}), incl.length ? `
+      <div class="seg" role="group" style="margin-bottom:10px">${[['0', 'if.merged'], ['1', 'if.split']].map(([k, l]) => `<button data-ifsplit="${k}" aria-pressed="${(k === '1') === split}"${k === '1' && !canSplit ? ' disabled' : ''}>${t(l)}</button>`).join('')}</div>
+      ${state.ifsplit && incl.length > SPLIT_MAX ? `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('if.split_many', {n: SPLIT_MAX}))}</p>` : ''}
+      ${split ? `<div class="sub" style="margin:0 0 4px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${IF_IN};margin-inline-end:6px"></i>${esc(t('if.in'))}</div>
+        <div class="chart" id="ifLoadIn" style="height:230px" aria-label="${esc(t('if.in'))}"></div>
+        <div class="sub" style="margin:10px 0 4px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${IF_OUT};margin-inline-end:6px"></i>${esc(t('if.out'))}</div>
+        <div class="chart" id="ifLoadOut" style="height:230px" aria-label="${esc(t('if.out'))}"></div>
+        <div class="legend">${incl.map((f, i) => `<span><i style="background:${color(i)}"></i>${esc(ifName(f))}${multiDev ? ' · ' + esc(f.device || f.exporter) : ''}</span>`).join('')}</div>`
+      : `<div class="chart" id="ifLoad" style="height:250px" aria-label="${esc(t('if.scope_title'))}"></div>${leg(false)}`}
+      <div class="scopebar"><span class="muted">${scopeData?.sov ? `${fmtBytes(scopeData.sov.totals.wire)} · ${nf(scopeData.sov.totals.pkts)} ${t('col.pkts')} · ${nf(scopeData.sov.totals.flows)} ${t('col.flows')}` : ''}</span><span class="scopebtns">${excl.size ? `<button class="btn sm" data-scope-solo>${t('if.scope_solo')}</button> <button class="btn sm" data-scope-all>${t('if.scope_all')}</button>` : `<button class="btn sm" data-scope-solo>${t('if.scope_solo')}</button>`}</span></div>` : `<div class="empty">${esc(t('empty.nodata'))}</div><div class="scopebar"><span class="scopebtns"><button class="btn sm" data-scope-all>${t('if.scope_all')}</button></span></div>`)}
+    ${excl.size && incl.length ? panel('c6', t('dim.app'), '', topTable(scopeData?.tapps?.rows, k => esc(appLabel(k)))) + panel('c6', t('dim.client'), '', topTable(scopeData?.tcli?.rows, k => ipCell(k, 'client'))) : ''}
     </div>` : ''}`;
   // the device counters as dashed lines over the flow estimate: each counter
   // interval holds until the next one
@@ -3153,10 +3195,20 @@ views.ifaces = async (el) => {
   // the selection's load: what came in through the included interfaces
   // and what went out through them — the traversal sums the counters
   // keep, so the line can be compared with them
-  if (excl.size && incl.length && scopeData?.load) {
+  if (showScope && !split && scopeData?.load) {
     const ld = scopeData.load;
     tsChart($('#ifLoad'), {times: ld.times, settledTo: ld.settled_to, dataFrom: ld.data_from, lines: [{name: t('if.in'), color: IF_IN, data: ld.values[0], fill: true}, {name: t('if.out'), color: IF_OUT, data: ld.values[1], fill: true}]});
   }
+  // separate: one line for each interface, the same color in both charts
+  if (showScope && split) {
+    const lineOf = (sd, f, i) => ({name: ifName(f) + (multiDev ? ' · ' + (f.device || f.exporter) : ''), color: color(i), data: sd.values[sd.names.indexOf(keyOf(f))]});
+    [['#ifLoadIn', scopeData.sin], ['#ifLoadOut', scopeData.sout]].forEach(([id, sd]) => {
+      if (!sd || !$(id)) return;
+      tsChart($(id), {times: sd.times, settledTo: sd.settled_to, dataFrom: sd.data_from,
+        lines: incl.map((f, i) => lineOf(sd, f, i)).filter(l => l.data)});
+    });
+  }
+  el.querySelectorAll('[data-ifsplit]').forEach(b => b.onclick = () => { state.ifsplit = b.dataset.ifsplit === '1'; render(); });
   el.querySelectorAll('[data-pick]').forEach(cb => cb.onchange = () => { const s = new Set(state.ifx || []); if (cb.checked) s.delete(cb.dataset.pick); else s.add(cb.dataset.pick); state.ifx = [...s]; render(); });
   const allBtn = el.querySelector('[data-scope-all]');
   if (allBtn) allBtn.onclick = () => { state.ifx = []; render(); };
@@ -3367,7 +3419,8 @@ views.ssl = async (el) => {
     ['acme', t('ssl.mode_acme') + (acmeOK ? '' : ' — ' + t('ssl.acme_registered'))],
   ];
   box.innerHTML = `<div class="ph"><h2>${esc(t('ssl.title'))}</h2><span class="sub">${esc(t('ssl.sub'))}</span>
-    <span class="tag ${st.active ? 'ok' : ''}" style="margin-inline-start:auto">${esc(st.active ? t('ssl.status_active') : t('ssl.status_off'))}</span></div>
+    <span class="tag ${st.active ? (st.plain_http ? 'warn' : 'ok') : ''}" style="margin-inline-start:auto">${esc(!st.active ? t('ssl.status_off') : st.plain_http ? t('ssl.status_mixed') : t('ssl.status_strict'))}</span></div>
+    ${st.active && st.plain_http ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t('ssl.mixed_note'))}</div>` : ''}
     ${locked ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t(st.cli_http ? 'ssl.cli_http_locked' : 'ssl.cli_locked'))}</div>` : ''}
     <div class="verdict warn" id="sslPlainWarn" style="margin:0 0 12px;display:none">${esc(t('ssl.plain_warn'))}</div>
     ${st.error ? `<div class="verdict bad" style="margin:0 0 12px">${esc(st.error)}</div>` : ''}
@@ -3692,7 +3745,7 @@ views.detail = async (el) => {
         <div class="kpi"><div class="lab">${t('kpi.total', {r: rangeLabel()})}</div><div class="n">${fmtBytes(tot.wire)}</div><div class="d muted">${d.peak_at ? esc(t('kpi.peak', {v: fmtBps(d.peak_bps), t: fmtTime(d.peak_at, spanMs())})) : '&nbsp;'}</div></div>
         <div class="kpi"><div class="lab">${t(inSB() ? 'sb.avg' : 'kpi.now')}</div><div class="n">${fmtBps(inSB() ? tot.wire * 8 / (spanMs() / 1000) : d.now_bps)}</div><div class="d">&nbsp;</div></div>
         <div class="kpi"><div class="lab">${t(isIP ? 'det.peers' : 'det.clients')}</div><div class="n">${nf(isIP ? tot.peers + tot.hosts - 1 : tot.hosts)}</div><div class="d">&nbsp;</div></div>
-        <div class="kpi"><div class="lab">${t('kpi.peers')}</div><div class="n">${nf(tot.peers)}</div><div class="d muted">${esc(t('kpi.countries', {n: nf(tot.countries)}))}</div></div>
+        <div class="kpi"><div class="lab">${t('kpi.peers')}</div><div class="n">${tot.peers_at_least ? '≥ ' : ''}${nf(tot.peers)}</div><div class="d muted">${esc(t('kpi.countries', {n: nf(tot.countries)}))}</div></div>
       </div></div>
     ${fd && (fd.findings || []).length ? panel('c12', t('det.findings'), '', `<table class="fd">${findingRows(fd.findings, true, det.v)}</table>`) : ''}
     <div class="panel c12"><div class="ph"><h2>${t('ov.bw_title')}</h2><span class="sub">${lines.length ? esc(baseText(d, 'sub')) : ''}</span></div>

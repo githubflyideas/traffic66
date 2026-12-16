@@ -49,6 +49,9 @@ type Entries struct {
 	Exact []netip.Addr
 	Nets  []netip.Prefix
 	ASNs  []uint32
+	// Skipped counts the entries left out because they are in private or
+	// reserved space (see ParseList).
+	Skipped int
 }
 
 // Len is the number of entries.
@@ -61,32 +64,56 @@ var asEntry = regexp.MustCompile(`^(?i:AS)([0-9]{1,10})$`)
 // the start of a line or after a blank (as in "192.0.2.0/24 ; SBL1"); and
 // CSV or tab-separated exports, of which the first field that is an
 // address, a network or an AS number is taken, so a header line and the
-// other columns are passed over.
+// other columns are passed over. Two more shapes the public lists use:
+// a range written as its first and last address (DShield's block list),
+// which is turned into the networks that cover exactly that range rather
+// than read as its first address alone; and JSON lines with an "asn"
+// number (Spamhaus ASN-DROP), whose numbers were otherwise not read at all.
+//
+// Entries in private, loopback, link-local, multicast or reserved space
+// are left out and counted in Skipped: some lists (FireHOL level 1) carry
+// them as bogons, and loaded as threats they would mark every host of the
+// operator's own network.
 func ParseList(r io.Reader) (Entries, error) {
 	var e Entries
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
 		line := sc.Text()
+		if m := jsonASN.FindStringSubmatch(line); m != nil {
+			if n, err := strconv.ParseUint(m[1], 10, 32); err == nil && n != 0 {
+				e.ASNs = append(e.ASNs, uint32(n))
+			}
+			continue
+		}
 		if i := strings.IndexByte(line, '#'); i >= 0 {
 			line = line[:i]
 		}
 		if i := semicolonComment(line); i >= 0 {
 			line = line[:i]
 		}
-		for _, f := range strings.FieldsFunc(line, func(c rune) bool {
+		fs := strings.FieldsFunc(line, func(c rune) bool {
 			return c == ',' || c == ';' || c == ' ' || c == '\t' || c == '"' || c == '\''
-		}) {
+		})
+		for i, f := range fs {
 			if p, err := netip.ParsePrefix(f); err == nil {
-				if p.IsSingleIP() {
-					e.Exact = append(e.Exact, p.Addr().Unmap())
-				} else {
-					e.Nets = append(e.Nets, p.Masked())
-				}
+				e.addNet(p.Masked())
 				break
 			}
 			if a, err := netip.ParseAddr(f); err == nil {
-				e.Exact = append(e.Exact, a.Unmap())
+				a = a.Unmap()
+				// a range: the next field is a later address of the same family
+				if i+1 < len(fs) {
+					if b, err := netip.ParseAddr(fs[i+1]); err == nil {
+						if b = b.Unmap(); b.Is4() == a.Is4() && a.Less(b) {
+							for _, p := range rangePrefixes(a, b) {
+								e.addNet(p)
+							}
+							break
+						}
+					}
+				}
+				e.addNet(netip.PrefixFrom(a, a.BitLen()))
 				break
 			}
 			if m := asEntry.FindStringSubmatch(f); m != nil {
@@ -101,6 +128,69 @@ func ParseList(r io.Reader) (Entries, error) {
 		return Entries{}, err
 	}
 	return e, nil
+}
+
+var jsonASN = regexp.MustCompile(`"asn"\s*:\s*"?(?i:AS)?([0-9]{1,10})`)
+
+// reservedNets are never threats: they are the operator's own or no one's.
+var reservedNets = append(mustPrefixes("0.0.0.0/8", "224.0.0.0/4", "240.0.0.0/4", "::/128", "ff00::/8"), specialNets...)
+
+// addNet adds one network (an address is a network of one), unless it
+// touches reserved space.
+func (e *Entries) addNet(p netip.Prefix) {
+	for _, r := range reservedNets {
+		if p.Overlaps(r) {
+			e.Skipped++
+			return
+		}
+	}
+	if p.IsSingleIP() {
+		e.Exact = append(e.Exact, p.Addr())
+	} else {
+		e.Nets = append(e.Nets, p)
+	}
+}
+
+// rangePrefixes is the smallest set of networks that covers exactly the
+// addresses from a to b.
+func rangePrefixes(a, b netip.Addr) []netip.Prefix {
+	var out []netip.Prefix
+	bits := a.BitLen()
+	for {
+		// the largest network that starts at a and ends at or before b
+		n := bits
+		for n > 0 {
+			p := netip.PrefixFrom(a, n-1)
+			if p.Masked().Addr() != a || b.Less(lastAddr(p.Masked())) {
+				break
+			}
+			n--
+		}
+		p := netip.PrefixFrom(a, n)
+		out = append(out, p)
+		last := lastAddr(p)
+		if !last.Less(b) || len(out) > 256 {
+			return out
+		}
+		a = last.Next()
+	}
+}
+
+// lastAddr is the last address of a network.
+func lastAddr(p netip.Prefix) netip.Addr {
+	b := p.Addr().AsSlice()
+	for i := range b {
+		keep := p.Bits() - i*8
+		switch {
+		case keep >= 8:
+		case keep <= 0:
+			b[i] = 0xff
+		default:
+			b[i] |= byte(0xff >> keep)
+		}
+	}
+	a, _ := netip.AddrFromSlice(b)
+	return a
 }
 
 // semicolonComment is where a ';' comment starts: at the beginning of the

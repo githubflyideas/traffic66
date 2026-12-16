@@ -10,7 +10,11 @@ import (
 // the tables, their columns and the flow files. It goes up only when a
 // change means an older traffic66 could not read the data correctly; such
 // a version must back up what it changes before changing it.
-const FormatVersion = 1
+//
+// 2: the summaries by dimension (r_dim) hold rows by the minute from the
+// hour dim_minute_from on (dimmin.go). An older version would rebuild
+// them by the hour there and add them up wrongly.
+const FormatVersion = 2
 
 // checkFormat records the layout and the version that last opened the
 // data directory, and refuses a directory written in a newer layout than

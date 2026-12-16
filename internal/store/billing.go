@@ -57,6 +57,19 @@ type Billing struct {
 	// zone, added up from the same buckets as the totals, so the days
 	// always add up to InBytes, OutBytes and Bytes exactly.
 	Days []BillingDay `json:"days,omitempty"`
+	// Fine is the series the 95th percentile is taken over, set when the
+	// chart's buckets are wider than the finest the summaries have. It is
+	// not sent: the chart is drawn from the fields above.
+	Fine *FineSeries `json:"-"`
+}
+
+// FineSeries is a billing series at the width bandwidth is sold by.
+type FineSeries struct {
+	Step  int64 // bucket width, seconds
+	Times []int64
+	In    []float64 // bits per second
+	Out   []float64
+	Total []float64
 }
 
 // BillingDay is one calendar day's settled volume.
@@ -99,9 +112,11 @@ func (s *Store) Billing(q Query, addrs []netip.Addr) (*Billing, error) {
 	return s.billingAt(q, addrs, 0)
 }
 
-// BillingHourly is Billing with every bucket one hour wide, whatever the
-// span: the figures a month's statement is frozen from, so that the
-// 95th percentile of one statement is comparable with the next.
+// BillingHourly is Billing with the chart's buckets one hour wide,
+// whatever the span: what a month's statement is frozen from. Its 95th
+// percentile is taken over the five-minute series (Fine), like the
+// page's, so one statement is comparable with the next; a month that
+// reaches back before the five-minute summaries is read by the hour.
 func (s *Store) BillingHourly(q Query, addrs []netip.Addr) (*Billing, error) {
 	return s.billingAt(q, addrs, time.Hour)
 }
@@ -129,36 +144,64 @@ func (s *Store) billingAt(q Query, addrs []netip.Addr, force time.Duration) (*Bi
 		step = force
 	}
 	summary := s.billingSummary(q)
-	if summary && step < time.Hour {
-		// the summaries are kept by the hour: a range they answer
-		// is bucketed by the hour at finest, where the records
-		// bucket a short range by the minute
-		step = time.Hour
+	// the buckets are read as fine as the bill's 95th percentile needs
+	// them, and the buckets the chart shows are added up from those
+	fine := s.billFineStep(q, summary)
+	if !summary && step < fine {
+		// the records can be read as fine as the chart asks (a minute
+		// for a short range, which the volume alerts judge by); only
+		// the summaries are five minutes wide
+		fine = step
 	}
-	start := q.localTrunc(q.From, step)
+	if step < fine {
+		step = fine
+	}
+	startF := q.localTrunc(q.From, fine)
 	settled := settledTo(q.To, false)
-	n := bucketCount(start, q.To, step)
-	b := &Billing{Step: int64(step.Seconds())}
-	for i := 0; i < n; i++ {
-		b.Times = append(b.Times, start.Add(time.Duration(i)*step).UnixMilli())
-	}
-	inB := make([]float64, n)   // bytes per bucket
-	outB := make([]float64, n)  // bytes per bucket
-	insB := make([]float64, n)  // bytes per bucket with both ends in the set
+	nF := bucketCount(startF, q.To, fine)
+	inF := make([]float64, nF)  // bytes per fine bucket
+	outF := make([]float64, nF) // bytes per fine bucket
+	insF := make([]float64, nF) // bytes per fine bucket with both ends in the set
 	mIn := map[string]uint64{}  // settled bytes per member
 	mOut := map[string]uint64{} // settled bytes per member
 
 	var err error
 	if summary {
-		err = s.billingSummaryRows(q, names, start, step, inB, outB, insB, mIn, mOut)
+		err = s.billingSummaryRows(q, names, startF, fine, inF, outF, insF, mIn, mOut)
 	} else {
-		err = s.billingRecordRows(q, names, start, step, settled, inB, outB, insB, mIn, mOut)
+		err = s.billingRecordRows(q, names, startF, fine, settled, inF, outF, insF, mIn, mOut)
 	}
 	if err != nil {
 		return nil, err
 	}
+	return s.billingShape(q, step, fine, startF, settled, s.DataStart(), inF, outF, insF, mIn, mOut, names), nil
+}
 
-	dataFrom := s.DataStart()
+// billingShape turns the bytes of the fine buckets into a Billing: the
+// chart's buckets of the given step, the settled totals, the days, the
+// member split, and the fine series the 95th percentile is taken over.
+func (s *Store) billingShape(q Query, step, fine time.Duration, startF, settled, dataFrom time.Time, inF, outF, insF []float64, mIn, mOut map[string]uint64, names []string) *Billing {
+	start := startF
+	n := len(inF)
+	inB, outB, insB := inF, outF, insF
+	if step != fine {
+		start = q.localTrunc(q.From, step)
+		n = bucketCount(start, q.To, step)
+		inB, outB, insB = make([]float64, n), make([]float64, n), make([]float64, n)
+		for j := range inF {
+			i := int(startF.Add(time.Duration(j)*fine).Sub(start) / step)
+			if i < 0 || i >= n {
+				continue
+			}
+			inB[i] += inF[j]
+			outB[i] += outF[j]
+			insB[i] += insF[j]
+		}
+	}
+	b := &Billing{Step: int64(step.Seconds())}
+	for i := 0; i < n; i++ {
+		b.Times = append(b.Times, start.Add(time.Duration(i)*step).UnixMilli())
+	}
 	b.In = make([]float64, n)
 	b.Out = make([]float64, n)
 	b.Total = make([]float64, n)
@@ -179,10 +222,22 @@ func (s *Store) billingAt(q Query, addrs []netip.Addr, force time.Duration) (*Bi
 	}
 	b.SettledTo = unsettledMark(settled, q.To)
 	b.DataFrom = dataFromMark(start, dataFrom)
+	if step != fine {
+		f := &FineSeries{Step: int64(fine.Seconds())}
+		for j := range inF {
+			bt := startF.Add(time.Duration(j) * fine)
+			secs := bucketSecs(startF, j, fine, q.To, dataFrom)
+			f.Times = append(f.Times, bt.UnixMilli())
+			f.In = append(f.In, inF[j]*8/secs)
+			f.Out = append(f.Out, outF[j]*8/secs)
+			f.Total = append(f.Total, (inF[j]+outF[j]-insF[j])*8/secs)
+		}
+		b.Fine = f
+	}
 	for _, nm := range names {
 		b.Members = append(b.Members, MemberRow{Addr: nm, InBytes: mIn[nm], OutBytes: mOut[nm], Bytes: mIn[nm] + mOut[nm]})
 	}
-	return b, nil
+	return b
 }
 
 // billingSummary reports whether q is answered from the billing

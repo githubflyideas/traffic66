@@ -107,6 +107,9 @@ type Store struct {
 	conn *duckdb.Connector
 	DB   *sql.DB
 
+	// the first full hour from which r_dim holds minute rows (dimmin.go)
+	minuteDimFrom minuteMark
+
 	wmu     sync.Mutex // guards appenders and sealing
 	wconn   driver.Conn
 	appHot  *duckdb.Appender
@@ -143,6 +146,7 @@ type Store struct {
 	// watermark as the conversation summaries, ready once the flow
 	// files sealed before they existed have been summarised too
 	billReady atomic.Bool
+	bill5     atomic.Int64       // see bill5Key
 	bStop     context.CancelFunc // stops the backfill in progress
 
 	// the priced objects whose 5-minute samples are materialised
@@ -195,11 +199,15 @@ func Open(opt Options) (*Store, error) {
 	if memMB < 256 {
 		memMB = 256
 	}
+	// temp_directory is not set here: this runs on every new connection, and
+	// DuckDB refuses to switch the directory once a query has spilled into
+	// it, so every connection opened after that failed and every request
+	// that needed one was answered 503 (see TestNewConnectionsAfterSpilling).
+	// It is part of the connection string, which is read once.
 	init := func(ex driver.ExecerContext) error {
 		for _, q := range []string{
 			fmt.Sprintf("SET memory_limit='%dMB'", memMB),
 			fmt.Sprintf("SET threads=%d", opt.Threads),
-			fmt.Sprintf("SET temp_directory='%s'", sqlPath(tmp)),
 			"SET preserve_insertion_order=false",
 		} {
 			if _, err := ex.ExecContext(context.Background(), q, nil); err != nil {
@@ -215,6 +223,7 @@ func Open(opt Options) (*Store, error) {
 		"autoinstall_known_extensions": {"false"},
 		"autoload_known_extensions":    {"false"},
 		"home_directory":               {opt.Dir},
+		"temp_directory":               {tmp},
 	}.Encode()
 	c, err := duckdb.NewConnector(dsn, init)
 	if err != nil {
@@ -234,6 +243,7 @@ func Open(opt Options) (*Store, error) {
 		c.Close()
 		return nil, err
 	}
+	s.loadMinuteMark()
 	if err := s.openAppenders(); err != nil {
 		return nil, fmt.Errorf("cannot open the database for writing: %w", err)
 	}
@@ -286,6 +296,9 @@ func Open(opt Options) (*Store, error) {
 		s.billReady.Store(true)
 	default:
 		s.startBill()
+	}
+	if err := s.loadBill5(); err != nil {
+		return nil, err
 	}
 	s.startFold()
 	log.Printf("store: %s, DuckDB memory limit %d MB, %d threads", opt.Dir, memMB, opt.Threads)
@@ -481,6 +494,12 @@ func (s *Store) Seal(now time.Time) error {
 	if err := s.compactSummaries(from, boundary); err != nil {
 		return err
 	}
+	// and the remote addresses of each are bounded
+	for h := from.Truncate(time.Hour); h.Before(boundary); h = h.Add(time.Hour) {
+		if err := s.trimHostHour(h); err != nil {
+			return err
+		}
+	}
 	s.DB.Exec(`CHECKPOINT`)
 	log.Printf("store: sealed %d rows into %s", n, filepath.Base(path))
 	return nil
@@ -598,6 +617,11 @@ func (s *Store) Retain(now time.Time) error {
 		n, _ := r.RowsAffected()
 		rows += n
 		return nil
+	}
+	// the minute rows of the summaries by dimension are kept as long as
+	// the records they duplicate; before they go, one row for each hour
+	if err := s.compactDimMinutes(rawCut); err != nil {
+		return err
 	}
 	for _, t := range append([]string{"r_ts", "r_host", "r_dim"}, viewTables...) {
 		if err := del(t, rollCut); err != nil {

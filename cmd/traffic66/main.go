@@ -397,6 +397,12 @@ func serve(args []string, demo bool) {
 	if err := os.MkdirAll(f.data, 0o755); err != nil {
 		fatalf("cannot create the data directory: %v; choose one with -data", err)
 	}
+	// settled in a file of its own before anything else is written, so a
+	// first start that stops half-way is still a first start next time
+	httpsPending, err := httpsDefaultPending(f.data, freshInstall)
+	if err != nil {
+		fatalf("cannot write in the data directory: %v; choose one with -data", err)
+	}
 	// a certificate that cannot be used stops the start before any port is
 	// opened or anything is written
 	var tlsCfg *tls.Config
@@ -501,6 +507,7 @@ func serve(args []string, demo bool) {
 
 	pipe := pipeline.New(pipeline.Config{L2Overhead: f.l2, L2Given: true}, st, inv, asn, thr)
 	pipe.Recover(time.Now())
+	st.Warm()
 	col := collector.New(pipe)
 	blocked, err := collector.NewBlocklist(f.data)
 	if err != nil {
@@ -719,17 +726,26 @@ func serve(args []string, demo bool) {
 	if f.http {
 		sslMgr.SetHTTPLocked()
 		log.Printf("web UI: plain HTTP for this run (-http); sign-ins and data cross the network unencrypted")
-	} else if freshInstall && !demo && offline == nil && tlsCfg == nil {
+	} else if httpsPending && !demo && offline == nil && tlsCfg == nil {
 		if on, err := sslMgr.EnsureDefaultSelf(); err != nil {
 			// HTTPS by default must not keep a fresh installation
 			// from starting at all: say so and serve plain HTTP,
 			// which Settings can switch on once the cause is fixed.
+			// It stays pending: the next start tries again, unless
+			// the owner has chosen in Settings by then.
 			log.Printf("web UI: could not start on HTTPS (%v); serving plain HTTP, switch it on in Settings -> SSL Certificate", err)
-		} else if on {
-			st := sslMgr.Status()
-			log.Printf("web UI: HTTPS with a self-signed certificate made here, valid for %s until %s", strings.Join(st.Names, ", "), st.NotAfter.Format("2006-01-02"))
-			log.Printf("web UI certificate fingerprint (SHA-256): %s", st.Fingerprint)
-			log.Printf("your browser will warn about it once; check that fingerprint, download the certificate in Settings -> SSL Certificate to trust it, or switch to plain HTTP there")
+		} else {
+			if on {
+				st := sslMgr.Status()
+				log.Printf("web UI: HTTPS with a self-signed certificate made here, valid for %s until %s", strings.Join(st.Names, ", "), st.NotAfter.Format("2006-01-02"))
+				log.Printf("web UI certificate fingerprint (SHA-256): %s", st.Fingerprint)
+				log.Printf("your browser will warn about it once; check that fingerprint, download the certificate in Settings -> SSL Certificate to trust it, or switch to plain HTTP there")
+			}
+			// switched on now, or a configuration was already saved
+			// (the owner chose): settled either way
+			if err := markHTTPSDefaultDone(f.data); err != nil {
+				log.Printf("web UI: could not record the HTTPS default as settled: %v", err)
+			}
 		}
 	}
 	ln, err := net.Listen("tcp", f.addr)

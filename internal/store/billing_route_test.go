@@ -2,6 +2,7 @@ package store
 
 import (
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 )
@@ -12,6 +13,12 @@ import (
 // copy that only counts when duplicates are asked for. One row per
 // flow per hour, thirteen minutes into the hour, so the hourly
 // summaries have minutes to fold.
+// fixtureOutside says an address of the fixtures is not ours: the remote
+// users, whom the summaries do not keep by address.
+func fixtureOutside(a string) bool {
+	return strings.HasPrefix(a, "198.51.100.") || a == "2001:db8:2::7"
+}
+
 func billFixture(base time.Time, days int) []Row {
 	const (
 		u1, u2     = "198.51.100.7", "198.51.100.8"
@@ -24,6 +31,7 @@ func billFixture(base time.Time, days int) []Row {
 		w := uint64(1000 + h)
 		mk := func(src, dst string, wire uint64, dup bool) Row {
 			return Row{TS: ts, Src: src, Dst: dst, Client: src, Server: dst,
+				CliInt: !fixtureOutside(src), SrvInt: !fixtureOutside(dst),
 				Bytes: wire * 3 / 4, Wire: wire, Pkts: 10, Flows: 1,
 				Exporter: "10.0.0.1", Dir: DirTransit, Dup: dup}
 		}
@@ -174,13 +182,14 @@ func TestBillingSummaryMatchesRecords(t *testing.T) {
 		}
 		billFigureEq(t, c.name, want[i], got, c.series)
 	}
-	// the short range is bucketed by the hour on the summaries path
+	// the summaries are five minutes wide: a short range is bucketed as the
+	// records bucket it, but never finer than that
 	got, err := s.Billing(cases[0].q, cases[0].set)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Step != 3600 {
-		t.Errorf("summaries path step = %d, want 3600 (hourly at finest)", got.Step)
+	if want := int64(max(StepFor(cases[0].q.span()), billStep).Seconds()); got.Step != want {
+		t.Errorf("summaries path step = %d, want %d", got.Step, want)
 	}
 }
 

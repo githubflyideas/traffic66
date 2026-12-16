@@ -28,11 +28,11 @@ var seriesDims = map[string]seriesDim{
 		}},
 	"client": {key: "client", cond: "true", hourly: true,
 		rollup: func(b string) string {
-			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 1 GROUP BY 1,2`
+			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 1 AND ip <> '*' GROUP BY 1,2`
 		}},
 	"server": {key: "server", cond: "true", hourly: true,
 		rollup: func(b string) string {
-			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 2 GROUP BY 1,2`
+			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 2 AND ip <> '*' GROUP BY 1,2`
 		}},
 	"service": {key: portProtoExpr + " || chr(9) || app", cond: "svc_port <> 0", hourly: true,
 		rollup: func(b string) string {
@@ -270,6 +270,93 @@ func (s *Store) IfaceLoad(q Query) (*Series, error) {
 		rows.Close()
 	}
 	return se, nil
+}
+
+// IfaceSplit is IfaceLoad taken apart: the same traversal sums, one line
+// for each interface of the set, for one direction ("in": what came in
+// through the interface; "out": what went out through it). Names are the
+// interfaces as "exporter/ifindex", in the order of the scope, each once.
+// The lines of a direction add up to that direction's line of IfaceLoad,
+// bucket by bucket: both read the same rows by the same rule, so the
+// merged and the separate view never disagree.
+func (s *Store) IfaceSplit(q Query, dir string) (*Series, error) {
+	col := map[string]string{"in": "in_if", "out": "out_if"}[dir]
+	if col == "" {
+		return nil, badParam("unknown direction %q", dir)
+	}
+	var scope string
+	for _, f := range q.Filters {
+		if f.Field == "ifscope" && !f.Neg {
+			scope = f.Value
+		}
+	}
+	if scope == "" {
+		return nil, badParam("interface split needs an interface scope")
+	}
+	all, err := parseIfaceList(scope)
+	if err != nil {
+		return nil, err
+	}
+	var refs []ifaceRef
+	idx := map[ifaceRef]int{}
+	for _, rf := range all {
+		if _, dup := idx[rf]; !dup {
+			idx[rf] = len(refs)
+			refs = append(refs, rf)
+		}
+	}
+	step := StepFor(q.span())
+	q.From = q.localTrunc(q.From, step)
+	settled := settledTo(q.To, false)
+	bucket := q.bucketSQL(step)
+	where, args, err := q.where()
+	if err != nil {
+		return nil, err
+	}
+	src := s.Source(q.From, q.To)
+	se := &Series{Step: int64(step.Seconds())}
+	n := bucketCount(q.From, q.To, step)
+	for i := 0; i < n; i++ {
+		se.Times = append(se.Times, q.From.Add(time.Duration(i)*step).UnixMilli())
+	}
+	se.Values = make([][]float64, len(refs))
+	se.Totals = make([]float64, len(refs))
+	for i, rf := range refs {
+		se.Names = append(se.Names, fmt.Sprintf("%s/%d", rf.exporter, rf.ifindex))
+		se.Values[i] = make([]float64, n)
+	}
+	se.SettledTo = unsettledMark(settled, q.To)
+	dataFrom := s.DataStart()
+	se.DataFrom = dataFromMark(q.From, dataFrom)
+	var parts []string
+	for _, rf := range refs {
+		parts = append(parts, "(exporter = ? AND "+col+" = ?)")
+		args = append(args, rf.exporter, rf.ifindex)
+	}
+	sqlq := fmt.Sprintf(`SELECT %s, exporter, %s, CAST(sum(wire) AS DOUBLE) FROM %s WHERE %s AND (%s) GROUP BY 1, 2, 3`,
+		bucket, col, src, where, strings.Join(parts, " OR "))
+	rows, err := s.DB.Query(sqlq, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var t time.Time
+		var exp string
+		var ifx uint32
+		var v float64
+		if err := rows.Scan(&t, &exp, &ifx, &v); err != nil {
+			return nil, err
+		}
+		k, ok := idx[ifaceRef{exp, int(ifx)}]
+		ti := int(t.UTC().Sub(q.From) / step)
+		if !ok || ti < 0 || ti >= n {
+			continue
+		}
+		se.Values[k][ti] += v * 8 / bucketSecs(q.From, ti, step, q.To, dataFrom)
+		se.Totals[k] += v
+	}
+	return se, rows.Err()
 }
 
 // addrSeries is the query of SeriesBy for clients or servers from the flow
