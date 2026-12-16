@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "Zertifikat herunterladen (.crt)",
 "ssl.cli_locked": "Das Zertifikat ist über -tls-Startparameter gesperrt und kann hier nicht geändert werden.",
 "ssl.plain_warn": "Klartext-HTTP: Anmeldungen, Passwörter und Verkehrsdaten laufen unverschlüsselt über das Netz. Nur in einem vertrauenswürdigen internen Netz oder hinter einem Reverse Proxy verwenden, der TLS beendet.",
-"ssl.cli_http_locked": "Klartext-HTTP ist durch die Kommandozeilen-Option -http festgelegt und kann hier nicht geändert werden. Ohne -http starten, um HTTPS einzuschalten."
+"ssl.cli_http_locked": "Klartext-HTTP ist durch die Kommandozeilen-Option -http festgelegt und kann hier nicht geändert werden. Ohne -http starten, um HTTPS einzuschalten.",
+"thr.feeds": "Öffentliche Listen zum Herunterladen",
+"thr.feeds_note": "traffic66 ruft diese Adressen nie selbst auf: Laden Sie eine Liste selbst herunter und hier oben hoch. Lesen Sie vorher die Nutzungsbedingungen der Quelle; manche verlangen für kommerzielle Nutzung eine Lizenz.",
+"thr.col_cat": "Art",
+"thr.col_url": "Adresse",
+"thr.cat.hijacked": "Gekaperte oder kriminelle Netze",
+"thr.cat.c2": "Botnetz-Steuerserver (C2)",
+"thr.cat.attack": "Angriffs- und Scan-Quellen",
+"thr.cat.mixed": "Sammelliste",
+"thr.cat.tor": "Tor-Exit-Knoten",
+"thr.skipped": "{n} Einträge in privaten oder reservierten Bereichen (etwa 10.0.0.0/8) wurden ausgelassen: Sie würden Ihre eigenen Hosts als Bedrohung markieren.",
+"thr.err_reserved": "Alle Einträge dieser Liste liegen in privaten oder reservierten Bereichen (etwa 10.0.0.0/8) und sind nie eine Bedrohung. Es wurde nichts geladen."
 }

@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "Unduh sertifikat (.crt)",
 "ssl.cli_locked": "Sertifikat dikunci oleh flag -tls baris perintah dan tidak dapat diubah di sini.",
 "ssl.plain_warn": "HTTP polos: login, kata sandi, dan data lalu lintas melintasi jaringan tanpa enkripsi. Gunakan hanya di jaringan internal tepercaya atau di belakang proxy terbalik yang mengakhiri TLS.",
-"ssl.cli_http_locked": "HTTP polos dikunci oleh flag baris perintah -http dan tidak dapat diubah di sini. Mulai tanpa -http untuk mengaktifkan HTTPS."
+"ssl.cli_http_locked": "HTTP polos dikunci oleh flag baris perintah -http dan tidak dapat diubah di sini. Mulai tanpa -http untuk mengaktifkan HTTPS.",
+"thr.feeds": "Daftar publik yang dapat diunduh",
+"thr.feeds_note": "traffic66 tidak pernah mengakses alamat ini: unduh sendiri daftarnya lalu unggah di atas. Baca dulu ketentuan penggunaan tiap sumber; sebagian mewajibkan lisensi untuk penggunaan komersial.",
+"thr.col_cat": "Jenis",
+"thr.col_url": "Alamat",
+"thr.cat.hijacked": "Jaringan yang dibajak atau dikuasai penjahat",
+"thr.cat.c2": "Server kendali botnet (C2)",
+"thr.cat.attack": "Sumber serangan dan pemindaian",
+"thr.cat.mixed": "Daftar gabungan",
+"thr.cat.tor": "Node keluar Tor",
+"thr.skipped": "{n} entri di rentang privat atau khusus (seperti 10.0.0.0/8) dilewati: entri itu akan menandai host Anda sendiri sebagai ancaman.",
+"thr.err_reserved": "Semua entri daftar ini ada di rentang privat atau khusus (seperti 10.0.0.0/8), yang tidak pernah menjadi ancaman. Tidak ada yang dimuat."
 }

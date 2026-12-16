@@ -198,6 +198,10 @@ func (s *Server) putThreatList(w http.ResponseWriter, r *http.Request) {
 			failInput(w, err)
 			return
 		}
+		if e.Len() == 0 && e.Skipped > 0 {
+			writeErr(w, http.StatusBadRequest, "list_reserved", nil)
+			return
+		}
 		if e.Len() == 0 {
 			fail(w, bad("no address, network or AS number found in the list"))
 			return
@@ -230,7 +234,8 @@ func (s *Server) putThreatList(w http.ResponseWriter, r *http.Request) {
 		s.Thr.Set(in.Name, e)
 	}
 	s.Thr.SetExpiry(in.Name, m.Expires)
-	writeJSON(w, http.StatusOK, map[string]any{"name": in.Name, "entries": s.Thr.Lists()[in.Name], "lists": s.threatListInfo()})
+	// skipped: entries in private or reserved space, left out (see ParseList)
+	writeJSON(w, http.StatusOK, map[string]any{"name": in.Name, "entries": s.Thr.Lists()[in.Name], "skipped": e.Skipped, "lists": s.threatListInfo()})
 }
 
 // deleteThreatList stops using one list and deletes its files.

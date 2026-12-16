@@ -320,6 +320,7 @@ function failText(res, j = {}) {
   if (c === 'file') return t('acct.err_file');
   if (c === 'invoice_pending') return t('err.invoice_pending');
   if (c === 'overloaded') return t('err.overloaded');
+  if (c === 'list_reserved') return t('thr.err_reserved');
   if (c.startsWith('lic_')) return t('lic.err.' + c.slice(4), {d: ((j.detail || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0], e: j.detail || c});
   if (res.status >= 500) return t('err.server', {e: res.status + (c ? ' ' + c : '')});
   return j.message || j.error || res.statusText || String(res.status);
@@ -2813,6 +2814,27 @@ views.auth = async (el) => {
   await ldapPanel($('#ldapPanel'));
 };
 
+// Public lists an administrator can download and upload here. traffic66
+// never fetches them itself: these are only the addresses, shown so nobody
+// has to look them up. Checked to load as published (enrich/feeds_test.go).
+const FEEDS = [
+  ['Spamhaus DROP', 'https://www.spamhaus.org/drop/drop_v4.json', 'hijacked'],
+  ['Spamhaus DROP IPv6', 'https://www.spamhaus.org/drop/drop_v6.json', 'hijacked'],
+  ['Spamhaus ASN-DROP', 'https://www.spamhaus.org/drop/asndrop.json', 'hijacked'],
+  ['abuse.ch Feodo Tracker', 'https://feodotracker.abuse.ch/downloads/ipblocklist_recommended.txt', 'c2'],
+  ['FireHOL level 1', 'https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset', 'mixed'],
+  ['Emerging Threats', 'https://rules.emergingthreats.net/blockrules/compromised-ips.txt', 'attack'],
+  ['CINS Army', 'https://cinsscore.com/list/ci-badguys.txt', 'attack'],
+  ['blocklist.de', 'https://lists.blocklist.de/lists/all.txt', 'attack'],
+  ['DShield', 'https://feeds.dshield.org/block.txt', 'attack'],
+  ['Tor exit nodes', 'https://check.torproject.org/torbulkexitlist', 'tor'],
+];
+function feedHints() {
+  return `<details class="feeds" style="margin:0 0 12px"><summary>${esc(t('thr.feeds'))}</summary>
+    <p class="muted" style="font-size:var(--fs-4);margin:6px 0">${esc(t('thr.feeds_note'))}</p>
+    <table><tr><th>${esc(t('thr.col_name'))}</th><th>${esc(t('thr.col_cat'))}</th><th>${esc(t('thr.col_url'))}</th></tr>
+    ${FEEDS.map(([n, u, c]) => `<tr><td class="nw">${esc(n)}</td><td class="nw">${esc(t('thr.cat.' + c))}</td><td style="word-break:break-all"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a></td></tr>`).join('')}</table></details>`;
+}
 views.threats = async (el) => {
   const d = await api('threats', {limit: 66});
   const rows = d.rows || [], lists = d.lists || {};
@@ -2871,7 +2893,7 @@ async function threatPanels(host) {
   const lastDay = v => { if (!v || v.startsWith('0001')) return ''; const x = new Date(new Date(v).getTime() - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const dayFmt = v => { const s = lastDay(v); return s ? new Intl.DateTimeFormat(LANG, {dateStyle: 'medium'}).format(new Date(s + 'T00:00:00')) : ''; };
   const can = d.editable && adm();
-  host.innerHTML = `${panel('c12', t('thr.manage'), t('thr.manage_sub'), `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.manual'))}</p>
+  host.innerHTML = `${panel('c12', t('thr.manage'), t('thr.manage_sub'), `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('thr.manual'))}</p>${can ? feedHints() : ''}
       <table><tr><th>${t('thr.col_name')}</th><th class="num">${t('thr.col_entries')}</th><th>${t('thr.col_uploaded')}</th><th>${t('thr.col_expires')}</th><th>${t('thr.col_state')}</th><th>${t('thr.col_note')}</th><th><span class="vh">#</span></th></tr>
       ${lists.map(l => `<tr><td>${esc(l.name)}${l.file ? ` <span class="muted">${esc(l.file)}</span>` : ''}</td><td class="num">${nf(l.entries)}</td><td class="nw">${esc(dt(l.uploaded))}</td><td class="nw">${esc(dayFmt(l.expires))}</td><td>${status(l.expired ? 'warn' : 'ok', t(l.expired ? 'thr.expired' : 'thr.active'))}</td><td>${esc(l.note || '')}</td>
         <td class="nw" style="text-align:end">${can ? `<button class="btn sm" data-thretro="${esc(l.name)}">${esc(t('thr.retro'))}</button> <button class="btn sm" data-thred="${esc(l.name)}">${esc(t('thr.edit'))}</button> <button class="btn sm danger" data-thrm="${esc(l.name)}">${esc(t('thr.remove'))}</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="empty">${esc(t('thr.no_lists', {where: t('nav.sources') + ' → ' + t('nav.geodb')}))}</td></tr>`}</table>
@@ -2943,7 +2965,7 @@ async function threatPanels(host) {
       body: JSON.stringify({name: q('#thrName').value.trim(), text, note: q('#thrNote').value, expires: q('#thrExp').value, file: pasted ? '' : fileName})});
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { msg.style.color = 'var(--crit)'; msg.textContent = failText(r, j); return; }
-    toast(text ? t('thr.imported', {n: nf(j.entries), x: j.name}) : t('acct.saved'));
+    toast(text ? t('thr.imported', {n: nf(j.entries), x: j.name}) + (j.skipped ? ' ' + t('thr.skipped', {n: nf(j.skipped)}) : '') : t('acct.saved'));
     await again();
     // a new list is run over what is already stored
     if (text && paid()) { const box = host.querySelector('#thrRetro'); if (box) retroSearch(box, j.name); }

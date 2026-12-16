@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "下載憑證 (.crt)",
 "ssl.cli_locked": "目前憑證由命令列 -tls 參數鎖定，無法在網頁中修改。",
 "ssl.plain_warn": "明文 HTTP：登入、密碼和流量資料在網路上不加密傳輸。僅在可信內網，或在終止 TLS 的反向代理之後使用。",
-"ssl.cli_http_locked": "明文 HTTP 已被命令列 -http 鎖定，不能在此更改。去掉 -http 啟動即可開啟 HTTPS。"
+"ssl.cli_http_locked": "明文 HTTP 已被命令列 -http 鎖定，不能在此更改。去掉 -http 啟動即可開啟 HTTPS。",
+"thr.feeds": "可下載的公開名單",
+"thr.feeds_note": "程式不會存取這些位址：請自行下載名單，再於上方上傳。使用前請閱讀各來源的使用條款，部分來源的商業使用需要授權。",
+"thr.col_cat": "類別",
+"thr.col_url": "位址",
+"thr.cat.hijacked": "遭劫持或犯罪集團控制的網段",
+"thr.cat.c2": "殭屍網路控制端（C2）",
+"thr.cat.attack": "攻擊與掃描來源",
+"thr.cat.mixed": "綜合名單",
+"thr.cat.tor": "Tor 出口節點",
+"thr.skipped": "已忽略 {n} 筆私有或保留網段的條目（如 10.0.0.0/8）：它們會把你自己的主機誤判為威脅。",
+"thr.err_reserved": "這份名單的條目全部是私有或保留網段（如 10.0.0.0/8），不可能是威脅，未匯入任何內容。"
 }

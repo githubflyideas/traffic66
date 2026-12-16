@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "Tải xuống chứng chỉ (.crt)",
 "ssl.cli_locked": "Chứng chỉ bị khóa bởi tham số dòng lệnh -tls và không thể đổi tại đây.",
 "ssl.plain_warn": "HTTP thuần: đăng nhập, mật khẩu và dữ liệu lưu lượng đi qua mạng không mã hóa. Chỉ dùng trên mạng nội bộ đáng tin cậy hoặc sau proxy ngược kết thúc TLS.",
-"ssl.cli_http_locked": "HTTP thuần bị khóa bởi cờ dòng lệnh -http và không đổi được tại đây. Khởi động không có -http để bật HTTPS."
+"ssl.cli_http_locked": "HTTP thuần bị khóa bởi cờ dòng lệnh -http và không đổi được tại đây. Khởi động không có -http để bật HTTPS.",
+"thr.feeds": "Danh sách công khai có thể tải về",
+"thr.feeds_note": "traffic66 không bao giờ truy cập các địa chỉ này: hãy tự tải danh sách rồi tải lên ở trên. Hãy đọc điều khoản sử dụng của từng nguồn trước; một số nguồn yêu cầu giấy phép khi dùng cho mục đích thương mại.",
+"thr.col_cat": "Loại",
+"thr.col_url": "Địa chỉ",
+"thr.cat.hijacked": "Mạng bị chiếm đoạt hoặc do tội phạm kiểm soát",
+"thr.cat.c2": "Máy chủ điều khiển botnet (C2)",
+"thr.cat.attack": "Nguồn tấn công và quét",
+"thr.cat.mixed": "Danh sách tổng hợp",
+"thr.cat.tor": "Nút thoát Tor",
+"thr.skipped": "Đã bỏ qua {n} mục thuộc dải riêng hoặc dành riêng (như 10.0.0.0/8): chúng sẽ khiến máy của chính bạn bị coi là mối đe dọa.",
+"thr.err_reserved": "Mọi mục trong danh sách đều thuộc dải riêng hoặc dành riêng (như 10.0.0.0/8), không bao giờ là mối đe dọa. Không có gì được nạp."
 }

@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "Descargar certificado (.crt)",
 "ssl.cli_locked": "El certificado está bloqueado por las opciones -tls de línea de comandos.",
 "ssl.plain_warn": "HTTP en texto plano: inicios de sesión, contraseñas y datos de tráfico cruzan la red sin cifrar. Úselo solo en una red interna de confianza o detrás de un proxy inverso que termine TLS.",
-"ssl.cli_http_locked": "El HTTP en texto plano está bloqueado por la opción -http de la línea de comandos y no se puede cambiar aquí. Inicie sin -http para activar HTTPS."
+"ssl.cli_http_locked": "El HTTP en texto plano está bloqueado por la opción -http de la línea de comandos y no se puede cambiar aquí. Inicie sin -http para activar HTTPS.",
+"thr.feeds": "Listas públicas para descargar",
+"thr.feeds_note": "traffic66 nunca visita estas direcciones: descargue usted la lista y súbala arriba. Lea antes las condiciones de uso de cada fuente; algunas exigen licencia para uso comercial.",
+"thr.col_cat": "Tipo",
+"thr.col_url": "Dirección",
+"thr.cat.hijacked": "Redes secuestradas o delictivas",
+"thr.cat.c2": "Servidores de mando de botnets (C2)",
+"thr.cat.attack": "Orígenes de ataques y escaneos",
+"thr.cat.mixed": "Lista combinada",
+"thr.cat.tor": "Nodos de salida de Tor",
+"thr.skipped": "Se omitieron {n} entradas de rangos privados o reservados (como 10.0.0.0/8): marcarían sus propios equipos como amenazas.",
+"thr.err_reserved": "Todas las entradas de esta lista están en rangos privados o reservados (como 10.0.0.0/8), que nunca son una amenaza. No se cargó nada."
 }

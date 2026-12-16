@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "下载证书 (.crt)",
 "ssl.cli_locked": "当前证书由命令行 -tls 参数锁定，无法在网页中修改。",
 "ssl.plain_warn": "明文 HTTP：登录、密码和流量数据在网络上不加密传输。仅在可信内网，或在终止 TLS 的反向代理之后使用。",
-"ssl.cli_http_locked": "明文 HTTP 已被命令行 -http 锁定，不能在此更改。去掉 -http 启动即可开启 HTTPS。"
+"ssl.cli_http_locked": "明文 HTTP 已被命令行 -http 锁定，不能在此更改。去掉 -http 启动即可开启 HTTPS。",
+"thr.feeds": "可下载的公开名单",
+"thr.feeds_note": "程序不会访问这些地址：请自行下载名单，再在上方上传。使用前请阅读各来源的使用条款，部分来源的商业使用需要授权。",
+"thr.col_cat": "类别",
+"thr.col_url": "地址",
+"thr.cat.hijacked": "被劫持或犯罪团伙控制的网段",
+"thr.cat.c2": "僵尸网络控制端（C2）",
+"thr.cat.attack": "攻击和扫描来源",
+"thr.cat.mixed": "综合名单",
+"thr.cat.tor": "Tor 出口节点",
+"thr.skipped": "已忽略 {n} 条私有或保留网段的条目（如 10.0.0.0/8）：它们会把你自己的主机误判为威胁。",
+"thr.err_reserved": "这份名单的条目全部是私有或保留网段（如 10.0.0.0/8），不可能是威胁，未导入任何内容。"
 }

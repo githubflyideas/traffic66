@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "Télécharger le certificat (.crt)",
 "ssl.cli_locked": "Le certificat est verrouillé par les options -tls en ligne de commande.",
 "ssl.plain_warn": "HTTP en clair : connexions, mots de passe et données de trafic traversent le réseau sans chiffrement. À n'utiliser que sur un réseau interne de confiance ou derrière un proxy inverse qui termine TLS.",
-"ssl.cli_http_locked": "Le HTTP en clair est verrouillé par l'option -http en ligne de commande et ne peut pas être changé ici. Démarrez sans -http pour activer HTTPS."
+"ssl.cli_http_locked": "Le HTTP en clair est verrouillé par l'option -http en ligne de commande et ne peut pas être changé ici. Démarrez sans -http pour activer HTTPS.",
+"thr.feeds": "Listes publiques à télécharger",
+"thr.feeds_note": "traffic66 ne consulte jamais ces adresses : téléchargez vous-même une liste puis importez-la ci-dessus. Lisez d'abord les conditions d'utilisation de chaque source ; certaines exigent une licence pour un usage commercial.",
+"thr.col_cat": "Type",
+"thr.col_url": "Adresse",
+"thr.cat.hijacked": "Réseaux détournés ou criminels",
+"thr.cat.c2": "Serveurs de commande de botnets (C2)",
+"thr.cat.attack": "Sources d'attaques et de balayages",
+"thr.cat.mixed": "Liste combinée",
+"thr.cat.tor": "Nœuds de sortie Tor",
+"thr.skipped": "{n} entrées dans des plages privées ou réservées (comme 10.0.0.0/8) ont été ignorées : elles feraient passer vos propres hôtes pour des menaces.",
+"thr.err_reserved": "Toutes les entrées de cette liste sont dans des plages privées ou réservées (comme 10.0.0.0/8), qui ne sont jamais une menace. Rien n'a été chargé."
 }

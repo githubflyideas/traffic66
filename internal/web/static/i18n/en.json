@@ -1208,5 +1208,16 @@
 "ssl.download_cert": "Download certificate (.crt)",
 "ssl.cli_locked": "Certificate is managed by command-line -tls flags and cannot be changed here.",
 "ssl.plain_warn": "Plain HTTP: sign-ins, passwords and traffic data cross the network unencrypted. Only use it on a trusted internal network or behind a reverse proxy that ends TLS.",
-"ssl.cli_http_locked": "Plain HTTP is locked by the command-line -http flag and cannot be changed here. Start without -http to switch HTTPS on."
+"ssl.cli_http_locked": "Plain HTTP is locked by the command-line -http flag and cannot be changed here. Start without -http to switch HTTPS on.",
+"thr.feeds": "Public lists you can download",
+"thr.feeds_note": "traffic66 never visits these addresses: download a list yourself and upload it above. Read each source's terms of use first; some require a licence for commercial use.",
+"thr.col_cat": "Kind",
+"thr.col_url": "Address",
+"thr.cat.hijacked": "Hijacked or criminal networks",
+"thr.cat.c2": "Botnet command and control",
+"thr.cat.attack": "Attack and scanning sources",
+"thr.cat.mixed": "Combined list",
+"thr.cat.tor": "Tor exit nodes",
+"thr.skipped": "{n} entries in private or reserved space (such as 10.0.0.0/8) were left out: they would mark your own hosts as threats.",
+"thr.err_reserved": "Every entry of this list is in private or reserved space (such as 10.0.0.0/8), which is never a threat. Nothing was loaded."
 }

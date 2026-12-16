@@ -1080,6 +1080,7 @@ var errMessages = map[string]string{
 	"bad_kind":              "invalid kind",
 	"bad_name":              "invalid name",
 	"bad_range":             "bad range",
+	"list_reserved":         "every entry of the list is in private or reserved space (such as 10.0.0.0/8), which is never a threat",
 	"month_open":            "the month has not ended yet",
 	"busy":                  "another trial is running; try again in a moment",
 	"overloaded":            "the server is busy with other queries; try again in a few seconds",
