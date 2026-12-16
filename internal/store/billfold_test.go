@@ -329,3 +329,29 @@ func TestBillMarkSeparatesTheHourlyRows(t *testing.T) {
 		t.Errorf("the records have the minutes: %v, want 5m", got)
 	}
 }
+
+// Deleting the billing data from before the mark deletes every hourly
+// row, so the mark goes and every range is read by five minutes.
+func TestPurgeBillingClearsTheMark(t *testing.T) {
+	s, err := Open(Options{Dir: t.TempDir(), Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	mark := time.Now().UTC().Truncate(time.Hour)
+	if err := s.setBill5From(mark); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.PurgeBilling(mark.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if !s.bill5From().Equal(mark) {
+		t.Fatal("a purge that left hourly rows cleared the mark")
+	}
+	if _, err := s.PurgeBilling(mark); err != nil {
+		t.Fatal(err)
+	}
+	if !s.bill5From().IsZero() {
+		t.Fatalf("mark %v left after every hourly row was deleted", s.bill5From())
+	}
+}
