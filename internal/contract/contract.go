@@ -32,6 +32,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -194,7 +195,6 @@ func (k *Contract) Validate(c *Customer, hasObject func(string) bool) error {
 		return errors.New("too many items, fees or adjustments")
 	}
 	seen := map[string]bool{}
-	billedBy := map[string]string{} // object → the item billing it
 	use := func(id string) error {
 		if !validID(id) {
 			return fmt.Errorf("id %q: letters, digits, . _ - only", id)
@@ -222,11 +222,6 @@ func (k *Contract) Validate(c *Customer, hasObject func(string) bool) error {
 				return fmt.Errorf("item %s: object %q twice", it.ID, o)
 			}
 			dup[o] = true
-			// An object in two items would be counted into both.
-			if prev, ok := billedBy[o]; ok {
-				return fmt.Errorf("item %s: %q is already billed by item %s", it.ID, o, prev)
-			}
-			billedBy[o] = it.ID
 			if hasObject != nil && !hasObject(o) {
 				return fmt.Errorf("item %s: no product %q in the inventory", it.ID, o)
 			}
@@ -353,4 +348,31 @@ func CheckOverlap(cs []*Customer, ks []*Contract) error {
 // no end.
 func overlaps(f1, t1, f2, t2 time.Time) bool {
 	return (t2.IsZero() || f1.Before(t2)) && (t1.IsZero() || f2.Before(t1))
+}
+
+// DoubleBilled lists the objects two items of the contract would bill
+// for the same traffic: the same kind of measure (a rate, or a volume)
+// over directions that overlap. In and out are apart, so one item may
+// bill a product's inbound and another its outbound; a rate and a
+// volume are apart, so a committed bandwidth and a volume charge may
+// sit on one product. Anything else would count the bytes twice.
+func (k *Contract) DoubleBilled() []string {
+	var out []string
+	for i := range k.Items {
+		for j := i + 1; j < len(k.Items); j++ {
+			a, b := &k.Items[i], &k.Items[j]
+			if (a.Rule.Measure == tariff.Volume) != (b.Rule.Measure == tariff.Volume) {
+				continue
+			}
+			if da, db := a.Rule.Direction, b.Rule.Direction; (da == tariff.In && db == tariff.Out) || (da == tariff.Out && db == tariff.In) {
+				continue
+			}
+			for _, o := range a.Objects {
+				if slices.Contains(b.Objects, o) {
+					out = append(out, fmt.Sprintf("%q is billed for the same traffic by items %s and %s", o, a.ID, b.ID))
+				}
+			}
+		}
+	}
+	return out
 }

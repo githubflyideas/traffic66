@@ -185,6 +185,11 @@ func (b *Book) PutContract(k contract.Contract, actor, from string, hasObject fu
 	if err := k.Validate(cust, hasObject); err != nil {
 		return err
 	}
+	// Refused when saved; one saved before still computes, with a
+	// warning that keeps its invoices from freezing as complete.
+	if dup := k.DoubleBilled(); len(dup) > 0 {
+		return errors.New(dup[0])
+	}
 	next := append([]*contract.Contract(nil), b.contracts...)
 	i := indexOf(len(next), func(i int) bool { return next[i].ID == k.ID })
 	if i < 0 {

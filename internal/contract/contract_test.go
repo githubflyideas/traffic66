@@ -216,9 +216,6 @@ func TestValidation(t *testing.T) {
 		"bad adjust":        func(k *Contract) { k.Adjust = []Adjust{{ID: "a", Name: "x", Kind: "percent", Value: "ten"}} },
 		"another customer":  func(k *Contract) { k.Customer = "other" },
 		"duplicate object":  func(k *Contract) { k.Items[0].Objects = []string{"web", "web"} },
-		"object in two items": func(k *Contract) {
-			k.Items = append(k.Items, Item{ID: "j", Name: "M", Objects: []string{"web"}, Combine: Pool, Rule: p95(tariff.Tier{Price: "1"})})
-		},
 	} {
 		k := good()
 		mut(k)
@@ -245,5 +242,45 @@ func TestCycleDay(t *testing.T) {
 	p := CycleOf(&east, k, time.Date(2026, 1, 31, 20, 0, 0, 0, time.UTC)) // already February 1 in UTC+8
 	if !p.From.Equal(time.Date(2026, 1, 31, 16, 0, 0, 0, time.UTC)) {
 		t.Errorf("in the customer's zone: %v", p)
+	}
+}
+
+// One product in two items is refused only when both would bill the same
+// traffic; inbound and outbound apart, or a rate beside a volume, is a
+// real contract. One saved before the rule bills with a warning.
+func TestDoubleBilledItems(t *testing.T) {
+	vol := tariff.Rule{ID: "v", Measure: tariff.Volume, Direction: tariff.Total, Unit: "gb", Round: tariff.Up,
+		TierMode: tariff.Graduated, Tiers: []tariff.Tier{{Price: "1"}}, Exponent: 2}
+	dir := func(d tariff.Direction) tariff.Rule { r := p95(tariff.Tier{Price: "1"}); r.Direction = d; return r }
+	item := func(id string, r tariff.Rule) Item {
+		return Item{ID: id, Name: "N", Objects: []string{"web"}, Combine: Pool, Rule: r}
+	}
+	has := func(string) bool { return true }
+	for name, c := range map[string]struct {
+		a, b tariff.Rule
+		ok   bool
+	}{
+		"same rule twice": {dir(tariff.Total), dir(tariff.Total), false},
+		"total and in":    {dir(tariff.Total), dir(tariff.In), false},
+		"greater and out": {dir(tariff.Greater), dir(tariff.Out), false},
+		"in and out":      {dir(tariff.In), dir(tariff.Out), true},
+		"rate and volume": {dir(tariff.Total), vol, true},
+		"volume twice":    {vol, vol, false},
+	} {
+		k := contractWith(item("a", c.a), item("b", c.b))
+		if err := k.Validate(cust, has); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if dup := k.DoubleBilled(); (len(dup) == 0) != c.ok {
+			t.Errorf("%s: %v", name, dup)
+		}
+	}
+	k := contractWith(item("a", dir(tariff.Total)), item("b", dir(tariff.Total)))
+	inv, err := Compute(cust, k, jan, &fakeSource{mbps: map[string]float64{"web": 10}, complete: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inv.Complete || len(inv.Warnings) == 0 || !strings.Contains(inv.Warnings[0], "web") {
+		t.Errorf("a saved double-billing contract computed without a word: %+v", inv.Warnings)
 	}
 }

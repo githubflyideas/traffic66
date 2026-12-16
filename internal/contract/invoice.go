@@ -120,6 +120,11 @@ func Compute(c *Customer, k *Contract, p Period, src Source) (*Invoice, error) {
 		inv.Complete = false
 		inv.Warnings = append(inv.Warnings, fmt.Sprintf(f, args...))
 	}
+	// A contract saved before this was refused still bills; it is
+	// said, and the invoice is not complete, so it is not frozen unseen.
+	for _, d := range k.DoubleBilled() {
+		warn("%s", d)
+	}
 	add := func(l Line) error {
 		if (l.Amount > 0 && inv.Subtotal > math.MaxInt64-l.Amount) || (l.Amount < 0 && inv.Subtotal < math.MinInt64-l.Amount) {
 			return errors.New("amount does not fit")

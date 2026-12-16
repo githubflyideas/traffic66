@@ -249,3 +249,15 @@ func TestFreezeWaitsForTheFold(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The book refuses to save a contract billing one product's traffic in
+// two items.
+func TestPutContractRefusesDoubleBilling(t *testing.T) {
+	b := newBook(t)
+	k := b.Contracts()[0]
+	k.Items = append(k.Items, k.Items[0])
+	k.Items[1].ID = "bw2"
+	if err := b.PutContract(k, "admin", "", func(string) bool { return true }); err == nil || !strings.Contains(err.Error(), "same traffic") {
+		t.Fatalf("saved: %v", err)
+	}
+}
