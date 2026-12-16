@@ -24,9 +24,10 @@ func overviewServer(t *testing.T) (*Server, time.Time) {
 		"host 198.51.100.9 Spare box\n"); err != nil {
 		t.Fatal(err)
 	}
-	// the subnet path reads the hourly billing summaries, so the same
-	// flows are folded there too, as settling would leave them
-	hour := ts.Truncate(time.Hour)
+	// the subnet path reads the billing summaries, so the same flows are
+	// folded there too, into the five-minute row settling would leave
+	// them in
+	hour := ts.Truncate(5 * time.Minute)
 	for _, f := range []struct {
 		src, dst string
 		wire     uint64

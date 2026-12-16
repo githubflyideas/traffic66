@@ -485,6 +485,12 @@ func (s *Store) Seal(now time.Time) error {
 	if err := s.compactSummaries(from, boundary); err != nil {
 		return err
 	}
+	// and the remote addresses of each are bounded
+	for h := from.Truncate(time.Hour); h.Before(boundary); h = h.Add(time.Hour) {
+		if err := s.trimHostHour(h); err != nil {
+			return err
+		}
+	}
 	s.DB.Exec(`CHECKPOINT`)
 	log.Printf("store: sealed %d rows into %s", n, filepath.Base(path))
 	return nil

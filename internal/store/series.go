@@ -28,11 +28,11 @@ var seriesDims = map[string]seriesDim{
 		}},
 	"client": {key: "client", cond: "true", hourly: true,
 		rollup: func(b string) string {
-			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 1 GROUP BY 1,2`
+			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 1 AND ip <> '*' GROUP BY 1,2`
 		}},
 	"server": {key: "server", cond: "true", hourly: true,
 		rollup: func(b string) string {
-			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 2 GROUP BY 1,2`
+			return `SELECT ` + b + `, ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT) FROM {r_host} WHERE ts >= ? AND ts < ? AND role = 2 AND ip <> '*' GROUP BY 1,2`
 		}},
 	"service": {key: portProtoExpr + " || chr(9) || app", cond: "svc_port <> 0", hourly: true,
 		rollup: func(b string) string {

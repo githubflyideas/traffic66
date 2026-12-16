@@ -720,6 +720,8 @@ func (s *Store) topConv(q Query, dim, table string, from, to time.Time, limit in
 	} else if !q.IncludeDup {
 		where += " AND NOT dup"
 	}
+	// the folded rest of an hour is not a conversation (trimConvHour)
+	where += " AND NOT (client = '*' AND server = '*')"
 	if dim == "threat" {
 		where += " AND threat <> ''"
 	}
@@ -814,7 +816,7 @@ func (s *Store) topRollup(q Query, rollup string, limit int, order string) ([]To
 	if strings.HasPrefix(rollup, "host:") {
 		role, _ := strconv.Atoi(rollup[5:])
 		sqlq = fmt.Sprintf(`SELECT ip, CAST(CASE WHEN sum(bytes) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(bytes) END AS UBIGINT), CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT), CAST(CASE WHEN sum(flows) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(flows) END AS UBIGINT), bool_or(internal) FROM {r_host}
-			WHERE ts >= ? AND ts < ? AND role = %d GROUP BY 1 ORDER BY %s LIMIT %d`, role, order, limit)
+			WHERE ts >= ? AND ts < ? AND role = %d AND ip <> '*' GROUP BY 1 ORDER BY %s LIMIT %d`, role, order, limit)
 	} else {
 		sqlq = fmt.Sprintf(`SELECT val, CAST(CASE WHEN sum(bytes) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(bytes) END AS UBIGINT), CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT), CAST(CASE WHEN sum(pkts) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(pkts) END AS UBIGINT), CAST(CASE WHEN sum(flows) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(flows) END AS UBIGINT), false FROM {r_dim}
 			WHERE ts >= ? AND ts < ? AND dim = ? GROUP BY 1 ORDER BY %s LIMIT %d`, order, limit)
@@ -1080,13 +1082,16 @@ func (s *Store) TotalSeries(q Query) (*Series, error) {
 
 // Totals are headline numbers for a range.
 type Totals struct {
-	Bytes     uint64 `json:"bytes"`
-	Wire      uint64 `json:"wire"`
-	Pkts      uint64 `json:"pkts"`
-	Flows     uint64 `json:"flows"`
-	Hosts     uint64 `json:"hosts"`     // internal addresses seen
-	Peers     uint64 `json:"peers"`     // external addresses seen
-	Countries uint64 `json:"countries"` // distinct peer countries
+	Bytes uint64 `json:"bytes"`
+	Wire  uint64 `json:"wire"`
+	Pkts  uint64 `json:"pkts"`
+	Flows uint64 `json:"flows"`
+	Hosts uint64 `json:"hosts"` // internal addresses seen
+	Peers uint64 `json:"peers"` // external addresses seen
+	// PeersAtLeast says Peers is a floor: part of the range is in hours
+	// that kept only their largest remote addresses (trimHostHour).
+	PeersAtLeast bool   `json:"peers_at_least,omitempty"`
+	Countries    uint64 `json:"countries"` // distinct peer countries
 }
 
 // oneRange runs one summary query over [from, to), substituting the
@@ -1118,7 +1123,10 @@ func (s *Store) Totals(q Query) (Totals, error) {
 		}
 		s.oneRange(q, `SELECT count(DISTINCT val) FROM {r_dim} WHERE ts >= ? AND ts < ? AND dim = 'country' AND val NOT IN ('', '__internal__')`, hf, ht, &t.Countries)
 		if v, _ := q.view(); v.key == "" {
-			s.oneRange(q, `SELECT count(DISTINCT ip) FILTER (WHERE internal), count(DISTINCT ip) FILTER (WHERE NOT internal) FROM {r_host} WHERE ts >= ? AND ts < ?`, hf, ht, &t.Hosts, &t.Peers)
+			// an hour whose remote addresses were bounded (trimHostHour)
+			// counts the ones it kept: the figure is then a floor
+			s.oneRange(q, `SELECT count(DISTINCT ip) FILTER (WHERE internal), count(DISTINCT ip) FILTER (WHERE NOT internal AND ip <> '*'),
+				coalesce(bool_or(ip = '*' AND NOT internal), false) FROM {r_host} WHERE ts >= ? AND ts < ?`, hf, ht, &t.Hosts, &t.Peers, &t.PeersAtLeast)
 			return t, nil
 		}
 		// a device or an interface has no summary by address: its

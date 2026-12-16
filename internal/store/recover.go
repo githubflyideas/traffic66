@@ -173,6 +173,9 @@ func (s *Store) rebuildUntil(from, to, now time.Time) error {
 		if err := s.trimConvHour(h); err != nil {
 			return err
 		}
+		if err := s.trimHostHour(h); err != nil {
+			return err
+		}
 	}
 	return nil
 }
