@@ -1,39 +1,44 @@
 ---
-title: 文章标题
+title: Post title
 date: 2026-10-20
-summary: 一两句话，出现在博客列表、首页和搜索结果里。
+summary: A sentence or two for the blog list, the home page and search results.
 draft: true
 ---
 
-把这个文件复制到 site/posts/<语言>/<网址名>.md，例如 site/posts/zh/netstream-timeout.md，
-文章地址就是 /blog/zh/netstream-timeout/。写好后把上面的 draft: true 删掉再提交，就发布了。
-（本文件放在 posts/ 下面一层，不会被当成文章。）
+Copy this file to site/posts/<lang>/<slug>.md, for example
+site/posts/en/netstream-timeout.md; the post will be at
+/blog/en/netstream-timeout/. Delete the draft: true line above and commit
+to publish. (This file sits one level above the posts, so it is not itself
+a post.)
 
-## 小标题
+## A heading
 
-正文直接写，空一行是新段落。**加粗**、*斜体*、`代码`、[链接](https://github.com/githubflyideas/traffic66)。
+Write the body directly; a blank line starts a new paragraph. **Bold**,
+*italic*, `code`, [a link](https://github.com/githubflyideas/traffic66).
 
-- 列表
-- 列表
-  - 缩进两格是下一级
+- A list item
+- Another
+  - Two spaces of indent is the next level
 
-1. 编号
-2. 编号
+1. Numbered
+2. Items
 
-> 引用
+> A quote
 
 ```
 ip netstream timeout active 1
 ```
 
-| 项目 | 数值 |
+| Item | Value |
 |---|--:|
-| 采样率 | 1:4096 |
+| Sampling rate | 1:4096 |
 
-图片：上传到和这篇 .md 同一个文件夹，然后这样写，引号里是图注（单独一行时会变成带说明的大图）：
+Pictures: upload into the same folder as this .md, then write this; the
+quoted text is the caption (on a line of its own it becomes a large
+captioned picture):
 
-![概览页](overview.png "图注写在这里")
+![Overview page](overview.png "Caption goes here")
 
-网站自带的界面截图可以直接用：
+The site's own interface screenshots can be used directly:
 
-![概览](assets/shots/zh/overview.jpg)
+![Overview](assets/shots/zh/overview.jpg)
