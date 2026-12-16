@@ -196,11 +196,15 @@ func Open(opt Options) (*Store, error) {
 	if memMB < 256 {
 		memMB = 256
 	}
+	// temp_directory is not set here: this runs on every new connection, and
+	// DuckDB refuses to switch the directory once a query has spilled into
+	// it, so every connection opened after that failed and every request
+	// that needed one was answered 503 (see TestNewConnectionsAfterSpilling).
+	// It is part of the connection string, which is read once.
 	init := func(ex driver.ExecerContext) error {
 		for _, q := range []string{
 			fmt.Sprintf("SET memory_limit='%dMB'", memMB),
 			fmt.Sprintf("SET threads=%d", opt.Threads),
-			fmt.Sprintf("SET temp_directory='%s'", sqlPath(tmp)),
 			"SET preserve_insertion_order=false",
 		} {
 			if _, err := ex.ExecContext(context.Background(), q, nil); err != nil {
@@ -216,6 +220,7 @@ func Open(opt Options) (*Store, error) {
 		"autoinstall_known_extensions": {"false"},
 		"autoload_known_extensions":    {"false"},
 		"home_directory":               {opt.Dir},
+		"temp_directory":               {tmp},
 	}.Encode()
 	c, err := duckdb.NewConnector(dsn, init)
 	if err != nil {
