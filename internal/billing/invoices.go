@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
@@ -51,8 +52,19 @@ func (s SampleSource) Usage(objects []string, from, to time.Time) (*contract.Mea
 	ins := make([]uint64, n)
 	coverage := make([]int, n)
 	last := make([]int, n)
-	for j, o := range objects {
-		rows, err := s.Rows(s.Key(o), from, to)
+	dup := make([]bool, n)
+	// Each key is read once: two names of one object (or the same name
+	// twice) would add its bytes twice.
+	seen := map[string]bool{}
+	keys := 0
+	for _, o := range objects {
+		k := s.Key(o)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		keys++
+		rows, err := s.Rows(k, from, to)
 		if err != nil {
 			return nil, err
 		}
@@ -61,13 +73,18 @@ func (s SampleSource) Usage(objects []string, from, to time.Time) (*contract.Mea
 			if i < 0 || i >= n {
 				continue
 			}
+			if last[i] == keys {
+				// a second sample of one key in one bucket: which one is
+				// right is unknown, and adding both bills more than was
+				// measured, so the bucket is no measurement
+				dup[i] = true
+				continue
+			}
+			last[i] = keys
+			coverage[i]++
 			in[i] += r.In
 			out[i] += r.Out
 			ins[i] += r.Inside
-			if last[i] != j+1 {
-				coverage[i]++
-				last[i] = j + 1
-			}
 		}
 	}
 	u := &tariff.Usage{Step: bucket, In: make([]float64, n), Out: make([]float64, n), Total: make([]float64, n)}
@@ -78,7 +95,7 @@ func (s SampleSource) Usage(objects []string, from, to time.Time) (*contract.Mea
 	}
 	for i := 0; i < n; i++ {
 		end := from.Add(time.Duration(i+1) * bucket * time.Second)
-		if len(objects) == 0 || coverage[i] != len(objects) || (s.Settled != nil && end.After(settled)) {
+		if keys == 0 || coverage[i] != keys || dup[i] || (s.Settled != nil && end.After(settled)) {
 			u.In[i], u.Out[i], u.Total[i] = -1, -1, -1
 			complete = false
 			continue
@@ -246,6 +263,14 @@ func (b *Book) Freeze(contractID string, at time.Time, src contract.Source, o Fr
 		return nil, errors.New("a reason is required")
 	}
 	dir := filepath.Join(b.dir, "invoices", k.ID, cycleDir(c, p))
+	// An interrupted freeze of this cycle waits for the recovery at the
+	// next start, whatever version it was: say so before anything else
+	// refuses, so the answer names what is to be done.
+	if pend, err := filepath.Glob(filepath.Join(dir, "v*.json.pending")); err != nil {
+		return nil, err
+	} else if len(pend) > 0 {
+		return nil, ErrPendingInvoice
+	}
 	recs, err := readDir(dir)
 	if err != nil {
 		return nil, err
@@ -299,7 +324,10 @@ func (b *Book) Freeze(contractID string, at time.Time, src contract.Source, o Fr
 		return nil, err
 	}
 	if err := publishFreeze(pending, path); err != nil {
-		return nil, fmt.Errorf("audited invoice %s pending recovery: %w", f.Number, err)
+		// audited but not published: the pending file waits for the
+		// recovery at the next start, like any interrupted freeze
+		log.Printf("billing: audited invoice %s not published, left for recovery: %v", f.Number, err)
+		return nil, ErrPendingInvoice
 	}
 	return &Record{Frozen: f, SHA256: hexsum, Status: "frozen"}, nil
 }

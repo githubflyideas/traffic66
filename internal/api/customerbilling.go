@@ -70,13 +70,26 @@ func (s *Server) custSource() billing.SampleSource {
 // half is no measurement.
 func (s *Server) costSource() billing.SampleSource {
 	return billing.SampleSource{
-		Key: func(o string) string { return o },
-		Rows: func(name string, from, to time.Time) ([]billing.Sample, error) {
-			l, ok := s.Cost.Link(name)
+		// the key is the interface, not the link's name: two links on one
+		// interface are one set of counters and are read once
+		Key: func(o string) string {
+			l, ok := s.Cost.Link(o)
 			if !ok {
+				return "link:" + o
+			}
+			return l.Exporter + "|" + strconv.FormatUint(uint64(l.IfIndex), 10)
+		},
+		Rows: func(key string, from, to time.Time) ([]billing.Sample, error) {
+			cut := strings.LastIndexByte(key, '|')
+			if cut < 0 {
+				return nil, nil // a link no longer defined: no measurement
+			}
+			exp, idx := key[:cut], key[cut+1:]
+			ifIndex, err := strconv.ParseUint(idx, 10, 32)
+			if err != nil {
 				return nil, nil
 			}
-			rows, err := s.Store.IfaceSamples(l.Exporter, l.IfIndex, from, to)
+			rows, err := s.Store.IfaceSamples(exp, uint32(ifIndex), from, to)
 			if err != nil {
 				return nil, err
 			}
@@ -162,17 +175,18 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 // could not write is the server's failure and goes through fail, which
 // keeps the path out of the answer.
 func custFail(w http.ResponseWriter, err error) {
+	if errors.Is(err, billing.ErrPendingInvoice) {
+		// a state to wait out, not a bad request
+		writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "code": "invoice_pending"})
+		return
+	}
 	var pe *fs.PathError
 	var le *os.LinkError
 	if errors.As(err, &pe) || errors.As(err, &le) {
 		fail(w, err)
 		return
 	}
-	code := "billing_refused"
-	if errors.Is(err, billing.ErrPendingInvoice) {
-		code = "invoice_pending"
-	}
-	writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error(), "code": code})
+	writeJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error(), "code": "billing_refused"})
 }
 
 func (a *billAPI) custPutCustomer(w http.ResponseWriter, r *http.Request) {
