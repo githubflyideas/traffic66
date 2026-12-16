@@ -79,8 +79,9 @@ func (s *Store) RebuildRecentRollups(now time.Time) (time.Time, error) {
 
 // rebuildRange recomputes r_ts, r_host and r_dim for [from, to) from the
 // flow records, the way the pipeline builds them (pipeline.rollup):
-// duplicates left out, minutes for r_ts and hours for the rest. The rows
-// counted per interface (obsif, obsunk) are kept. s.wmu must be held.
+// duplicates left out, minutes for r_ts and for r_dim from the minute
+// mark on (dimmin.go), hours for the rest. The rows counted per
+// interface (obsif, obsunk) are kept. s.wmu must be held.
 func (s *Store) rebuildRange(from, to time.Time) error {
 	return s.rebuildUntil(from, to, time.Now())
 }
@@ -102,6 +103,12 @@ func (s *Store) rebuildUntil(from, to, now time.Time) error {
 		}
 		dims += fmt.Sprintf(`{'d': '%s', 'v': %s, 'ok': %s}`, d[0], d[1], ok)
 	}
+	// the summaries by dimension are by the minute from the mark on
+	// (dimmin.go), by the hour before it
+	dimTS := `date_trunc('hour', ts)`
+	if w := s.minuteDimFrom.get(); !w.IsZero() {
+		dimTS = `CASE WHEN ts >= TIMESTAMP '` + w.Format("2006-01-02 15:04:05") + `' THEN date_trunc('minute', ts) ELSE date_trunc('hour', ts) END`
+	}
 	stmts := []string{
 		`DELETE FROM r_ts WHERE ts >= ? AND ts < ?`,
 		`DELETE FROM r_host WHERE ts >= ? AND ts < ?`,
@@ -109,7 +116,7 @@ func (s *Store) rebuildUntil(from, to, now time.Time) error {
 		`INSERT INTO r_ts SELECT ts, app, ` + sums + ` FROM ` + src + ` GROUP BY ALL`,
 		`INSERT INTO r_host SELECT date_trunc('hour', ts), client, 1, cli_int, ` + sums + ` FROM ` + src + ` GROUP BY ALL`,
 		`INSERT INTO r_host SELECT date_trunc('hour', ts), server, 2, srv_int, ` + sums + ` FROM ` + src + ` GROUP BY ALL`,
-		`INSERT INTO r_dim SELECT date_trunc('hour', ts), d.d, d.v, ` + sums + ` FROM (
+		`INSERT INTO r_dim SELECT ` + dimTS + `, d.d, d.v, ` + sums + ` FROM (
 			SELECT *, unnest(list_filter([` + dims + `], x -> x.ok)) AS d FROM ` + src + `) GROUP BY ALL`,
 	}
 	tx, err := s.DB.Begin()

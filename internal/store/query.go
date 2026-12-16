@@ -468,6 +468,11 @@ func (s *Store) TopNBy(q Query, dim string, limit int, by string, asc ...bool) (
 			return s.topConv(q, dim, src, ef, et, limit, by, dir)
 		}
 	}
+	if d.rollup != "" && !strings.HasPrefix(d.rollup, "host:") {
+		if tail, ok := s.minuteDims(q); ok {
+			return s.topMinute(q, d.rollup, tail, limit, ord[1]+" "+dir)
+		}
+	}
 	if d.rollup != "" && s.rollupOK(q, strings.HasPrefix(d.rollup, "host:")) {
 		return s.topRollup(q, d.rollup, limit, ord[1]+" "+dir)
 	}

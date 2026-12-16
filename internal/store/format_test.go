@@ -1,6 +1,7 @@
 package store
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -13,7 +14,7 @@ func TestFormatCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Meta("format") != "1" || st.Meta("written_by") != "2.6.0" {
+	if st.Meta("format") != strconv.Itoa(FormatVersion) || st.Meta("written_by") != "2.6.0" {
 		t.Fatalf("format %q written_by %q", st.Meta("format"), st.Meta("written_by"))
 	}
 	st.SetMeta("format", "99")

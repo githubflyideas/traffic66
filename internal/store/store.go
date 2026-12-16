@@ -107,6 +107,9 @@ type Store struct {
 	conn *duckdb.Connector
 	DB   *sql.DB
 
+	// the first full hour from which r_dim holds minute rows (dimmin.go)
+	minuteDimFrom minuteMark
+
 	wmu     sync.Mutex // guards appenders and sealing
 	wconn   driver.Conn
 	appHot  *duckdb.Appender
@@ -240,6 +243,7 @@ func Open(opt Options) (*Store, error) {
 		c.Close()
 		return nil, err
 	}
+	s.loadMinuteMark()
 	if err := s.openAppenders(); err != nil {
 		return nil, fmt.Errorf("cannot open the database for writing: %w", err)
 	}
@@ -613,6 +617,11 @@ func (s *Store) Retain(now time.Time) error {
 		n, _ := r.RowsAffected()
 		rows += n
 		return nil
+	}
+	// the minute rows of the summaries by dimension are kept as long as
+	// the records they duplicate; before they go, one row for each hour
+	if err := s.compactDimMinutes(rawCut); err != nil {
+		return err
 	}
 	for _, t := range append([]string{"r_ts", "r_host", "r_dim"}, viewTables...) {
 		if err := del(t, rollCut); err != nil {
