@@ -13,6 +13,18 @@ heading is the version number.
 - **Threat lists read as published.** Ranges written as first and last address (DShield) were read as their first address only, and Spamhaus ASN-DROP (JSON) not at all; both are read in full now. Entries in private or reserved space (FireHOL level 1 carries the bogons) are left out and counted, as they would mark the operator's own hosts; a list with nothing else is refused. The list page shows where the common public lists can be downloaded; traffic66 still never fetches them itself.
 - **Interface check: merged or separate lines.** The selected interfaces are drawn as one line in and one out, or as one line per interface (up to 20). Both read the same records by the same rule, so the separate lines add up to the merged line. `GET /api/series` takes `by=ifsplit` with `dir=in|out`.
 - **Traffic limits.** The buttons are named "Auto-fill limit" and "Replay 7 days".
+- **Billing: duplicate samples.** Two samples of the same billing object in the same five minutes make that bucket no measurement instead of adding up, so a duplicate can no longer raise a bill.
+- **Invoices: an interrupted freeze.** While an earlier freeze of an invoice waits to be recovered, a new freeze is refused with 409 `invoice_pending` and the page says to restart; previously it failed with a misleading error.
+- **HTTPS by default, after a failed first start.** Whether the default HTTPS setup has been done is kept in a marker file in the data directory, so a first start that stopped before it no longer leaves the installation on plain HTTP for good. Existing installations are treated as done.
+- **Strict HTTPS.** With HTTPS on and the redirect enabled, plain HTTP answers only with a redirect (GET, HEAD) or a refusal (other methods, 403 `https_required`). Settings → SSL Certificate shows the mode: off, compatible (plain HTTP still served) or strict.
+
+## 2.26.10
+
+- **Contracts.** A contract item that would bill the same traffic twice is refused when the contract is saved; items that bill different directions, or a rate beside a volume, are accepted as before. A contract saved before this check still computes, with a warning.
+- **Billing dates and completeness.** A revision date is read in the customer's time zone, so a cycle is not shifted west of UTC, and a billing bucket that has not settled yet is no measurement, so a freeze does not count it as complete.
+- **Interface samples.** An interface bucket is written once a counter reading past its end is in, so an interface stopped for a day no longer holds every fold back.
+- **Read-only accounts.** Changes are refused while the role file cannot be read, instead of lifting the restriction.
+- **HTTPS.** The listener retries temporary accept errors, and the strict-transport header is sent only with a trusted certificate.
 
 ## 2.26.9
 
@@ -209,7 +221,7 @@ Two changes break what 2.25.0 clients may rely on; they are listed first.
 
 - A non-GET request to `/logo`, `/auto` or `/tls.crt` now answers 405 JSON with an `Allow: GET` header and the same `API-Version` and security headers as `/healthz`, instead of the static server's plain-text 404.
 - `GET /tls.crt` when no certificate is configured, or the certificate file is missing, answers JSON 404 (`not_found`). A missing built-in logo file does the same.
-- Traditional Chinese (繁體中文) is listed immediately after Korean in the web interface and embed language menus.
+- Traditional Chinese is listed immediately after Korean in the web interface and embed language menus.
 
 ## 2.14.0
 
@@ -223,7 +235,7 @@ Two changes break what 2.25.0 clients may rely on; they are listed first.
 
 ## 2.13.0
 
-- Traditional Chinese (繁體中文) is a sixteenth interface language, written in Taiwan usage and a formal register, available in the web interface and in embedded pages.
+- Traditional Chinese is a sixteenth interface language, written in Taiwan usage and a formal register, available in the web interface and in embedded pages.
 - Interface text revised in Simplified Chinese, English, Japanese, German and Spanish: sentences that were still shown in English are translated, mistranslations are corrected, and the core terms (traffic, sampling rate, VIP groups and others) now read the same everywhere in each language. The wording is more formal throughout.
 - The manual's 404 answers JSON like every other error.
 

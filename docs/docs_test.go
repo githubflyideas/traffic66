@@ -70,7 +70,7 @@ func TestManualsMatch(t *testing.T) {
 	}
 }
 
-// Chinese says 国家/地区 and Japanese 国・地域, never the word for country alone.
+// Chinese and Japanese use their full country/region wording, never the word for country alone.
 func TestCountryWording(t *testing.T) {
 	zh := regexp.MustCompile(`国家(?:/地区)?`)
 	for _, f := range []string{"MANUAL.zh.md", "README.zh.md"} {
