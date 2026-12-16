@@ -79,6 +79,13 @@ type Status struct {
 	NotAfter    time.Time `json:"not_after,omitzero"`
 	Fingerprint string    `json:"fingerprint,omitempty"`
 	Error       string    `json:"error,omitempty"`
+	// PlainHTTP says whether a request over plain HTTP is served as it
+	// is. Off, it is answered only with a way to HTTPS (strict HTTPS:
+	// Redirect on an active certificate, or a -tls listener, which
+	// speaks nothing but TLS); on, HTTPS and HTTP are both served
+	// (compatible: the default, so a fresh installation is not stuck
+	// behind a browser warning it cannot click through).
+	PlainHTTP bool `json:"plain_http"`
 }
 
 // Manager holds the active UI certificate and serves live updates without restart.
@@ -261,6 +268,7 @@ func (m *Manager) statusUnlocked() Status {
 		st.Redirect = false
 		st.CLIHTTP = true
 		st.Error = ""
+		st.PlainHTTP = true
 		return st
 	}
 	if m.cliLocked {
@@ -269,6 +277,7 @@ func (m *Manager) statusUnlocked() Status {
 		st.Names = slices.Clone(m.cliInfo.Names)
 		st.NotAfter = m.cliInfo.NotAfter
 		st.Fingerprint = m.cliInfo.Fingerprint
+		st.PlainHTTP = false // a -tls listener speaks only TLS
 		return st
 	}
 	if m.cfg.Mode == ModeSelf || m.cfg.Mode == ModeUpload {
@@ -293,6 +302,7 @@ func (m *Manager) statusUnlocked() Status {
 			}
 		}
 	}
+	st.PlainHTTP = !st.Active || !st.Redirect
 	return st
 }
 
@@ -626,8 +636,18 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 			return
 		}
 		if active && redirect && r.TLS == nil && !strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
-			target := "https://" + r.Host + r.URL.RequestURI()
-			http.Redirect(w, r, target, http.StatusTemporaryRedirect)
+			// Strict HTTPS: nothing is served over plain HTTP. A page
+			// is sent to its HTTPS address; anything else (a sign-in,
+			// an API write) is refused rather than redirected, so a
+			// client is not taught to send its body in clear and have
+			// it forwarded.
+			if r.Method == http.MethodGet || r.Method == http.MethodHead {
+				http.Redirect(w, r, "https://"+r.Host+r.URL.RequestURI(), http.StatusTemporaryRedirect)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":"this server accepts only HTTPS","code":"https_required"}` + "\n"))
 			return
 		}
 		next.ServeHTTP(w, r)

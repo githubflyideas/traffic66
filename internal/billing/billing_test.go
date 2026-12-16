@@ -1,6 +1,7 @@
 package billing
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -259,5 +260,48 @@ func TestPutContractRefusesDoubleBilling(t *testing.T) {
 	k.Items[1].ID = "bw2"
 	if err := b.PutContract(k, "admin", "", func(string) bool { return true }); err == nil || !strings.Contains(err.Error(), "same traffic") {
 		t.Fatalf("saved: %v", err)
+	}
+}
+
+// A second sample of one key in one bucket is not added: the bucket is
+// no measurement, never billed twice. One object named twice is read once.
+func TestUsageDuplicateSamples(t *testing.T) {
+	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	to := from.Add(15 * time.Minute)
+	src := SampleSource{
+		Key: func(o string) string { return "k" },
+		Rows: func(key string, f, tt time.Time) ([]Sample, error) {
+			return []Sample{
+				{At: from.UnixMilli(), In: 300},
+				{At: from.Add(5 * time.Minute).UnixMilli(), In: 300},
+				{At: from.Add(5 * time.Minute).UnixMilli(), In: 300}, // again
+				{At: from.Add(10 * time.Minute).UnixMilli(), In: 300},
+			}, nil
+		},
+	}
+	m, err := src.Usage([]string{"a", "b"}, from, to) // two names, one key
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Complete || m.Usage.InBytes != 600 || m.Usage.In[1] >= 0 {
+		t.Fatalf("complete=%v in=%d buckets=%v", m.Complete, m.Usage.InBytes, m.Usage.In)
+	}
+}
+
+// Any freeze of a cycle with an interrupted freeze waiting on disk is
+// refused as pending, not as already frozen or already audited.
+func TestFreezeRefusedWhilePending(t *testing.T) {
+	b := newBook(t)
+	if _, err := b.Freeze("k1", jan, steady(100, nil), FreezeOpts{Actor: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(b.dir, "invoices", "k1", "2026-01-01")
+	if err := os.WriteFile(filepath.Join(dir, "v2.json.pending"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range []FreezeOpts{{Actor: "admin"}, {Actor: "admin", Revise: true, Reason: "fix"}} {
+		if _, err := b.Freeze("k1", jan, steady(100, nil), o); !errors.Is(err, ErrPendingInvoice) {
+			t.Errorf("revise=%v: %v, want ErrPendingInvoice", o.Revise, err)
+		}
 	}
 }

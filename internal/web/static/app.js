@@ -3419,7 +3419,8 @@ views.ssl = async (el) => {
     ['acme', t('ssl.mode_acme') + (acmeOK ? '' : ' — ' + t('ssl.acme_registered'))],
   ];
   box.innerHTML = `<div class="ph"><h2>${esc(t('ssl.title'))}</h2><span class="sub">${esc(t('ssl.sub'))}</span>
-    <span class="tag ${st.active ? 'ok' : ''}" style="margin-inline-start:auto">${esc(st.active ? t('ssl.status_active') : t('ssl.status_off'))}</span></div>
+    <span class="tag ${st.active ? (st.plain_http ? 'warn' : 'ok') : ''}" style="margin-inline-start:auto">${esc(!st.active ? t('ssl.status_off') : st.plain_http ? t('ssl.status_mixed') : t('ssl.status_strict'))}</span></div>
+    ${st.active && st.plain_http ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t('ssl.mixed_note'))}</div>` : ''}
     ${locked ? `<div class="verdict warn" style="margin:0 0 12px">${esc(t(st.cli_http ? 'ssl.cli_http_locked' : 'ssl.cli_locked'))}</div>` : ''}
     <div class="verdict warn" id="sslPlainWarn" style="margin:0 0 12px;display:none">${esc(t('ssl.plain_warn'))}</div>
     ${st.error ? `<div class="verdict bad" style="margin:0 0 12px">${esc(st.error)}</div>` : ''}
