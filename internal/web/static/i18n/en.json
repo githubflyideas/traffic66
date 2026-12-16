@@ -252,6 +252,7 @@
 "err.not_admin": "Only the administrator can do this.",
 "err.bad_request": "The request was not understood. Reload the page and try again.",
 "err.invoice_pending": "An earlier freeze of this invoice was interrupted and is waiting to be recovered. Restart {app}, then freeze again.",
+"err.overloaded": "The server is busy with other queries. Try again in a few seconds.",
 "login.title": "Sign in",
 "login.user": "User",
 "login.password": "Password",

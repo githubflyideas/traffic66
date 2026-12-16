@@ -105,6 +105,9 @@ type Server struct {
 
 	mu       sync.Mutex
 	sessions map[string]session
+	// admission places for the pages that read the database (admit.go)
+	admitOnce sync.Once
+	admitCh   chan struct{}
 	// the traffic limits' status is kept for half a minute, and one
 	// trial of a limit runs at a time
 	watchMu    sync.Mutex
@@ -257,7 +260,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/rings", s.data((*Server).rings))
 	api("GET /api/geolines", s.data((*Server).geoLines))
 	api("GET /api/report", s.data((*Server).report))
-	api("GET /api/export/rollups", s.exportRollups)
+	api("GET /api/export/rollups", s.admit(s.exportRollups))
 	api("GET /api/ifaces", s.ifaces)
 	api("GET /api/recon", s.paidOnly("recon", s.recon))
 	api("GET /api/sources", s.sources)
@@ -300,10 +303,10 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("POST /api/geo", setting(&s.geoMu, s.putGeo))
 	adminAPI("DELETE /api/geo", setting(&s.geoMu, s.deleteGeo))
 	adminAPI("POST /api/geo/dbip", setting(&s.geoMu, s.updateDBIP))
-	api("GET /api/billing", s.billing)
-	api("GET /api/billing/overview", s.billingOverviewPage)
+	api("GET /api/billing", s.admit(s.billing))
+	api("GET /api/billing/overview", s.admit(s.billingOverviewPage))
 	api("GET /api/billing/lookup", s.billingLookup)
-	api("GET /api/billing/export", s.billingExport)
+	api("GET /api/billing/export", s.admit(s.billingExport))
 	api("GET /api/billing/book", s.custAPI().on(s.custAPI().custBook))
 	adminAPI("POST /api/billing/customers", s.custAPI().on(setting(&s.setMu, s.custAPI().custPutCustomer)))
 	adminAPI("POST /api/billing/contracts", s.custAPI().on(setting(&s.setMu, s.custAPI().custPutContract)))
@@ -1079,6 +1082,7 @@ var errMessages = map[string]string{
 	"bad_range":             "bad range",
 	"month_open":            "the month has not ended yet",
 	"busy":                  "another trial is running; try again in a moment",
+	"overloaded":            "the server is busy with other queries; try again in a few seconds",
 	"bad_watch":             "invalid traffic limit",
 	"bad_request":           "bad request",
 	"bad_scope":             "invalid scope",

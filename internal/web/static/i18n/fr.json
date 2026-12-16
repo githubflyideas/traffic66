@@ -252,6 +252,7 @@
 "err.not_admin": "Seul l’administrateur peut faire cela.",
 "err.bad_request": "La requête n’a pas été comprise. Rechargez la page et réessayez.",
 "err.invoice_pending": "Un gel précédent de cette facture a été interrompu et attend d'être récupéré. Redémarrez {app}, puis gelez à nouveau.",
+"err.overloaded": "Le serveur est occupé par d'autres requêtes. Réessayez dans quelques secondes.",
 "login.title": "Connexion",
 "login.user": "Utilisateur",
 "login.password": "Mot de passe",

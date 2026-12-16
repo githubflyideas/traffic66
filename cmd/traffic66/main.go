@@ -501,6 +501,7 @@ func serve(args []string, demo bool) {
 
 	pipe := pipeline.New(pipeline.Config{L2Overhead: f.l2, L2Given: true}, st, inv, asn, thr)
 	pipe.Recover(time.Now())
+	st.Warm()
 	col := collector.New(pipe)
 	blocked, err := collector.NewBlocklist(f.data)
 	if err != nil {

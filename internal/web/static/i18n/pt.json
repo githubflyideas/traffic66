@@ -252,6 +252,7 @@
 "err.not_admin": "Só o administrador pode fazer isso.",
 "err.bad_request": "O pedido não foi entendido. Recarregue a página e tente de novo.",
 "err.invoice_pending": "Um congelamento anterior desta fatura foi interrompido e aguarda recuperação. Reinicie o {app} e congele novamente.",
+"err.overloaded": "O servidor está ocupado com outras consultas. Tente novamente em alguns segundos.",
 "login.title": "Entrar",
 "login.user": "Usuário",
 "login.password": "Senha",

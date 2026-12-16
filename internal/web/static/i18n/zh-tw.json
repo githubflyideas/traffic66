@@ -252,6 +252,7 @@
 "err.not_admin": "僅管理員可執行此操作。",
 "err.bad_request": "無法理解該請求。請重新整理頁面後再試。",
 "err.invoice_pending": "這張發票上次凍結時中斷了，正在等待恢復。請重啟 {app}，然後重新凍結。",
+"err.overloaded": "伺服器正忙於其他查詢，請幾秒後重試。",
 "login.title": "登入",
 "login.user": "使用者名稱",
 "login.password": "密碼",

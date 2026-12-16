@@ -319,6 +319,7 @@ function failText(res, j = {}) {
   if (c === 'bad_request') return t('err.bad_request') + (j.error && j.error !== 'bad request' ? ' (' + j.error + ')' : '');
   if (c === 'file') return t('acct.err_file');
   if (c === 'invoice_pending') return t('err.invoice_pending');
+  if (c === 'overloaded') return t('err.overloaded');
   if (c.startsWith('lic_')) return t('lic.err.' + c.slice(4), {d: ((j.detail || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0], e: j.detail || c});
   if (res.status >= 500) return t('err.server', {e: res.status + (c ? ' ' + c : '')});
   return j.message || j.error || res.statusText || String(res.status);

@@ -252,6 +252,7 @@
 "err.not_admin": "관리자만 할 수 있습니다.",
 "err.bad_request": "요청을 이해하지 못했습니다. 페이지를 새로 고친 뒤 다시 시도하세요.",
 "err.invoice_pending": "이 청구서의 이전 확정이 중단되어 복구를 기다리고 있습니다. {app}을(를) 다시 시작한 뒤 다시 확정하세요.",
+"err.overloaded": "서버가 다른 쿼리를 처리 중입니다. 몇 초 후 다시 시도하세요.",
 "login.title": "로그인",
 "login.user": "사용자",
 "login.password": "비밀번호",
