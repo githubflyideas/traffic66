@@ -113,6 +113,32 @@ func (s *Server) roRole(user string) (roAccount, bool) {
 	return roAccount{}, false
 }
 
+// roListed reports whether user has a role in the file as read, and
+// whether the file could be read at all. Unlike roRole it never treats
+// an unreadable file as making everyone read-only: the account
+// management below must not mistake an ordinary account for a
+// read-only one, nor rewrite a file it could not read.
+func (s *Server) roListed(user string) (listed, bad bool) {
+	s.roMu.Lock()
+	defer s.roMu.Unlock()
+	for _, ro := range s.loadReadonlyLocked(&s.roSt) {
+		if ro.User == user {
+			return true, s.roSt.bad
+		}
+	}
+	return false, s.roSt.bad
+}
+
+// roUnreadable refuses an account change while the role file cannot be
+// read: writing the list back would drop every role in it.
+func (s *Server) roUnreadable(w http.ResponseWriter) bool {
+	if _, bad := s.roListed(""); bad {
+		writeErr(w, http.StatusConflict, "readonly_unreadable", nil)
+		return true
+	}
+	return false
+}
+
 // roAllowed is the gate every authenticated request passes when its
 // user holds a read-only role: the statistics of the bound object, the
 // caller's own description, and nothing else. It runs after the caller
@@ -262,6 +288,9 @@ func (s *Server) createReadonly(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error(), nil)
 		return
 	}
+	if s.roUnreadable(w) {
+		return
+	}
 	s.acctMu.Lock()
 	if s.hasUser(in.User) {
 		s.acctMu.Unlock()
@@ -277,6 +306,11 @@ func (s *Server) createReadonly(w http.ResponseWriter, r *http.Request) {
 	ro := roAccount{User: in.User, Kind: obj.Kind, Object: obj.Name, Created: time.Now().UTC()}
 	s.roMu.Lock()
 	list := s.loadReadonlyLocked(&s.roSt)
+	if s.roSt.bad { // became unreadable since the check
+		s.roMu.Unlock()
+		writeErr(w, http.StatusConflict, "readonly_unreadable", nil)
+		return
+	}
 	next := make([]roAccount, 0, len(list)+1)
 	for _, cur := range list {
 		if cur.User != in.User { // a stale role without an account is replaced
@@ -309,6 +343,9 @@ func (s *Server) updateReadonly(w http.ResponseWriter, r *http.Request) {
 	obj, err := s.resolveKindObject(in.Kind, in.Object)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error(), nil)
+		return
+	}
+	if s.roUnreadable(w) {
 		return
 	}
 	s.roMu.Lock()
@@ -350,7 +387,10 @@ func (s *Server) resetReadonlyPassword(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, exists := s.roRole(in.User); !exists {
+	if s.roUnreadable(w) {
+		return
+	}
+	if listed, _ := s.roListed(in.User); !listed {
 		writeErr(w, http.StatusNotFound, "no_user", nil)
 		return
 	}
@@ -377,7 +417,10 @@ func (s *Server) deleteReadonly(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := r.URL.Query().Get("user")
-	if _, exists := s.roRole(u); !exists {
+	if s.roUnreadable(w) {
+		return
+	}
+	if listed, _ := s.roListed(u); !listed {
 		writeErr(w, http.StatusNotFound, "no_user", nil)
 		return
 	}
@@ -390,6 +433,11 @@ func (s *Server) deleteReadonly(w http.ResponseWriter, r *http.Request) {
 	}
 	s.roMu.Lock()
 	list := s.loadReadonlyLocked(&s.roSt)
+	if s.roSt.bad {
+		s.roMu.Unlock()
+		writeErr(w, http.StatusConflict, "readonly_unreadable", nil)
+		return
+	}
 	next := make([]roAccount, 0, len(list))
 	for _, cur := range list {
 		if cur.User != u {

@@ -49,7 +49,8 @@ func (s *Server) custAPI() *billAPI {
 // custSource reads the samples of the products a contract bills.
 func (s *Server) custSource() billing.SampleSource {
 	return billing.SampleSource{
-		Key: func(o string) string { return "product:" + o },
+		Key:     func(o string) string { return "product:" + o },
+		Settled: s.Store.BillingSettled,
 		Rows: func(key string, from, to time.Time) ([]billing.Sample, error) {
 			rows, err := s.Store.BillingSamples(key, from, to)
 			if err != nil {
@@ -201,23 +202,36 @@ func (a *billAPI) custPutContract(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"ok": "saved"})
 }
 
-func parseAt(v string) (time.Time, error) {
+const atMsg = "at must be a day, YYYY-MM-DD, RFC 3339, or unix milliseconds"
+
+// parseAt reads an instant: empty for now, unix milliseconds, RFC 3339,
+// or a day, YYYY-MM-DD, taken at noon in the zone zoneSec east of UTC so
+// that the day names the same date the customer's cycles are cut in.
+func parseAt(v string, zoneSec int) (time.Time, error) {
 	if v == "" {
 		return time.Now().UTC(), nil
 	}
 	if ms, err := strconv.ParseInt(v, 10, 64); err == nil {
 		return time.UnixMilli(ms).UTC(), nil
 	}
-	return time.Parse("2006-01-02", v)
+	if t, err := time.Parse(time.RFC3339, v); err == nil {
+		return t.UTC(), nil
+	}
+	d, err := time.ParseInLocation("2006-01-02", v, time.FixedZone("", zoneSec))
+	if err != nil {
+		return time.Time{}, err
+	}
+	return d.Add(12 * time.Hour).UTC(), nil
 }
 
 func (a *billAPI) custPreview(w http.ResponseWriter, r *http.Request) {
-	at, err := parseAt(r.URL.Query().Get("at"))
+	id := r.URL.Query().Get("contract")
+	at, err := parseAt(r.URL.Query().Get("at"), a.book().ZoneOf(id))
 	if err != nil {
-		writeErrMsg(w, http.StatusBadRequest, "bad_request", "at must be a day, YYYY-MM-DD, or unix milliseconds")
+		writeErrMsg(w, http.StatusBadRequest, "bad_request", atMsg)
 		return
 	}
-	inv, pts, err := a.book().Preview(r.URL.Query().Get("contract"), at, a.src())
+	inv, pts, err := a.book().Preview(id, at, a.src())
 	if err != nil {
 		custFail(w, err)
 		return
@@ -310,9 +324,9 @@ func (a *billAPI) custFreeze(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &in) {
 		return
 	}
-	at, err := parseAt(in.At)
+	at, err := parseAt(in.At, a.book().ZoneOf(in.Contract))
 	if err != nil {
-		writeErrMsg(w, http.StatusBadRequest, "bad_request", "at must be a day, YYYY-MM-DD, or unix milliseconds")
+		writeErrMsg(w, http.StatusBadRequest, "bad_request", atMsg)
 		return
 	}
 	rec, err := a.book().Freeze(in.Contract, at, a.src(), billing.FreezeOpts{

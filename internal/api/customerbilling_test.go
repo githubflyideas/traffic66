@@ -156,3 +156,29 @@ func TestCostBookBillsALink(t *testing.T) {
 		t.Fatalf("book: %s", w.Body)
 	}
 }
+
+func TestParseAtForms(t *testing.T) {
+	east := 8 * 3600
+	west := -5 * 3600
+	// A day is the customer's own date, at noon there.
+	got, err := parseAt("2026-03-01", west)
+	if err != nil || !got.Equal(time.Date(2026, 3, 1, 17, 0, 0, 0, time.UTC)) {
+		t.Fatalf("west day: %v %v", got, err)
+	}
+	got, err = parseAt("2026-03-01", east)
+	if err != nil || !got.Equal(time.Date(2026, 3, 1, 4, 0, 0, 0, time.UTC)) {
+		t.Fatalf("east day: %v %v", got, err)
+	}
+	// The page sends an invoice's from as RFC 3339 when revising.
+	got, err = parseAt("2026-02-01T00:00:00-05:00", 0)
+	if err != nil || !got.Equal(time.Date(2026, 2, 1, 5, 0, 0, 0, time.UTC)) {
+		t.Fatalf("rfc3339: %v %v", got, err)
+	}
+	got, err = parseAt("1772323200000", 0)
+	if err != nil || got.UnixMilli() != 1772323200000 {
+		t.Fatalf("ms: %v %v", got, err)
+	}
+	if _, err := parseAt("March", 0); err == nil {
+		t.Fatal("garbage accepted")
+	}
+}
