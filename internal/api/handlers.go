@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/netip"
 	"os"
@@ -402,14 +403,13 @@ func (s *Server) withBase(rows []store.TopRow, qbs []store.Query, dim string) []
 	return rows
 }
 
+// hostWire is the wire bytes of each address over q, read in one pass
+// (see store.HostWire). A failure leaves the comparison out.
 func (s *Server) hostWire(q store.Query, ips []string) map[string]uint64 {
-	out := map[string]uint64{}
-	for _, ip := range ips {
-		qq := q
-		qq.Filters = append(append([]store.Filter{}, q.Filters...), store.Filter{Field: "ip", Value: ip})
-		if t, err := s.Store.Totals(qq); err == nil {
-			out[ip] = t.Wire
-		}
+	out, err := s.Store.HostWire(q, ips)
+	if err != nil {
+		log.Printf("api: baseline by address: %v", err)
+		return map[string]uint64{}
 	}
 	return out
 }

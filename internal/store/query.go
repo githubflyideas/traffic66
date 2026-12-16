@@ -1154,6 +1154,91 @@ func (s *Store) Totals(q Query) (Totals, error) {
 	return t, err
 }
 
+// HostWire is the wire bytes of each of the addresses ips over the range:
+// for each one what Totals(q + an "ip" filter for it).Wire gives, read in
+// one pass over the flow records instead of one pass for each address.
+// A record counts for an address when the address is its client or its
+// server, once, even when it is both. Addresses are written the way the
+// "ip" filter reads them (an IPv4 address mapped into IPv6 is the IPv4
+// address); the result is keyed by the address as it was given. An
+// address that is not a single address (a prefix) is answered by the
+// filter itself, so the two never differ.
+func (s *Store) HostWire(q Query, ips []string) (map[string]uint64, error) {
+	out := make(map[string]uint64, len(ips))
+	if len(ips) == 0 {
+		return out, nil
+	}
+	norm := map[string][]string{} // normalised address -> the ways it was given
+	var order []string
+	for _, ip := range ips {
+		v := strings.TrimSpace(ip)
+		if p, err := netip.ParsePrefix(v); err == nil && !p.IsSingleIP() {
+			qq := q
+			qq.Filters = append(append([]Filter{}, q.Filters...), Filter{Field: "ip", Value: ip})
+			t, err := s.Totals(qq)
+			if err != nil {
+				return nil, err
+			}
+			out[ip] = t.Wire
+			continue
+		}
+		if p, err := netip.ParsePrefix(v); err == nil {
+			v = p.Addr().Unmap().String()
+		} else if a, err := netip.ParseAddr(v); err == nil {
+			v = a.Unmap().String()
+		}
+		if _, seen := norm[v]; !seen {
+			order = append(order, v)
+		}
+		norm[v] = append(norm[v], ip)
+	}
+	if len(order) == 0 {
+		return out, nil
+	}
+	where, args, err := q.where()
+	if err != nil {
+		return nil, err
+	}
+	in := "(" + strings.TrimSuffix(strings.Repeat("?,", len(order)), ",") + ")"
+	var list []any
+	for _, v := range order {
+		list = append(list, v)
+	}
+	src := s.Source(q.From, q.To)
+	sqlq := fmt.Sprintf(`SELECT ip, CAST(CASE WHEN sum(wire) > 18446744073709551615::HUGEINT THEN 18446744073709551615::HUGEINT ELSE sum(wire) END AS UBIGINT) FROM (
+			SELECT client AS ip, wire FROM %[1]s WHERE %[2]s AND client IN %[3]s
+			UNION ALL
+			SELECT server AS ip, wire FROM %[1]s WHERE %[2]s AND server IN %[3]s AND server <> client) GROUP BY ip`, src, where, in)
+	var all []any
+	all = append(all, args...)
+	all = append(all, list...)
+	all = append(all, args...)
+	all = append(all, list...)
+	rows, err := s.DB.Query(sqlq, all...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	got := map[string]uint64{}
+	for rows.Next() {
+		var ip string
+		var w uint64
+		if err := rows.Scan(&ip, &w); err != nil {
+			return nil, err
+		}
+		got[ip] = w
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for v, given := range norm {
+		for _, g := range given {
+			out[g] = got[v]
+		}
+	}
+	return out, nil
+}
+
 // hostCounts counts the internal addresses on either side, each once (a
 // host is often a client in one conversation and a server in another),
 // and the external ones. They are counted by grouping them, which spills
