@@ -209,6 +209,10 @@ func (s *Store) rebuildSampleHours(from, to time.Time) error {
 	return nil
 }
 
+// BillingSettled is the moment up to which the billing samples are
+// final: the fold watermark. A bucket ending after it may still grow.
+func (s *Store) BillingSettled() time.Time { return s.foldWatermark() }
+
 // BillingSamples returns the object's 5-minute buckets in [from, to),
 // partial rows summed, in time order.
 func (s *Store) BillingSamples(key string, from, to time.Time) ([]SampleRow, error) {

@@ -376,12 +376,16 @@ func (s *Server) Handler() http.Handler {
 		static.ServeHTTP(w, r)
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Served over TLS, the address is worth pinning to TLS: a browser
-		// that has seen the certificate once is told to never come back
-		// over plain HTTP. (Through a proxy the forwarded scheme counts,
-		// the same signal the session cookie's Secure flag follows.)
-		if secureCookie(r) {
-			w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+		// Served over TLS with a trusted certificate, the address is
+		// pinned to TLS for a day: a browser that has seen it is told not
+		// to come back over plain HTTP. (Through a proxy the forwarded
+		// scheme counts, the same signal the session cookie's Secure
+		// flag follows.) A day, not a year: HTTPS can be switched off in
+		// the settings page, and a long pin would then keep every
+		// browser that saw it out. A self-signed certificate is not
+		// pinned at all — it is the switchable default, not a commitment.
+		if secureCookie(r) && !s.selfSigned() {
+			w.Header().Set("Strict-Transport-Security", "max-age=86400")
 		}
 		// Every answer, the API's JSON and /metrics included, is to be
 		// taken as the type it says it is.
@@ -1005,6 +1009,15 @@ func (s *Server) autoLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/#v=sandbox", http.StatusSeeOther)
 }
 
+// selfSigned reports whether this server's own HTTPS certificate is
+// self-signed.
+func (s *Server) selfSigned() bool {
+	if s.SSL != nil {
+		return s.SSL.SelfSigned()
+	}
+	return s.Cert != nil && s.Cert.SelfSigned
+}
+
 // secureCookie says whether the session cookie may carry the Secure
 // attribute. It is set whenever the request reached us over TLS, directly
 // or through a proxy that says so, and not otherwise: a Secure cookie on a
@@ -1109,6 +1122,7 @@ var errMessages = map[string]string{
 	"no_object":             "no billing object given",
 	"no_token":              "no such token",
 	"no_user":               "no such user",
+	"readonly_unreadable":   "the read-only role file cannot be read; fix or remove it first",
 	"not_admin":             "administrator only",
 	"not_blocked":           "not blocked",
 	"not_capture":           "not a capture file: use .pcap or .pcapng",

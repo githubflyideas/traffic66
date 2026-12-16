@@ -31,6 +31,10 @@ type IfaceSample struct {
 
 const if5Step = 5 * time.Minute
 
+// ifStale is how long an interface's counters may have stopped before
+// the fold stops reading back to where they stopped.
+const ifStale = 24 * time.Hour
+
 // foldIfaceSamples turns the counters of every interface into buckets
 // for the 5-minute marks that have passed since the last fold.
 func (s *Store) foldIfaceSamples(now time.Time) error {
@@ -54,6 +58,11 @@ func (s *Store) foldIfaceSamples(now time.Time) error {
 		}
 		t = t.UTC().Add(if5Step)
 		done[fmt.Sprintf("%s/%d", e, i)] = t
+		// an interface whose counters stopped long ago (removed, shut)
+		// does not hold every fold back to rescan from where it stopped
+		if t.Before(settled.Add(-ifStale)) {
+			continue
+		}
 		if oldest.IsZero() || t.Before(oldest) {
 			oldest = t
 		}
@@ -68,7 +77,10 @@ func (s *Store) foldIfaceSamples(now time.Time) error {
 	// counters from before the oldest wanted bucket are read once more,
 	// for the delta that crosses into it
 	from := oldest.Add(-15 * time.Minute)
-	if oldest.IsZero() {
+	switch {
+	case oldest.IsZero() && len(done) > 0:
+		from = settled.Add(-ifStale) // every interface has stopped
+	case oldest.IsZero() || from.Before(now.UTC().AddDate(0, 0, -40)):
 		from = now.UTC().AddDate(0, 0, -40)
 	}
 	if err := s.appIfc.Flush(); err != nil {
@@ -99,9 +111,12 @@ func (s *Store) foldIfaceSamples(now time.Time) error {
 		wanted     time.Time
 		haveWanted bool
 	)
+	// a bucket is written once a reading at or after its end is in:
+	// before that, the delta that crosses its end is still to come and
+	// the bucket would be kept short of it for good
 	emit := func() {
 		for _, b := range acc {
-			if b.ts.Add(if5Step).After(settled) {
+			if end := b.ts.Add(if5Step); end.After(settled) || end.After(pt) {
 				continue
 			}
 			out = append(out, *b)

@@ -233,3 +233,19 @@ func TestFreezeRecoveryAndMissingInvoice(t *testing.T) {
 		t.Fatal("reused missing invoice number")
 	}
 }
+
+// A cycle whose last buckets the folder has not finished is not frozen
+// as complete: the last bucket would be counted with part of its bytes.
+func TestFreezeWaitsForTheFold(t *testing.T) {
+	b := newBook(t)
+	src := steady(100, nil)
+	end := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+	src.Settled = func() time.Time { return end.Add(-time.Minute) }
+	if _, err := b.Freeze("k1", jan, src, FreezeOpts{Actor: "admin"}); err == nil || !strings.Contains(err.Error(), "incomplete") {
+		t.Fatalf("froze before the fold reached the cycle's end: %v", err)
+	}
+	src.Settled = func() time.Time { return end }
+	if _, err := b.Freeze("k1", jan, src, FreezeOpts{Actor: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+}

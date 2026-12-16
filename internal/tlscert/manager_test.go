@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -522,5 +523,49 @@ func TestHTTPLocked(t *testing.T) {
 	}
 	if st := m2.Status(); st.Mode != ModeSelf || !st.Active {
 		t.Fatalf("after locked run: %+v", st)
+	}
+}
+
+// flakyListener fails its first Accept calls with EMFILE.
+type flakyListener struct {
+	net.Listener
+	fails int
+}
+
+func (f *flakyListener) Accept() (net.Conn, error) {
+	if f.fails > 0 {
+		f.fails--
+		return nil, &net.OpError{Op: "accept", Net: "tcp", Err: os.NewSyscallError("accept", syscall.EMFILE)}
+	}
+	return f.Listener.Accept()
+}
+
+// Running out of descriptors for a moment does not stop the listener
+// for good: it waits and accepts again.
+func TestSniffListenerSurvivesTemporaryAcceptErrors(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &sniffListener{
+		Listener: &flakyListener{Listener: ln, fails: 3}, timeout: 2 * time.Second,
+		slots: make(chan struct{}, 2),
+		conns: make(chan net.Conn), errs: make(chan error), done: make(chan struct{}),
+	}
+	go s.loop()
+	defer s.Close()
+	c, err := net.Dial("tcp", ln.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.Write([]byte("GET / HTTP/1.0\r\n\r\n"))
+	select {
+	case got := <-s.conns:
+		got.Close()
+	case err := <-s.errs:
+		t.Fatalf("listener stopped on a temporary error: %v", err)
+	case <-time.After(3 * time.Second):
+		t.Fatal("no connection accepted after the temporary errors")
 	}
 }

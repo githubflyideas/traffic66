@@ -194,6 +194,7 @@ func (k *Contract) Validate(c *Customer, hasObject func(string) bool) error {
 		return errors.New("too many items, fees or adjustments")
 	}
 	seen := map[string]bool{}
+	billedBy := map[string]string{} // object → the item billing it
 	use := func(id string) error {
 		if !validID(id) {
 			return fmt.Errorf("id %q: letters, digits, . _ - only", id)
@@ -221,6 +222,11 @@ func (k *Contract) Validate(c *Customer, hasObject func(string) bool) error {
 				return fmt.Errorf("item %s: object %q twice", it.ID, o)
 			}
 			dup[o] = true
+			// An object in two items would be counted into both.
+			if prev, ok := billedBy[o]; ok {
+				return fmt.Errorf("item %s: %q is already billed by item %s", it.ID, o, prev)
+			}
+			billedBy[o] = it.ID
 			if hasObject != nil && !hasObject(o) {
 				return fmt.Errorf("item %s: no product %q in the inventory", it.ID, o)
 			}

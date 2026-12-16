@@ -34,6 +34,9 @@ const bucket = 300 // seconds
 type SampleSource struct {
 	Rows func(key string, from, to time.Time) ([]Sample, error)
 	Key  func(object string) string
+	// Settled, when set, is the moment up to which the samples are final;
+	// a bucket ending after it may still grow and is no measurement.
+	Settled func() time.Time
 }
 
 // Usage sums the objects bucket by bucket. A bucket with no sample is
@@ -69,8 +72,13 @@ func (s SampleSource) Usage(objects []string, from, to time.Time) (*contract.Mea
 	}
 	u := &tariff.Usage{Step: bucket, In: make([]float64, n), Out: make([]float64, n), Total: make([]float64, n)}
 	complete := true
+	var settled time.Time
+	if s.Settled != nil {
+		settled = s.Settled()
+	}
 	for i := 0; i < n; i++ {
-		if len(objects) == 0 || coverage[i] != len(objects) {
+		end := from.Add(time.Duration(i+1) * bucket * time.Second)
+		if len(objects) == 0 || coverage[i] != len(objects) || (s.Settled != nil && end.After(settled)) {
 			u.In[i], u.Out[i], u.Total[i] = -1, -1, -1
 			complete = false
 			continue
@@ -164,6 +172,17 @@ func (b *Book) pair(contractID string) (*contract.Customer, *contract.Contract, 
 		}
 	}
 	return nil, nil, errors.New("no such customer")
+}
+
+// ZoneOf is the zone, in seconds east of UTC, of the customer of the
+// contract, 0 when there is no such contract.
+func (b *Book) ZoneOf(contractID string) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if c, _, err := b.pair(contractID); err == nil {
+		return c.ZoneSec
+	}
+	return 0
 }
 
 // Preview works out the invoice of the cycle containing at, without

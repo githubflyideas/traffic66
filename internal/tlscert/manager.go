@@ -24,6 +24,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/githubflyideas/traffic66/internal/atomicfile"
@@ -222,6 +223,20 @@ func (m *Manager) EnsureDefaultSelf() (bool, error) {
 		return false, err
 	}
 	return true, nil
+}
+
+// SelfSigned reports whether HTTPS is served with a self-signed
+// certificate, without the cost of a full Status.
+func (m *Manager) SelfSigned() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	switch {
+	case m.httpLocked:
+		return false
+	case m.cliLocked:
+		return m.cliInfo.SelfSigned
+	}
+	return m.cfg.Mode == ModeSelf
 }
 
 // Status returns a snapshot of the SSL state.
@@ -993,15 +1008,32 @@ type sniffListener struct {
 }
 
 func (s *sniffListener) loop() {
+	var delay time.Duration
 	for {
 		c, err := s.Listener.Accept()
 		if err != nil {
+			// Out of file descriptors and the like pass: wait and accept
+			// again, as net/http does, rather than stop serving for good.
+			if acceptRetryable(err) {
+				if delay == 0 {
+					delay = 5 * time.Millisecond
+				} else if delay *= 2; delay > time.Second {
+					delay = time.Second
+				}
+				select {
+				case <-time.After(delay):
+					continue
+				case <-s.done:
+					return
+				}
+			}
 			select {
 			case s.errs <- err:
 			case <-s.done:
 			}
 			return
 		}
+		delay = 0
 		select {
 		case s.slots <- struct{}{}:
 			go s.classify(c)
@@ -1012,6 +1044,20 @@ func (s *sniffListener) loop() {
 			_ = c.Close()
 		}
 	}
+}
+
+// acceptRetryable says whether an Accept error is one that passes: a
+// temporary one, or the descriptor limits and an aborted connection.
+func acceptRetryable(err error) bool {
+	if errors.Is(err, net.ErrClosed) {
+		return false
+	}
+	if errors.Is(err, syscall.EMFILE) || errors.Is(err, syscall.ENFILE) ||
+		errors.Is(err, syscall.ECONNABORTED) || errors.Is(err, syscall.ENOBUFS) || errors.Is(err, syscall.ENOMEM) {
+		return true
+	}
+	var ne interface{ Temporary() bool }
+	return errors.As(err, &ne) && ne.Temporary()
 }
 
 func (s *sniffListener) classify(c net.Conn) {

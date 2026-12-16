@@ -216,6 +216,9 @@ func TestValidation(t *testing.T) {
 		"bad adjust":        func(k *Contract) { k.Adjust = []Adjust{{ID: "a", Name: "x", Kind: "percent", Value: "ten"}} },
 		"another customer":  func(k *Contract) { k.Customer = "other" },
 		"duplicate object":  func(k *Contract) { k.Items[0].Objects = []string{"web", "web"} },
+		"object in two items": func(k *Contract) {
+			k.Items = append(k.Items, Item{ID: "j", Name: "M", Objects: []string{"web"}, Combine: Pool, Rule: p95(tariff.Tier{Price: "1"})})
+		},
 	} {
 		k := good()
 		mut(k)

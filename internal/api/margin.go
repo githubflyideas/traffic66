@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"sort"
+	"time"
 
 	"github.com/githubflyideas/traffic66/internal/billing"
 	"github.com/githubflyideas/traffic66/internal/contract"
@@ -59,9 +60,10 @@ func bytesOf(pts []billing.Points) float64 {
 // each customer carried. Amounts are added in the currency of the
 // first supplier; another currency is listed and left out, not converted.
 func (s *Server) margin(w http.ResponseWriter, r *http.Request) {
-	at, err := parseAt(r.URL.Query().Get("at"))
+	q := r.URL.Query().Get("at")
+	at, err := parseAt(q, 0)
 	if err != nil {
-		writeErrMsg(w, http.StatusBadRequest, "bad_request", "at must be a day, YYYY-MM-DD, or unix milliseconds")
+		writeErrMsg(w, http.StatusBadRequest, "bad_request", atMsg)
 		return
 	}
 	out := marginOut{At: at.Format("2006-01-02"), Rows: []marginRow{}}
@@ -70,7 +72,7 @@ func (s *Server) margin(w http.ResponseWriter, r *http.Request) {
 		if k.Disabled {
 			continue
 		}
-		inv, _, err := s.Cost.Preview(k.ID, at, s.costSource())
+		inv, _, err := s.Cost.Preview(k.ID, atIn(q, at, s.Cost.ZoneOf(k.ID)), s.costSource())
 		if err != nil {
 			continue // not in force in this cycle
 		}
@@ -90,7 +92,7 @@ func (s *Server) margin(w http.ResponseWriter, r *http.Request) {
 		if k.Disabled {
 			continue
 		}
-		inv, pts, err := s.Cust.Preview(k.ID, at, s.custSource())
+		inv, pts, err := s.Cust.Preview(k.ID, atIn(q, at, s.Cust.ZoneOf(k.ID)), s.custSource())
 		if err != nil {
 			continue
 		}
@@ -139,4 +141,13 @@ func (s *Server) custContracts() []contract.Contract {
 		return nil
 	}
 	return s.Cust.Contracts()
+}
+
+// atIn is the instant q names for a contract whose zone is zoneSec: a
+// day is the contract's own date; anything else is at as read.
+func atIn(q string, at time.Time, zoneSec int) time.Time {
+	if t, err := parseAt(q, zoneSec); err == nil && q != "" {
+		return t
+	}
+	return at
 }
