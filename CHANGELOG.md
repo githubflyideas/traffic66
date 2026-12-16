@@ -3,6 +3,14 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.26.10
+
+- **Contracts.** A contract item that would bill the same traffic twice is refused when the contract is saved; items that bill different directions, or a rate beside a volume, are accepted as before. A contract saved before this check still computes, with a warning.
+- **Billing dates and completeness.** A revision date is read in the customer's time zone, so a cycle is not shifted west of UTC, and a billing bucket that has not settled yet is no measurement, so a freeze does not count it as complete.
+- **Interface samples.** An interface bucket is written once a counter reading past its end is in, so an interface stopped for a day no longer holds every fold back.
+- **Read-only accounts.** Changes are refused while the role file cannot be read, instead of lifting the restriction.
+- **HTTPS.** The listener retries temporary accept errors, and the strict-transport header is sent only with a trusted certificate.
+
 ## 2.26.9
 
 - **Billing integrity.** Frozen invoices survive an interrupted freeze: a restart recovers an audited invoice or sets the unfinished one aside, an invoice number is never reused, and verification now reports a missing or damaged invoice instead of passing over it. A damaged void marker is refused rather than ignored, and a bill's completeness is judged per object, so duplicate samples cannot mask a missing one.
@@ -198,7 +206,7 @@ Two changes break what 2.25.0 clients may rely on; they are listed first.
 
 - A non-GET request to `/logo`, `/auto` or `/tls.crt` now answers 405 JSON with an `Allow: GET` header and the same `API-Version` and security headers as `/healthz`, instead of the static server's plain-text 404.
 - `GET /tls.crt` when no certificate is configured, or the certificate file is missing, answers JSON 404 (`not_found`). A missing built-in logo file does the same.
-- Traditional Chinese (繁體中文) is listed immediately after Korean in the web interface and embed language menus.
+- Traditional Chinese is listed immediately after Korean in the web interface and embed language menus.
 
 ## 2.14.0
 
@@ -212,7 +220,7 @@ Two changes break what 2.25.0 clients may rely on; they are listed first.
 
 ## 2.13.0
 
-- Traditional Chinese (繁體中文) is a sixteenth interface language, written in Taiwan usage and a formal register, available in the web interface and in embedded pages.
+- Traditional Chinese is a sixteenth interface language, written in Taiwan usage and a formal register, available in the web interface and in embedded pages.
 - Interface text revised in Simplified Chinese, English, Japanese, German and Spanish: sentences that were still shown in English are translated, mistranslations are corrected, and the core terms (traffic, sampling rate, VIP groups and others) now read the same everywhere in each language. The wording is more formal throughout.
 - The manual's 404 answers JSON like every other error.
 

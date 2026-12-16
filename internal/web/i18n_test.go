@@ -107,7 +107,7 @@ func TestUntranslatedRule(t *testing.T) {
 }
 
 // Every key the pages ask for by name is in the English file, and the
-// Chinese and Japanese say 国家/地区 and 国・地域.
+// Chinese and Japanese use their full country/region wording.
 func TestTranslationsUsed(t *testing.T) {
 	b, _ := fs.ReadFile(FS(), "i18n/en.json")
 	en := map[string]string{}
