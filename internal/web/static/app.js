@@ -3091,15 +3091,26 @@ views.ifaces = async (el) => {
   // out of a scoped view entirely.
   const excl = new Set((state.ifx || []).filter(k => list.some(f => keyOf(f) === k)));
   const incl = list.filter(f => !excl.has(keyOf(f)));
+  // The selection's chart is there whenever the device has several
+  // interfaces, merged (one line in, one out: the sum of the selection) or
+  // separate (one line for each interface). Separate lines are drawn for
+  // up to SPLIT_MAX interfaces; the merged line is always the sum of them.
+  const SPLIT_MAX = 20;
+  const showScope = list.length > 1 && incl.length > 0;
+  const canSplit = incl.length > 1 && incl.length <= SPLIT_MAX;
+  const split = !!state.ifsplit && canSplit;
   let scopeData = null;
-  if (excl.size && incl.length) {
+  if (showScope) {
     const sf = [...state.f, {f: 'ifscope', v: incl.map(keyOf).join(','), neg: false}];
-    const [load, sov, tapps, tcli] = await Promise.all([
-      api('series', {by: 'ifload'}, sf).catch(() => null),
-      api('overview', {}, sf).catch(() => null),
-      api('topn', {dim: 'app', limit: 8}, sf).catch(() => null),
-      api('topn', {dim: 'client', limit: 8}, sf).catch(() => null)]);
-    scopeData = {load, sov, tapps, tcli};
+    const none = Promise.resolve(null);
+    const [load, sin, sout, sov, tapps, tcli] = await Promise.all([
+      split ? none : api('series', {by: 'ifload'}, sf).catch(() => null),
+      split ? api('series', {by: 'ifsplit', dir: 'in'}, sf).catch(() => null) : none,
+      split ? api('series', {by: 'ifsplit', dir: 'out'}, sf).catch(() => null) : none,
+      excl.size ? api('overview', {}, sf).catch(() => null) : none,
+      excl.size ? api('topn', {dim: 'app', limit: 8}, sf).catch(() => null) : none,
+      excl.size ? api('topn', {dim: 'client', limit: 8}, sf).catch(() => null) : none]);
+    scopeData = {load, sin, sout, sov, tapps, tcli};
   }
   const topTable = (rows, cell) => `<table class="talk"><tr><th><span class="vh">#</span></th><th></th><th class="num">${t('col.traffic')}</th><th class="num">${t('col.pkts')}</th><th class="num">${t('col.flows')}</th></tr>
     ${(rows || []).map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${cell(r.key)}</td><td class="num">${fmtBytes(r.wire)}</td><td class="num">${nf(r.pkts)}</td><td class="num">${nf(r.flows)}</td></tr>`).join('') || `<tr><td colspan="5" class="empty">${esc(t('empty.nodata'))}</td></tr>`}</table>`;
@@ -3141,10 +3152,18 @@ views.ifaces = async (el) => {
         ${admOnly(`<form class="ifform" data-form="${id}" hidden><input name="name" value="${esc(f.name || '')}" placeholder="${esc(t('if.name_ph'))}"><input name="tag" value="${esc(f.tag || '')}" placeholder="${esc(t('if.tag_ph'))}"><button class="btn primary" type="submit">${t('if.save')}</button><button class="btn" type="button" data-cancel>${t('nm.cancel')}</button></form>`)}`;
     }).join('')}</div>`)}
     <div class="panel c8" id="recon"></div></div>
-    ${excl.size ? `<div class="grid" style="margin-top:16px">
-    ${panel('c12', t('if.scope_title'), t('if.scope_sel', {x: incl.length, y: list.length}), incl.length ? `<div class="chart" id="ifLoad" style="height:250px" aria-label="${esc(t('if.scope_title'))}"></div>${leg(false)}
-      <div class="scopebar"><span class="muted">${scopeData?.sov ? `${fmtBytes(scopeData.sov.totals.wire)} · ${nf(scopeData.sov.totals.pkts)} ${t('col.pkts')} · ${nf(scopeData.sov.totals.flows)} ${t('col.flows')}` : ''}</span><span class="scopebtns"><button class="btn sm" data-scope-solo>${t('if.scope_solo')}</button> <button class="btn sm" data-scope-all>${t('if.scope_all')}</button></span></div>` : `<div class="empty">${esc(t('empty.nodata'))}</div><div class="scopebar"><span class="scopebtns"><button class="btn sm" data-scope-all>${t('if.scope_all')}</button></span></div>`)}
-    ${incl.length ? panel('c6', t('dim.app'), '', topTable(scopeData?.tapps?.rows, k => esc(appLabel(k)))) + panel('c6', t('dim.client'), '', topTable(scopeData?.tcli?.rows, k => ipCell(k, 'client'))) : ''}
+    ${showScope || excl.size ? `<div class="grid" style="margin-top:16px">
+    ${panel('c12', t('if.scope_title'), t('if.scope_sel', {x: incl.length, y: list.length}), incl.length ? `
+      <div class="seg" role="group" style="margin-bottom:10px">${[['0', 'if.merged'], ['1', 'if.split']].map(([k, l]) => `<button data-ifsplit="${k}" aria-pressed="${(k === '1') === split}"${k === '1' && !canSplit ? ' disabled' : ''}>${t(l)}</button>`).join('')}</div>
+      ${state.ifsplit && incl.length > SPLIT_MAX ? `<p class="muted" style="font-size:var(--fs-4);margin:0 0 8px">${esc(t('if.split_many', {n: SPLIT_MAX}))}</p>` : ''}
+      ${split ? `<div class="sub" style="margin:0 0 4px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${IF_IN};margin-inline-end:6px"></i>${esc(t('if.in'))}</div>
+        <div class="chart" id="ifLoadIn" style="height:230px" aria-label="${esc(t('if.in'))}"></div>
+        <div class="sub" style="margin:10px 0 4px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${IF_OUT};margin-inline-end:6px"></i>${esc(t('if.out'))}</div>
+        <div class="chart" id="ifLoadOut" style="height:230px" aria-label="${esc(t('if.out'))}"></div>
+        <div class="legend">${incl.map((f, i) => `<span><i style="background:${color(i)}"></i>${esc(ifName(f))}${multiDev ? ' · ' + esc(f.device || f.exporter) : ''}</span>`).join('')}</div>`
+      : `<div class="chart" id="ifLoad" style="height:250px" aria-label="${esc(t('if.scope_title'))}"></div>${leg(false)}`}
+      <div class="scopebar"><span class="muted">${scopeData?.sov ? `${fmtBytes(scopeData.sov.totals.wire)} · ${nf(scopeData.sov.totals.pkts)} ${t('col.pkts')} · ${nf(scopeData.sov.totals.flows)} ${t('col.flows')}` : ''}</span><span class="scopebtns">${excl.size ? `<button class="btn sm" data-scope-solo>${t('if.scope_solo')}</button> <button class="btn sm" data-scope-all>${t('if.scope_all')}</button>` : `<button class="btn sm" data-scope-solo>${t('if.scope_solo')}</button>`}</span></div>` : `<div class="empty">${esc(t('empty.nodata'))}</div><div class="scopebar"><span class="scopebtns"><button class="btn sm" data-scope-all>${t('if.scope_all')}</button></span></div>`)}
+    ${excl.size && incl.length ? panel('c6', t('dim.app'), '', topTable(scopeData?.tapps?.rows, k => esc(appLabel(k)))) + panel('c6', t('dim.client'), '', topTable(scopeData?.tcli?.rows, k => ipCell(k, 'client'))) : ''}
     </div>` : ''}`;
   // the device counters as dashed lines over the flow estimate: each counter
   // interval holds until the next one
@@ -3176,10 +3195,20 @@ views.ifaces = async (el) => {
   // the selection's load: what came in through the included interfaces
   // and what went out through them — the traversal sums the counters
   // keep, so the line can be compared with them
-  if (excl.size && incl.length && scopeData?.load) {
+  if (showScope && !split && scopeData?.load) {
     const ld = scopeData.load;
     tsChart($('#ifLoad'), {times: ld.times, settledTo: ld.settled_to, dataFrom: ld.data_from, lines: [{name: t('if.in'), color: IF_IN, data: ld.values[0], fill: true}, {name: t('if.out'), color: IF_OUT, data: ld.values[1], fill: true}]});
   }
+  // separate: one line for each interface, the same color in both charts
+  if (showScope && split) {
+    const lineOf = (sd, f, i) => ({name: ifName(f) + (multiDev ? ' · ' + (f.device || f.exporter) : ''), color: color(i), data: sd.values[sd.names.indexOf(keyOf(f))]});
+    [['#ifLoadIn', scopeData.sin], ['#ifLoadOut', scopeData.sout]].forEach(([id, sd]) => {
+      if (!sd || !$(id)) return;
+      tsChart($(id), {times: sd.times, settledTo: sd.settled_to, dataFrom: sd.data_from,
+        lines: incl.map((f, i) => lineOf(sd, f, i)).filter(l => l.data)});
+    });
+  }
+  el.querySelectorAll('[data-ifsplit]').forEach(b => b.onclick = () => { state.ifsplit = b.dataset.ifsplit === '1'; render(); });
   el.querySelectorAll('[data-pick]').forEach(cb => cb.onchange = () => { const s = new Set(state.ifx || []); if (cb.checked) s.delete(cb.dataset.pick); else s.add(cb.dataset.pick); state.ifx = [...s]; render(); });
   const allBtn = el.querySelector('[data-scope-all]');
   if (allBtn) allBtn.onclick = () => { state.ifx = []; render(); };

@@ -998,6 +998,15 @@ func (s *Server) series(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, se)
 		return
 	}
+	if v.Get("by") == "ifsplit" {
+		se, err := s.Store.IfaceSplit(q, v.Get("dir"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, se)
+		return
+	}
 	se, err := s.Store.SeriesBy(q, v.Get("by"), measure, top)
 	if err != nil {
 		fail(w, err)
