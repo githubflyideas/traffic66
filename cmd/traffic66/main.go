@@ -567,7 +567,11 @@ func serve(args []string, demo bool) {
 		log.Printf("store: -archive-dir needs an Enterprise or MSP registration; expired flow files are deleted")
 	}
 	if !demo && offline == nil {
-		if stop := startS3Backups(f.s3, f.s3Every, f.s3Keep, st, f.data); stop != nil {
+		install := ""
+		if lic != nil {
+			install = lic.Install
+		}
+		if stop := startS3Backups(f.s3, f.s3Every, f.s3Keep, st, f.data, guard.MinFree, install); stop != nil {
 			defer stop() // before the store closes: a backup in progress ends first
 		}
 	}

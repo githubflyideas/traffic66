@@ -60,8 +60,12 @@ func checkS3(f *s3Flags, every time.Duration, keep int) error {
 }
 
 // startS3Backups takes an S3 backup every -s3-every while traffic66 runs,
-// one at a time; stop ends the one in progress and waits for it.
-func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, data string) (stop func()) {
+// one at a time; stop ends the one in progress and waits for it. The
+// time is counted from the newest backup in the bucket, so restarts do
+// not put a backup off, and one that is overdue is taken a few minutes
+// after the start. A backup that failed is tried again after half an hour
+// (or -s3-every, when that is shorter).
+func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, data string, keepFree uint64, installation string) (stop func()) {
 	if f.bucket == "" {
 		return nil
 	}
@@ -78,27 +82,43 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 	if keep > 0 {
 		keepNote = fmt.Sprintf("the newest %d are kept", keep)
 	}
-	log.Printf("backup: to S3 bucket %s, folder %s, every %s, the first in %s; %s", f.bucket, f.prefix, every, every, keepNote)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		t := time.NewTicker(every)
-		defer t.Stop()
+		const settle = 5 * time.Minute // after a start, before an overdue backup
+		retry := min(30*time.Minute, every)
+		now := time.Now()
+		next := now.Add(settle)
+		last, err := backup.LatestS3(ctx, c, f.prefix)
+		switch {
+		case err != nil:
+			log.Printf("backup: cannot list the S3 backups yet: %v", err)
+		case !last.IsZero() && last.Add(every).After(next):
+			next = last.Add(every)
+		}
+		log.Printf("backup: to S3 bucket %s, folder %s, every %s, the next at %s; %s",
+			f.bucket, f.prefix, every, next.Format("2006-01-02 15:04"), keepNote)
 		for {
+			t := time.NewTimer(time.Until(next))
 			select {
 			case <-ctx.Done():
+				t.Stop()
 				return
 			case <-t.C:
 			}
 			start := time.Now()
-			r, err := backup.BackupS3(ctx, st, data, backup.S3Options{Client: c, Prefix: f.prefix, Keep: keep, Version: version})
+			r, err := backup.BackupS3(ctx, st, data, backup.S3Options{Client: c, Prefix: f.prefix, Keep: keep, Version: version,
+				KeepFree: keepFree, Installation: installation})
 			if err != nil {
-				if ctx.Err() == nil {
-					log.Printf("backup: S3 backup failed: %v", err)
+				if ctx.Err() != nil {
+					return
 				}
+				next = time.Now().Add(retry)
+				log.Printf("backup: S3 backup failed: %v; trying again at %s", err, next.Format("2006-01-02 15:04"))
 				continue
 			}
+			next = start.Add(every)
 			m := r.Manifest
 			log.Printf("backup: S3 backup %s done in %s: database %s, %d flow files sent (%s), %d unchanged and not sent again (%s)",
 				m.ID, time.Since(start).Round(time.Second), humanBytes(m.DB.Size), r.Sent, humanBytes(r.SentBytes-m.DB.Size), r.Reused, humanBytes(r.ReusedBytes))

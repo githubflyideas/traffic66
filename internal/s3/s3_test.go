@@ -1,9 +1,14 @@
 package s3
 
 import (
+	"context"
+	"fmt"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -57,5 +62,50 @@ func TestCheck(t *testing.T) {
 	}
 	if got := c.base().String(); got != "https://b.s3.us-east-1.amazonaws.com" {
 		t.Error(got)
+	}
+}
+
+// A busy or failing service is tried again; a refusal is not.
+func TestRetry(t *testing.T) {
+	var mu sync.Mutex
+	fail, calls := 0, 0
+	status := http.StatusServiceUnavailable
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		calls++
+		if fail > 0 {
+			fail--
+			w.WriteHeader(status)
+			fmt.Fprint(w, "<Error><Code>X</Code><Message>m</Message></Error>")
+			return
+		}
+		io.Copy(io.Discard, r.Body)
+	}))
+	defer srv.Close()
+	var waits []time.Duration
+	c := &Client{Endpoint: srv.URL, Region: "us-east-1", Bucket: "b", AccessKey: "AK", SecretKey: "SK", PathStyle: true,
+		wait: func(_ context.Context, d time.Duration) error { waits = append(waits, d); return nil }}
+	ctx := context.Background()
+
+	fail = 2
+	if err := c.Put(ctx, "k", strings.NewReader("x")); err != nil {
+		t.Fatalf("two 503s then success: %v", err)
+	}
+	if calls != 3 || len(waits) != 2 || waits[0] != time.Second || waits[1] != 2*time.Second {
+		t.Errorf("%d calls, waits %v", calls, waits)
+	}
+
+	calls, fail = 0, 10
+	if err := c.Put(ctx, "k", strings.NewReader("x")); err == nil {
+		t.Fatal("no error after every try failed")
+	}
+	if calls != tries {
+		t.Errorf("%d calls, want %d", calls, tries)
+	}
+
+	calls, fail, status = 0, 10, http.StatusForbidden
+	if err := c.Put(ctx, "k", strings.NewReader("x")); err == nil || calls != 1 {
+		t.Errorf("a refusal: %v after %d calls", err, calls)
 	}
 }
