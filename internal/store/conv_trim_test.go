@@ -16,13 +16,16 @@ func TestTrimConvHourKeepsTotals(t *testing.T) {
 	defer s.Close()
 	s.stopFold()
 	h := time.Date(2026, 1, 1, 5, 0, 0, 0, time.UTC)
+	// written as text: a time.Time is bound as a TIMESTAMPTZ, which the
+	// cast to the column's TIMESTAMP shifts by the session's time zone
+	hs := h.Format("2006-01-02 15:04:05")
 	n := convHourTop + 5000
 	// conversation i has wire i+1; every 1000th below the cut is flagged;
 	// each one is split into two partial rows, as the folder writes them
 	for part := 0; part < 2; part++ {
-		if _, err := s.DB.Exec(`INSERT INTO r_conv SELECT ?, 'x', false, 'c' || i, 's' || i, 0, 0, 443, 6, '', 'ZZ',
+		if _, err := s.DB.Exec(`INSERT INTO r_conv SELECT ?::TIMESTAMP, 'x', false, 'c' || i, 's' || i, 0, 0, 443, 6, '', 'ZZ',
 			CASE WHEN i % 1000 = 0 AND i < 5000 THEN 'bad' ELSE '' END, 0, false, false, i + 1, i + 1, 1, 1
-			FROM range(?) t(i)`, h, n); err != nil {
+			FROM range(?) t(i)`, hs, n); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -16,14 +16,17 @@ func TestTrimHostHourKeepsTotals(t *testing.T) {
 	defer s.Close()
 	s.stopFold()
 	h := time.Date(2026, 1, 1, 5, 0, 0, 0, time.UTC)
+	// written as text: a time.Time is bound as a TIMESTAMPTZ, which the
+	// cast to the column's TIMESTAMP shifts by the session's time zone
+	hs := h.Format("2006-01-02 15:04:05")
 	n := 2*hostHourTop + 3000
 	for part := 0; part < 2; part++ {
 		for _, role := range []int{1, 2} {
-			if _, err := s.DB.Exec(`INSERT INTO r_host SELECT ?, 'r' || i, ?, false, i + 1, i + 1, 1, 1 FROM range(?) t(i)`, h, role, n); err != nil {
+			if _, err := s.DB.Exec(`INSERT INTO r_host SELECT ?::TIMESTAMP, 'r' || i, ?, false, i + 1, i + 1, 1, 1 FROM range(?) t(i)`, hs, role, n); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if _, err := s.DB.Exec(`INSERT INTO r_host SELECT ?, 'ours' || i, 1, true, 5, 5, 1, 1 FROM range(100) t(i)`, h); err != nil {
+		if _, err := s.DB.Exec(`INSERT INTO r_host SELECT ?::TIMESTAMP, 'ours' || i, 1, true, 5, 5, 1, 1 FROM range(100) t(i)`, hs); err != nil {
 			t.Fatal(err)
 		}
 	}
