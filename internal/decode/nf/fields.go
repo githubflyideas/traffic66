@@ -57,6 +57,7 @@ const (
 	ieStartDeltaUs     = 158
 	ieEndDeltaUs       = 159
 	ieSysInitMs        = 160
+	ieFirewallEvent    = 233
 	ieInitiatorOctets  = 231
 	ieResponderOctets  = 232
 	ieDot1qVLAN        = 243
@@ -68,6 +69,10 @@ const (
 	ieSamplingSize     = 309
 	ieSamplingPop      = 310
 	ieSamplingProb     = 311 // samplingProbability, float64
+	ieObsTimeMs        = 323 // observationTimeMilliseconds: NSEL's event time
+
+	// Cisco's NSEL event field, from before 233 was assigned.
+	ieCiscoFwEvent = 40005
 
 	// NetFlow v9 option scope types (RFC 3954 section 6.1).
 	nf9ScopeSystem    = 1
@@ -97,6 +102,7 @@ type acc struct {
 	initP, respP        uint64
 
 	startMs, endMs     int64
+	eventMs            int64 // observationTimeMilliseconds
 	startUp, endUp     uint32
 	hasStartUp, hasEnd bool
 	// startKnown says the exporter gave this flow a start time of its own,
@@ -108,6 +114,7 @@ type acc struct {
 	hasDeltaUs   bool
 
 	interval, pktInterval, pktSpace uint32
+	hasPktSpace                     bool
 	sampSize, sampPop               uint32
 	prob                            float64
 	samplerID                       uint32
@@ -117,6 +124,8 @@ type acc struct {
 	scopeIf    uint32
 	hasScopeIf bool
 	sysInitMs  int64
+
+	nsel bool // from a firewall event template (isNSEL)
 }
 
 func ntpToMs(v uint64) int64 {
@@ -236,6 +245,8 @@ func (a *acc) set(f fieldSpec, v []byte, nf9Scope bool) {
 		a.endDeltaUs, a.hasDeltaUs = wire.Uint(v), true
 	case ieSysInitMs:
 		a.sysInitMs = int64(wire.Uint(v))
+	case ieObsTimeMs:
+		a.eventMs = int64(wire.Uint(v))
 	case ieSamplingInterval, ieSamplerRandom:
 		// both may be present; a zero in one must not hide the other
 		if x := uint32(wire.Uint(v)); x > 0 {
@@ -250,7 +261,7 @@ func (a *acc) set(f fieldSpec, v []byte, nf9Scope bool) {
 	case ieSamplingPktIntvl:
 		a.pktInterval = uint32(wire.Uint(v))
 	case ieSamplingPktSpace:
-		a.pktSpace = uint32(wire.Uint(v))
+		a.pktSpace, a.hasPktSpace = uint32(wire.Uint(v)), true
 	case ieSamplingSize:
 		a.sampSize = uint32(wire.Uint(v))
 	case ieSamplingPop:
@@ -261,12 +272,22 @@ func (a *acc) set(f fieldSpec, v []byte, nf9Scope bool) {
 }
 
 // rate derives a 1-in-N rate from whichever sampling fields were present.
+//
+// samplingPacketInterval (305) is the packets selected only when
+// samplingPacketSpace (306) says how many are passed over (RFC 5477);
+// alone it is the 1-in-N interval, the element IANA names as the
+// replacement of samplingInterval (34) and samplerRandomInterval (50).
+// Cisco IOS-XR declares its random samplers with 305, 309 and 310 and no
+// 306: 305=1, 309=1, 310=256, or 305=256, 309=1, 310=256, for one in 256.
+// Reading 305 as packets selected made both one in one.
 func (a *acc) rate() uint32 {
 	switch {
-	case a.pktInterval > 0:
+	case a.pktInterval > 0 && a.hasPktSpace:
 		return (a.pktInterval + a.pktSpace) / a.pktInterval
 	case a.sampSize > 0 && a.sampPop > 0:
 		return a.sampPop / a.sampSize
+	case a.pktInterval > 0:
+		return a.pktInterval
 	case a.interval > 0:
 		return a.interval
 	case a.prob > 0:
@@ -279,6 +300,27 @@ func (a *acc) rate() uint32 {
 func (a *acc) times(h msgHeader, sysInitMs int64) {
 	exportMs := int64(h.exportSecs) * 1000
 	r := &a.rec
+	if a.endMs == 0 && a.eventMs > 0 {
+		// an event record (NSEL) has the event's time and, at most, the
+		// flow's start: a teardown happens when the flow ends
+		a.endMs = a.eventMs
+	}
+	// The uptime fields are 32-bit milliseconds and wrap every 49.7
+	// days. In NetFlow v9 they are read against the header's uptime as a
+	// signed difference: a flow that ended a few milliseconds after the
+	// header was stamped (Cisco and others do this) is a few
+	// milliseconds in the future, not 49.7 days in the past. Against the
+	// system's start time (IPFIX), the wraps since the start are added
+	// back: the one nearest the export time is the right one.
+	sinceUp := func(up uint32) int64 { return exportMs - int64(int32(h.uptime-up)) }
+	fromInit := func(up uint32) int64 {
+		const wrap = int64(1) << 32
+		t := sysInitMs + int64(up)
+		if d := exportMs - t; d > wrap/2 {
+			t += (d + wrap/2) / wrap * wrap
+		}
+		return t
+	}
 	switch {
 	case a.endMs > 0:
 		r.End = time.UnixMilli(a.endMs)
@@ -291,16 +333,16 @@ func (a *acc) times(h msgHeader, sysInitMs int64) {
 		r.End = time.UnixMilli(exportMs - int64(a.endDeltaUs/1000))
 		r.Start = time.UnixMilli(exportMs - int64(a.startDeltaUs/1000))
 	case a.hasEnd && h.src == flow.SrcNetFlow9:
-		r.End = time.UnixMilli(exportMs - int64(h.uptime-a.endUp))
+		r.End = time.UnixMilli(sinceUp(a.endUp))
 		if a.hasStartUp {
-			r.Start = time.UnixMilli(exportMs - int64(h.uptime-a.startUp))
+			r.Start = time.UnixMilli(sinceUp(a.startUp))
 		} else {
 			r.Start = r.End
 		}
 	case a.hasEnd && sysInitMs > 0:
-		r.End = time.UnixMilli(sysInitMs + int64(a.endUp))
+		r.End = time.UnixMilli(fromInit(a.endUp))
 		if a.hasStartUp {
-			r.Start = time.UnixMilli(sysInitMs + int64(a.startUp))
+			r.Start = time.UnixMilli(r.End.UnixMilli() - int64(a.endUp-a.startUp))
 		} else {
 			r.Start = r.End
 		}
@@ -397,6 +439,7 @@ func parseTemplateSet(s *session, b []byte, src flow.Source, options bool) []uin
 		if r.Err() != nil {
 			break
 		}
+		t.nsel = !options && isNSEL(t.fields)
 		if !s.putTemplate(id, t) {
 			break
 		}
@@ -404,6 +447,21 @@ func parseTemplateSet(s *session, b []byte, src flow.Source, options bool) []uin
 		ids = append(ids, id)
 	}
 	return ids
+}
+
+// isNSEL says whether a data template is a firewall event template: an
+// event field (233, or Cisco's 40005 on older ASA software) with the
+// event time (323), as Cisco ASA and FTD export them.
+func isNSEL(fields []fieldSpec) bool {
+	var event, at bool
+	for _, f := range fields {
+		if f.ent != 0 {
+			continue
+		}
+		event = event || f.id == ieFirewallEvent || f.id == ieCiscoFwEvent
+		at = at || f.id == ieObsTimeMs
+	}
+	return event && at
 }
 
 // decodeData decodes every record in one data set.
@@ -492,6 +550,7 @@ func (d *Decoder) decodeData(s *session, t *template, body []byte, h msgHeader, 
 			sampleChanged = true
 			continue
 		}
+		a.nsel = t.nsel
 		d.emit(s, &a, h, addr, domain, now, out)
 	}
 	if sampleChanged {
@@ -527,7 +586,9 @@ func (d *Decoder) emit(s *session, a *acc, h msgHeader, addr netip.Addr, domain 
 		// Running totals, not this report's traffic: see totals.go.
 		r.Bytes, r.Packets = s.totalDelta(a, now)
 	}
-	ref := samplerRef{samplerID: a.samplerID, hasSampler: a.hasSampler, inIf: r.InIf, outIf: r.OutIf}
+	// A firewall event (NSEL) reports every connection and declares no
+	// rate: with none declared it is unsampled, not waiting for one.
+	ref := samplerRef{samplerID: a.samplerID, hasSampler: a.hasSampler, inIf: r.InIf, outIf: r.OutIf, nsel: a.nsel}
 	inRec := a.rate()
 	s.stats.Records++
 	if r.Bytes > 0 || r.Packets > 0 {
@@ -540,7 +601,7 @@ func (d *Decoder) emit(s *session, a *acc, h msgHeader, addr netip.Addr, domain 
 		rev.InIf, rev.OutIf = r.OutIf, r.InIf
 		rev.SrcAS, rev.DstAS = r.DstAS, r.SrcAS
 		rev.Bytes, rev.Packets = a.revBytes, a.revPkts
-		d.resolve(s, rev, samplerRef{samplerID: a.samplerID, hasSampler: a.hasSampler, inIf: rev.InIf, outIf: rev.OutIf}, inRec, now, out)
+		d.resolve(s, rev, samplerRef{samplerID: a.samplerID, hasSampler: a.hasSampler, inIf: rev.InIf, outIf: rev.OutIf, nsel: a.nsel}, inRec, now, out)
 	}
 }
 

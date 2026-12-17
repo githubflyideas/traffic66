@@ -17,6 +17,10 @@ heading is the version number.
 - **Invoices: an interrupted freeze.** While an earlier freeze of an invoice waits to be recovered, a new freeze is refused with 409 `invoice_pending` and the page says to restart; previously it failed with a misleading error.
 - **HTTPS by default, after a failed first start.** Whether the default HTTPS setup has been done is kept in a marker file in the data directory, so a first start that stopped before it no longer leaves the installation on plain HTTP for good. Existing installations are treated as done.
 - **Strict HTTPS.** With HTTPS on and the redirect enabled, plain HTTP answers only with a redirect (GET, HEAD) or a refusal (other methods, 403 `https_required`). Settings → SSL Certificate shows the mode: off, compatible (plain HTTP still served) or strict.
+- **Fix: Cisco IOS-XR IPFIX sampling read as 1:1.** IOS-XR declares its random samplers with samplingPacketInterval (305) and a sample size and population (309, 310), with no packet space (306). The decoder read 305 as packets selected, so one in 256 came out as one in one and sampled traffic was undercounted 256 to 4096 times. 305 is read with 306 when both are present, the size and population next, and 305 alone as the interval.
+- **Fix: flow times near the uptime counter.** A NetFlow v9 flow that ended a few milliseconds after the header's uptime was placed 49.7 days in the past, and IPFIX flows timed from the system start time went wrong once the exporter had been up for 49.7 days. Both are read correctly now.
+- **Cisco ASA (NSEL).** Firewall event records are counted at once as unsampled, unless the device declares a rate, instead of waiting five minutes and being marked as assumed. The event time gives the end of the flow, so ASA flows keep their times.
+- **Decoder tests from real devices.** Template layouts from Cisco IOS-XR (v9 and IPFIX), ASA, ISR and ASR 1000, and Juniper MX and SRX are tested for sampling rate and flow times.
 
 ## 2.26.10
 
