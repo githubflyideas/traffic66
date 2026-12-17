@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"sort"
@@ -40,9 +41,28 @@ type Client struct {
 	// PathStyle puts the bucket in the path (endpoint/bucket/key) instead of
 	// the host name (bucket.endpoint/key); most self-hosted stores need it.
 	PathStyle bool
-	HTTP      *http.Client
+	HTTP      *http.Client // defaultHTTP when nil
 	now       func() time.Time
+	wait      func(context.Context, time.Duration) error // between tries; a test makes it instant
 }
+
+// defaultHTTP gives up on a store that does not connect or answer, so one
+// stalled connection cannot hold a backup forever. There is no limit on a
+// whole request: a part of PartSize takes as long as the link needs.
+var defaultHTTP = &http.Client{Transport: &http.Transport{
+	Proxy:                 http.ProxyFromEnvironment,
+	DialContext:           (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+	TLSHandshakeTimeout:   30 * time.Second,
+	ResponseHeaderTimeout: 2 * time.Minute,
+	ExpectContinueTimeout: time.Second,
+	IdleConnTimeout:       90 * time.Second,
+	MaxIdleConnsPerHost:   4,
+	ForceAttemptHTTP2:     true,
+}}
+
+// tries is how many times a request is sent before its error is returned,
+// when the error is one a later try can get past (see retryable).
+const tries = 4
 
 // Object is one entry of a listing.
 type Object struct {
@@ -115,8 +135,50 @@ func (c *Client) objectURL(key string, q url.Values) *url.URL {
 }
 
 // do signs and sends one request whose body is held in memory, and returns
-// the answer when it is a success.
+// the answer when it is a success. A failure a later try can get past (a
+// lost connection, a busy or failing server) is tried again, after 1, 2
+// and 4 seconds.
 func (c *Client) do(ctx context.Context, method, key string, q url.Values, body []byte, hdr http.Header) (*http.Response, error) {
+	wait := c.wait
+	if wait == nil {
+		wait = sleep
+	}
+	for i := 0; ; i++ {
+		resp, err := c.once(ctx, method, key, q, body, hdr)
+		if err == nil || i == tries-1 || ctx.Err() != nil || !retryable(err) {
+			return resp, err
+		}
+		if werr := wait(ctx, time.Second<<i); werr != nil {
+			return nil, err
+		}
+	}
+}
+
+func sleep(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}
+
+// retryable says whether a request that failed with err may succeed when
+// sent again: the service was busy or failed (429, 5xx, or the codes S3
+// gives for a slow or reset upload), or no answer came at all.
+func retryable(err error) bool {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Status == http.StatusTooManyRequests || e.Status >= 500 ||
+			e.Code == "RequestTimeout" || e.Code == "SlowDown" || e.Code == "InternalError"
+	}
+	return true
+}
+
+// once signs and sends the request one time.
+func (c *Client) once(ctx context.Context, method, key string, q url.Values, body []byte, hdr http.Header) (*http.Response, error) {
 	u := c.objectURL(key, q)
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), bytes.NewReader(body))
 	if err != nil {
@@ -130,7 +192,7 @@ func (c *Client) do(ctx context.Context, method, key string, q url.Values, body 
 	c.sign(req, u, hex.EncodeToString(sum[:]))
 	hc := c.HTTP
 	if hc == nil {
-		hc = http.DefaultClient
+		hc = defaultHTTP
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
