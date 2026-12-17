@@ -3,8 +3,9 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
-## Unreleased
+## 2.27.0
 
+- **Baseline x86-64 builds.** The amd64 downloads are built for the original x86-64 instruction set, and before a release is published the pipeline runs the Linux amd64 build on an emulated baseline CPU, database included. A build that needs a newer CPU now fails the release instead of reaching a machine that cannot start it.
 - **Billing: the 95th percentile over five-minute points.** The billing summaries hold five-minute rows, and the billing page takes the 95th percentile over five-minute points whatever the chart's buckets are, as providers and customers compute it. Previously an hour with one busy five minutes was averaged and the figure came out low. Ranges before the upgrade are still read by the hour. Frozen statements keep their figures. The summaries keep traffic by address only for our own addresses (inventory networks, product VIPs, pools and named hosts; every address when no network is defined).
 - **Bounded hourly summaries.** Each completed hour keeps its 20,000 largest conversations (plus every conversation a threat list flagged) and its 20,000 largest remote addresses per role; the rest is folded into `*` rows with exact sums, so no total changes. Our own addresses are never folded. Top lists leave the `*` rows out, and the overview's count of remote hosts is shown as a lower bound (≥) for hours that were folded.
 - **Top lists for short ranges from the summaries.** The summaries by dimension (application, port, country, protocol, direction, device, segment, encapsulation, VLAN, AS) are kept by the minute from the upgrade on, so a Top list over any range that starts after it is read from them instead of scanning the flow records. Retention folds minute rows into hours once the flow records of those hours expire. The data format goes to 2: an older version refuses the data directory after this upgrade.
