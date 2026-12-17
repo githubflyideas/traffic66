@@ -27,10 +27,12 @@ const sendTimeout = 20 * time.Second
 func sendMail(ctx context.Context, c Config, m Message) error {
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
-	host, _, _ := strings.Cut(c.SMTP, ":")
+	host, _, err := net.SplitHostPort(c.SMTP)
+	if err != nil {
+		return err
+	}
 	d := &net.Dialer{}
 	var conn net.Conn
-	var err error
 	if c.SMTPTLS == "tls" {
 		conn, err = (&tls.Dialer{NetDialer: d, Config: &tls.Config{ServerName: host}}).DialContext(ctx, "tcp", c.SMTP)
 	} else {

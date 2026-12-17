@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/mail"
 	"net/url"
 	"os"
@@ -77,8 +78,8 @@ func (c Config) Check() error {
 		return errors.New("encryption is starttls, tls or none")
 	}
 	if c.SMTP != "" {
-		host, port, ok := strings.Cut(c.SMTP, ":")
-		if p, err := strconv.Atoi(port); !ok || host == "" || err != nil || p < 1 || p > 65535 {
+		host, port, err := net.SplitHostPort(c.SMTP)
+		if p, perr := strconv.Atoi(port); err != nil || host == "" || perr != nil || p < 1 || p > 65535 {
 			return errors.New("the mail server is written host:port")
 		}
 		if _, err := mail.ParseAddress(c.From); err != nil {

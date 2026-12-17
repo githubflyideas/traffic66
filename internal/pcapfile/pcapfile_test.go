@@ -150,3 +150,54 @@ func FuzzReader(f *testing.F) {
 		t.Fatal("the reader does not stop")
 	})
 }
+
+func TestPcapNGHighBitLengthsDoNotPanic(t *testing.T) {
+	// Section Header Block (28 bytes) + Interface Description Block (20 bytes)
+	// + Enhanced Packet Block with high-bit id/incl (would wrap negative on 32-bit int)
+	// + Simple Packet Block with high-bit orig (would wrap negative on 32-bit int).
+	var buf []byte
+	put32 := func(v uint32) {
+		buf = append(buf, byte(v), byte(v>>8), byte(v>>16), byte(v>>24))
+	}
+	// SHB
+	put32(0x0a0d0d0a)
+	put32(28)
+	put32(0x1a2b3c4d)
+	put32(0x00010000)
+	put32(0xffffffff)
+	put32(0xffffffff)
+	put32(28)
+	// IDB (type 1, len 20)
+	put32(1)
+	put32(20)
+	put32(1) // link=Ethernet, reserved=0
+	put32(65535)
+	put32(20)
+	// EPB (type 6, len 32) with id=0x80000000, incl=0xffffffff
+	put32(6)
+	put32(32)
+	put32(0x80000000)
+	put32(0)
+	put32(0)
+	put32(0xffffffff)
+	put32(0xffffffff)
+	put32(32)
+	// SPB (type 3, len 20) with orig=0x80000000 and 4 bytes of payload
+	put32(3)
+	put32(20)
+	put32(0x80000000)
+	put32(0x01020304)
+	put32(20)
+
+	rd, err := NewReader(bytes.NewReader(buf))
+	if err != nil {
+		t.Fatalf("NewReader: %v", err)
+	}
+	var pkt Packet
+	if err := rd.Next(&pkt); err != nil {
+		t.Fatalf("expected SPB packet after skipping invalid EPB, got: %v", err)
+	}
+	if len(pkt.Data) != 4 {
+		t.Fatalf("SPB len = %d, want 4", len(pkt.Data))
+	}
+}

@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/githubflyideas/traffic66/internal/atomicfile"
 	"github.com/githubflyideas/traffic66/internal/notify"
@@ -170,10 +171,10 @@ func (s *Server) reportTick(ctx context.Context, now time.Time, retry *time.Time
 		return
 	}
 	s.repMu.Lock()
-	defer s.repMu.Unlock()
 	f := s.loadReportMail()
 	c := f.Config
 	if !c.Enabled {
+		s.repMu.Unlock()
 		return
 	}
 	from, to := lastPeriod(c.Period, c.Hour, now)
@@ -185,21 +186,34 @@ func (s *Server) reportTick(ctx context.Context, now time.Time, retry *time.Time
 		if err := s.saveReportMail(f); err != nil {
 			log.Printf("report mail: %v", err)
 		}
+		s.repMu.Unlock()
 		return
 	}
 	if day <= f.State.SentFrom {
+		s.repMu.Unlock()
 		return
 	}
-	if err := s.mailReport(ctx, c, from, to); err != nil {
+	c.To = append([]string(nil), c.To...)
+	s.repMu.Unlock()
+
+	err := s.mailReport(ctx, c, from, to)
+
+	s.repMu.Lock()
+	f = s.loadReportMail()
+	if err != nil {
 		*retry = now.Add(30 * time.Minute)
 		f.State.LastError, f.State.LastErrorAt = err.Error(), now
 		log.Printf("report mail: %s not sent: %v", periodName(c.Period, from), err)
 	} else {
-		f.State.SentFrom, f.State.LastSent, f.State.LastError = day, now, ""
+		if f.Config.Enabled && f.Config.Period == c.Period {
+			f.State.Sent, f.State.SentFrom = c.Period, day
+		}
+		f.State.LastSent, f.State.LastError = now, ""
 	}
 	if err := s.saveReportMail(f); err != nil {
 		log.Printf("report mail: %v", err)
 	}
+	s.repMu.Unlock()
 }
 
 // mailReport builds the report over [from, to) and sends it.
@@ -245,7 +259,7 @@ func (s *Server) putReportMail(w http.ResponseWriter, r *http.Request) {
 	}
 	var to []string
 	for _, a := range c.To {
-		to = append(to, strings.FieldsFunc(a, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\n' })...)
+		to = append(to, strings.FieldsFunc(a, func(r rune) bool { return r == ',' || r == ';' || unicode.IsSpace(r) })...)
 	}
 	c.To = to
 	if err := c.check(); err != nil {

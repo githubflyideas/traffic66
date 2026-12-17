@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -176,4 +178,98 @@ func TestNotifyWebhookHiddenFromTokens(t *testing.T) {
 			t.Errorf("token %v: %s", tok, w.Body.String())
 		}
 	}
+}
+func TestReportMailCRLFAndTabRecipients(t *testing.T) {
+	dir := t.TempDir()
+	n, err := notify.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Demo: true, Notify: n, DataDir: dir}
+	body := `{"enabled":true,"period":"week","hour":7,"to":["ops@example.org\r\nnoc@example.org\tsec@example.org"]}`
+	req := httptest.NewRequest(http.MethodPost, "/api/report/mail", strings.NewReader(body))
+	w := httptest.NewRecorder()
+	s.putReportMail(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200 for CRLF/tab-separated recipients, got %d: %s", w.Code, w.Body.String())
+	}
+	var out struct {
+		Config reportMailConfig `json:"config"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	want := []string{"ops@example.org", "noc@example.org", "sec@example.org"}
+	if len(out.Config.To) != len(want) {
+		t.Fatalf("got recipients %v, want %v", out.Config.To, want)
+	}
+	for i := range want {
+		if out.Config.To[i] != want[i] {
+			t.Fatalf("recipient[%d] = %q, want %q", i, out.Config.To[i], want[i])
+		}
+	}
+}
+
+func TestReportTickDoesNotHoldLockDuringSend(t *testing.T) {
+	st, err := store.Open(store.Options{Dir: t.TempDir(), Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	dir := t.TempDir()
+	n, err := notify.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := notify.Defaults()
+	c.SMTP, c.From, c.To = "smtp.example.com:465", "t66@example.com", []string{"noc@example.com"}
+	if err := n.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Demo: true, Store: st, Notify: n, DataDir: dir}
+	s.repMu.Lock()
+	if err := s.saveReportMail(reportMailFile{
+		Config: reportMailConfig{Enabled: true, Period: "day", Hour: 7, To: []string{"boss@example.com"}},
+		State:  reportMailState{Sent: "day", SentFrom: "2026-12-15"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s.repMu.Unlock()
+
+	sending := make(chan struct{})
+	release := make(chan struct{})
+	old := sendReportMail
+	sendReportMail = func(_ context.Context, _ notify.Config, _ []string, _, _ string) error {
+		close(sending)
+		<-release
+		return nil
+	}
+	t.Cleanup(func() { sendReportMail = old })
+
+	done := make(chan struct{})
+	go func() {
+		var retry time.Time
+		s.reportTick(context.Background(), time.Date(2026, 12, 17, 7, 5, 0, 0, time.Local), &retry)
+		close(done)
+	}()
+
+	<-sending
+	// GET /api/report/mail must not block while sendReportMail is in flight.
+	gotCh := make(chan int, 1)
+	go func() {
+		w := httptest.NewRecorder()
+		s.getReportMail(w, httptest.NewRequest(http.MethodGet, "/api/report/mail", nil))
+		gotCh <- w.Code
+	}()
+	select {
+	case code := <-gotCh:
+		if code != http.StatusOK {
+			t.Fatalf("getReportMail returned %d", code)
+		}
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("getReportMail blocked while reportTick was sending email")
+	}
+	close(release)
+	<-done
 }

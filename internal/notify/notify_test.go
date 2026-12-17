@@ -282,3 +282,22 @@ func TestWebhookErrorsKeepTheKey(t *testing.T) {
 		t.Errorf("redacted %q", got)
 	}
 }
+func TestConfigValidateIPv6SMTP(t *testing.T) {
+	c := Defaults()
+	c.Enabled = true
+	c.SMTP = "[::1]:587"
+	c.From = "alerts@example.org"
+	c.To = []string{"noc@example.org"}
+	if err := c.Check(); err != nil {
+		t.Fatalf("expected IPv6 SMTP address to validate, got: %v", err)
+	}
+	c.SMTP = "[2001:db8::1]:465"
+	c.SMTPTLS = "tls"
+	if err := c.Check(); err != nil {
+		t.Fatalf("expected IPv6 TLS SMTP address to validate, got: %v", err)
+	}
+	c.SMTP = "::1:587"
+	if err := c.Check(); err == nil {
+		t.Fatal("expected unbracketed IPv6 SMTP address to fail validation")
+	}
+}
