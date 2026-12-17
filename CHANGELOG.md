@@ -5,6 +5,7 @@ heading is the version number.
 
 ## 2.28.0
 
+- **Mail and webhook alerts (Enterprise, MSP).** A new Traffic alerts tab under Integrations sends a mail and a webhook (JSON, WeCom, DingTalk, Feishu or Slack) when one of the busiest single addresses surges or drops. Only product VIPs whose usual traffic reaches a threshold are watched (default 3 Gbit/s, surge 100 %, drop 50 %, 10 minutes), at most 30 messages an hour, no message on recovery; every value is set on the page. A drop is not reported while a device that usually exports sends nothing.
 - **Backup to S3 while running.** With `-s3-bucket` and `-s3-every`, traffic66 backs itself up to Amazon S3 or an S3-compatible store (`-s3-endpoint`) without stopping: the database as it was at one moment, the small files, and each flow file once (a later backup sends only the hours sealed since). `-s3-keep` deletes older backups; without it nothing is deleted. `traffic66 restore -s3-bucket` lists and restores them, checking every file against its SHA-256.
 - **Restore into another directory.** A data directory restored somewhere else, or moved, showed no flow detail, though every flow file was there: the files were looked for in the old place. They are now found where the directory is.
 

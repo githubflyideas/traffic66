@@ -65,8 +65,20 @@ func (d *Detector) Judge(w enrich.Watch, end time.Time) ([]Verdict, error) {
 	}
 	samples, serr := d.St.WatchSamples(q, w.Addrs)
 	ds := d.St.DetailStart()
+	// A device that went quiet takes its share of the traffic with it: a
+	// floor or a drop judged then would be about the device, not the
+	// traffic, and would be broken for every address at once. Such a
+	// device is one that carried traffic in the same hours a week ago.
+	var silent []string
+	if w.Min > 0 || w.Drop > 0 {
+		silent = d.silentExporters(from, end)
+	}
 	var out []Verdict
 	for _, r := range rulesOf(w) {
+		if (r == "min" || r == "drop") && len(silent) > 0 {
+			out = append(out, Verdict{Rule: r, Status: "unknown", Reason: ReasonSilent, Cur: mean(vals)})
+			continue
+		}
 		v := decide(w, r, vals, base, weeks, samples, serr == nil && !ds.IsZero() && !from.Before(ds), from, end)
 		if v.Finding != nil {
 			d.addCauses(v.Finding, w, from, end, r)
@@ -85,6 +97,7 @@ func (d *Detector) volume(end time.Time) ([]store.Finding, map[string]vstate) {
 		return nil, nil
 	}
 	ws := d.Inv.Watches()
+	ws = append(ws, d.autoWatches(end, ws)...)
 	if len(ws) == 0 {
 		return nil, nil
 	}
@@ -111,4 +124,26 @@ func (d *Detector) volume(end time.Time) ([]store.Finding, map[string]vstate) {
 		}
 	}
 	return out, state
+}
+
+// silentExporters is store.SilentExporters for the window [from, end),
+// asked once per window however many watches are judged on it.
+func (d *Detector) silentExporters(from, end time.Time) []string {
+	key := from.Format(time.RFC3339) + "|" + end.Format(time.RFC3339)
+	d.mu.Lock()
+	if d.silentKey == key {
+		out := d.silent
+		d.mu.Unlock()
+		return out
+	}
+	d.mu.Unlock()
+	out, err := d.St.SilentExporters(from, end)
+	if err != nil {
+		log.Printf("detect: devices heard from: %v", err)
+		return nil
+	}
+	d.mu.Lock()
+	d.silentKey, d.silent = key, out
+	d.mu.Unlock()
+	return out
 }

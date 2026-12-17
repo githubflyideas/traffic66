@@ -171,6 +171,33 @@ type Detector struct {
 	mu      sync.Mutex
 	lastRun time.Time
 	lastErr string
+
+	silentKey string   // the window silent was found for
+	silent    []string // the devices quiet in it (silentExporters)
+
+	listeners []func(store.Finding) // Listen
+	auto      autoState             // the alert rule's own watches (auto.go)
+}
+
+// Listen adds fn to what hears each finding the moment it is first seen,
+// beside OnFinding; like it, fn must not block.
+func (d *Detector) Listen(fn func(store.Finding)) {
+	d.mu.Lock()
+	d.listeners = append(d.listeners, fn)
+	d.mu.Unlock()
+}
+
+// emit hands a new finding to OnFinding and to every listener.
+func (d *Detector) emit(f store.Finding) {
+	if d.OnFinding != nil {
+		d.OnFinding(f)
+	}
+	d.mu.Lock()
+	ls := append([]func(store.Finding){}, d.listeners...)
+	d.mu.Unlock()
+	for _, fn := range ls {
+		fn(f)
+	}
 }
 
 // New makes a detector with cfg's thresholds (defaults where zero).
@@ -279,9 +306,9 @@ func (d *Detector) Run(end time.Time) (int, error) {
 		// extended by every run that sees it again, and sending one
 		// message each time would turn one night of password guessing
 		// into forty incidents in somebody's dashboard.
-		if c && d.OnFinding != nil {
+		if c {
 			f.ID = id
-			d.OnFinding(f)
+			d.emit(f)
 		}
 	}
 	d.recoverVolume(end, vstate)

@@ -35,6 +35,7 @@ import (
 	"github.com/githubflyideas/traffic66/internal/dnsres"
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/license"
+	"github.com/githubflyideas/traffic66/internal/notify"
 	"github.com/githubflyideas/traffic66/internal/pipeline"
 	"github.com/githubflyideas/traffic66/internal/sandbox"
 	"github.com/githubflyideas/traffic66/internal/store"
@@ -64,6 +65,7 @@ type Server struct {
 	Thr     *enrich.Threats
 	DNS     *dnsres.Resolver
 	Det     *detect.Detector
+	Notify  *notify.Notifier // the traffic alerts sent by email and webhook; nil: none
 	SB      *sandbox.Sandbox // offline analysis of capture files
 	Offline bool             // started on capture files (traffic66 file.pcap): no live data
 	License *license.Checker // trial or licence state for the page footer
@@ -285,6 +287,9 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/watches", s.paidOnly("findings", s.watches))
 	api("POST /api/watches/test", s.paidOnly("findings", s.watchTest))
 	api("GET /api/watches/suggest", s.paidOnly("findings", s.watchSuggest))
+	adminAPI("GET /api/notify", s.paidOnly("findings", s.getNotify))
+	adminAPI("POST /api/notify", s.paidOnly("findings", setting(&s.setMu, s.putNotify)))
+	adminAPI("POST /api/notify/test", s.paidOnly("findings", s.testNotify))
 	api("GET /api/cleanup", s.getCleanup)
 	adminAPI("POST /api/cleanup", s.postCleanup)
 	adminAPI("POST /api/cleanup/exporter", s.postPurgeExporter)
@@ -467,7 +472,8 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"GET", "/api/geopolicy"}, {"POST", "/api/geopolicy"},
 	{"DELETE", "/api/threats/lists"}, {"POST", "/api/racks/device"}, {"POST", "/api/racks/iface"},
 	{"GET", "/api/findings"}, {"POST", "/api/findings"},
-	{"GET", "/api/watches"}, {"POST", "/api/watches/test"}, {"GET", "/api/watches/suggest"}, {"GET", "/api/cleanup"},
+	{"GET", "/api/watches"}, {"POST", "/api/watches/test"}, {"GET", "/api/watches/suggest"},
+	{"GET", "/api/notify"}, {"POST", "/api/notify"}, {"POST", "/api/notify/test"}, {"GET", "/api/cleanup"},
 	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"POST", "/api/cleanup/billing"}, {"GET", "/api/sandbox"},
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},

@@ -54,11 +54,12 @@ const (
 
 // Why a rule was not judged.
 const (
-	ReasonNoFlows    = "no_flows"    // nothing was received from any device in the window
-	ReasonNoData     = "no_data"     // the window is not all there yet, or the data began inside it
-	ReasonNoBaseline = "no_baseline" // no earlier week to compare with
-	ReasonLowBase    = "low_base"    // the usual rate is under volumeBaseFloor
-	ReasonFewSamples = "few_samples" // too few sampled flows to trust a rate
+	ReasonNoFlows    = "no_flows"      // nothing was received from any device in the window
+	ReasonNoData     = "no_data"       // the window is not all there yet, or the data began inside it
+	ReasonNoBaseline = "no_baseline"   // no earlier week to compare with
+	ReasonLowBase    = "low_base"      // the usual rate is under volumeBaseFloor
+	ReasonFewSamples = "few_samples"   // too few sampled flows to trust a rate
+	ReasonSilent     = "device_silent" // a device heard from a week ago sent nothing in the window
 )
 
 // Verdict is the outcome of one rule of one watch at one moment.
@@ -154,7 +155,7 @@ func decide(w enrich.Watch, rule string, vals []float64, base float64, weeks int
 		if weeks == 0 {
 			return unknown(ReasonNoBaseline)
 		}
-		if base < volumeBaseFloor {
+		if base < max(volumeBaseFloor, w.MinBase) {
 			return unknown(ReasonLowBase)
 		}
 		if rule == "surge" {
@@ -183,6 +184,12 @@ func decide(w enrich.Watch, rule string, vals []float64, base float64, weeks int
 			vips = append(vips, a.String())
 		}
 		ev["vips"], ev["vips_n"] = vips, float64(len(w.Addrs))
+		if w.Auto {
+			ev["auto"] = true
+			if w.VIPOf != "" {
+				ev["vip_of"] = w.VIPOf
+			}
+		}
 		v.Finding = &store.Finding{Kind: KindVolume, Sev: sev, Src: w.Target, Port: rule, First: from, Last: end, Ev: ev}
 	}
 	return v
