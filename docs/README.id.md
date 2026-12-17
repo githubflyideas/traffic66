@@ -176,6 +176,10 @@ Penggunaan normal tidak memerlukan parameter: cukup jalankan `./traffic66`. Opsi
 
 <img src="images/paths.png" alt="Jalur flow" width="49%"> <img src="images/findings.png" alt="Temuan" width="49%">
 
+## Peta jalan
+
+- Penulisan ulang dalam Rust — terjadwal.
+
 ## Manual lengkap
 
 Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)

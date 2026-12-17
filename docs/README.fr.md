@@ -176,6 +176,10 @@ L'usage normal ne demande aucun paramètre : lancez simplement `./traffic66`. Le
 
 <img src="images/paths.png" alt="Chemins de flux" width="49%"> <img src="images/findings.png" alt="Constats" width="49%">
 
+## Feuille de route
+
+- Réécriture en Rust — planifiée.
+
 ## Manuel complet
 
 Dans l'interface web : **Aide** dans le menu. Sur GitHub : [MANUAL.fr.md](MANUAL.fr.md)

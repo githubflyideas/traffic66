@@ -173,6 +173,10 @@ end
 
 <img src="images/paths.png" alt="플로 경로" width="49%"> <img src="images/findings.png" alt="탐지" width="49%">
 
+## 로드맵
+
+- Rust 재작성 — 예정됨.
+
 ## 전체 설명서
 
 웹 UI 메뉴의 **도움말**, GitHub: [MANUAL.ko.md](MANUAL.ko.md)

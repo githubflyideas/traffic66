@@ -177,6 +177,10 @@ end
 
 <img src="images/paths.png" alt="Flow paths" width="49%"> <img src="images/findings.png" alt="Findings" width="49%">
 
+## روڈ میپ
+
+- Rust میں دوبارہ لکھنا — طے شدہ۔
+
 ## مکمل دستی
 
 ویب UI کے مینو میں **مدد**۔ GitHub پر: [MANUAL.ur.md](MANUAL.ur.md)

@@ -176,6 +176,10 @@ Dùng bình thường không cần tham số: chỉ cần chạy `./traffic66`. 
 
 <img src="images/paths.png" alt="Đường flow" width="49%"> <img src="images/findings.png" alt="Phát hiện" width="49%">
 
+## Lộ trình
+
+- Viết lại bằng Rust — đã lên kế hoạch.
+
 ## Hướng dẫn đầy đủ
 
 Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](MANUAL.vi.md)

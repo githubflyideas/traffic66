@@ -177,6 +177,10 @@ end
 
 <img src="images/paths.png" alt="مسارات التدفق" width="49%"> <img src="images/findings.png" alt="النتائج" width="49%">
 
+## خارطة الطريق
+
+- إعادة الكتابة بلغة Rust — مجدولة.
+
 ## الدليل الكامل
 
 في واجهة الويب: **المساعدة** في القائمة. وعلى GitHub: [MANUAL.ar.md](MANUAL.ar.md)
