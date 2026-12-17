@@ -3578,7 +3578,8 @@ views.integrations = async (el) => {
       return;
     }
     const box = $('#wlPanel');
-    await {limits: window.T66.watchPanel, notify: window.T66.notifyPanel, report: window.T66.reportMailPanel}[tab]?.(box);
+    const panel = tab === 'limits' ? window.T66.watchPanel : tab === 'notify' ? window.T66.notifyPanel : window.T66.reportMailPanel;
+    await panel?.(box);
     if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
     return;
   }
