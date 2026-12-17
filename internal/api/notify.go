@@ -26,7 +26,8 @@ func (s *Server) getNotify(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"available": true, "registered": s.pagesOpen(), "config": c,
 		"password_set": pwSet, "url_set": urlSet, "stats": s.Notify.Stats(),
-		"formats": notify.Formats, "securities": notify.Securities,
+		"formats": notify.Formats, "securities": notify.Securities, "periods": notify.Periods,
+		"report": s.reportStatus(),
 	})
 }
 
@@ -55,6 +56,11 @@ func (s *Server) putNotify(w http.ResponseWriter, r *http.Request) {
 	in.Email.Host, in.Email.User, in.Email.From = clip(in.Email.Host, 255), clip(in.Email.User, 255), clip(in.Email.From, 255)
 	in.Email.To = clip(in.Email.To, 4000)
 	in.Webhook.URL, in.Webhook.ChatID = clip(in.Webhook.URL, 2000), clip(in.Webhook.ChatID, 100)
+	if in.Report.Period == "" {
+		// a caller that knows nothing of the report leaves it as it is
+		in.Report = old.Report
+	}
+	in.Report.To = clip(in.Report.To, 4000)
 	if err := s.Notify.SetConfig(in); err != nil {
 		fail(w, err)
 		return
@@ -75,4 +81,13 @@ func (s *Server) testNotify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// reportStatus is when the scheduled report was last sent and how the
+// last attempt went.
+func (s *Server) reportStatus() map[string]any {
+	s.repMu.Lock()
+	st := s.loadReportState()
+	s.repMu.Unlock()
+	return map[string]any{"last_sent": st.LastSent, "last_error": st.LastError, "last_error_at": st.LastErrorAt}
 }

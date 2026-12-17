@@ -54,6 +54,10 @@ type Server struct {
 	// databases, whose update downloads first and should not hold up the
 	// other settings meanwhile.
 	setMu, geoMu sync.Mutex
+	// repMu keeps the scheduled report's state one change at a time;
+	// repMem holds it where there is no data directory.
+	repMu  sync.Mutex
+	repMem reportState
 
 	Store   *store.Store
 	Pipe    *pipeline.Pipeline
@@ -340,6 +344,7 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("GET /api/notify", s.getNotify)
 	adminAPI("POST /api/notify", setting(&s.setMu, s.putNotify))
 	adminAPI("POST /api/notify/test", s.testNotify)
+	adminAPI("POST /api/notify/report", s.sendReportNow)
 	adminAPI("GET /api/readonly", s.listReadonly)
 	adminAPI("POST /api/readonly", s.createReadonly)
 	adminAPI("POST /api/readonly/update", s.updateReadonly)
@@ -491,7 +496,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"GET", "/api/statements"}, {"GET", "/api/statements/file"}, {"GET", "/api/statements/verify"}, {"POST", "/api/statements"},
 	{"GET", "/api/readonly"}, {"POST", "/api/readonly"}, {"POST", "/api/readonly/update"},
 	{"POST", "/api/readonly/password"}, {"DELETE", "/api/readonly"},
-	{"GET", "/api/notify"}, {"POST", "/api/notify"}, {"POST", "/api/notify/test"},
+	{"GET", "/api/notify"}, {"POST", "/api/notify"}, {"POST", "/api/notify/test"}, {"POST", "/api/notify/report"},
 }
 
 // matchTemplate reports whether path fits a route template; a {name}

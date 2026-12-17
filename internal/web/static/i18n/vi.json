@@ -1248,5 +1248,17 @@
 "nt.url": "Địa chỉ webhook",
 "nt.chat": "ID chat Telegram",
 "nt.note": "Các sự kiện gần nhau được gửi trong một tin, tối đa 12 tin mỗi giờ; những gì đang chờ sẽ đi cùng tin tiếp theo.",
-"nt.stats": "Đã gửi {s} · lỗi {f} · đang chờ {w}"
+"nt.stats": "Đã gửi {s} · lỗi {f} · đang chờ {w}",
+"nt.report": "Báo cáo định kỳ",
+"nt.report_on": "Gửi báo cáo lưu lượng qua email",
+"nt.period": "Khoảng thời gian",
+"nt.per_day": "Ngày hôm trước",
+"nt.per_week": "Tuần trước (thứ Hai đến Chủ nhật)",
+"nt.per_month": "Tháng trước",
+"nt.hour": "Gửi lúc",
+"nt.report_to": "Người nhận báo cáo",
+"nt.report_to_ph": "để trống: người nhận ở trên",
+"nt.report_note": "Tổng, giao diện, máy chủ, ứng dụng và quốc gia hàng đầu, và các phát hiện trong kỳ, kèm tệp CSV; qua máy chủ thư ở trên.",
+"nt.report_now": "Gửi báo cáo ngay",
+"nt.report_sent": "Đã gửi báo cáo"
 }

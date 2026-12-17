@@ -1248,5 +1248,17 @@
 "nt.url": "Webhook のアドレス",
 "nt.chat": "Telegram のチャット ID",
 "nt.note": "近い時間の出来事は 1 通にまとめて送ります。1 時間に最大 12 通で、待っている分は次の 1 通で送ります。",
-"nt.stats": "送信 {s} · 失敗 {f} · 待機 {w}"
+"nt.stats": "送信 {s} · 失敗 {f} · 待機 {w}",
+"nt.report": "定期レポート",
+"nt.report_on": "トラフィックレポートをメールで送信",
+"nt.period": "対象期間",
+"nt.per_day": "前日",
+"nt.per_week": "前週（月曜〜日曜）",
+"nt.per_month": "前月",
+"nt.hour": "送信時刻",
+"nt.report_to": "レポートの宛先",
+"nt.report_to_ph": "空欄：上の宛先",
+"nt.report_note": "期間の合計、インターフェース、上位のホスト・アプリケーション・国・地域、検出を CSV ファイル付きで、上のメールサーバーから送ります。",
+"nt.report_now": "今すぐレポートを送信",
+"nt.report_sent": "レポートを送信しました"
 }

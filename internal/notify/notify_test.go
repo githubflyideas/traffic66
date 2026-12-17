@@ -2,12 +2,17 @@ package notify
 
 import (
 	"bufio"
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/mail"
 	"net/textproto"
 	"os"
 	"path/filepath"
@@ -298,5 +303,100 @@ func TestSendMailNeedsStartTLS(t *testing.T) {
 	e := Email{Host: "127.0.0.1", Port: port, Security: "starttls", From: "t66@example.com", To: "noc@example.com"}
 	if err := SendMail(context.Background(), e, "s", "b"); err == nil || !strings.Contains(err.Error(), "STARTTLS") {
 		t.Errorf("err %v", err)
+	}
+}
+
+func TestLastPeriod(t *testing.T) {
+	loc := time.FixedZone("X", 9*3600)
+	at := func(s string) time.Time {
+		v, err := time.ParseInLocation("2006-01-02 15:04", s, loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	for _, c := range []struct {
+		kind, now, from, to string
+	}{
+		{"day", "2026-12-17 07:00", "2026-12-16", "2026-12-17"},
+		{"day", "2026-12-17 06:59", "2026-12-15", "2026-12-16"},
+		{"week", "2026-12-17 12:00", "2026-12-07", "2026-12-14"}, // Thursday
+		{"week", "2026-12-14 06:00", "2026-11-30", "2026-12-07"}, // Monday before the hour
+		{"week", "2026-12-14 07:00", "2026-12-07", "2026-12-14"},
+		{"month", "2026-12-01 07:00", "2026-11-01", "2026-12-01"},
+		{"month", "2026-12-01 06:00", "2026-10-01", "2026-11-01"},
+		{"month", "2026-01-20 07:00", "2025-12-01", "2026-01-01"},
+	} {
+		f, to := LastPeriod(c.kind, 7, at(c.now))
+		if f.Format("2006-01-02") != c.from || to.Format("2006-01-02") != c.to || f.Hour() != 0 {
+			t.Errorf("%s at %s: %v – %v, want %s – %s", c.kind, c.now, f, to, c.from, c.to)
+		}
+	}
+}
+
+func TestCheckReport(t *testing.T) {
+	c := Defaults()
+	c.Report.Enabled = true
+	if err := c.Check(); err == nil {
+		t.Fatal("report on without a mail server accepted")
+	}
+	c.Email = Email{Host: "smtp.example.com", Security: "tls", From: "t66@example.com"}
+	if err := c.Check(); err == nil {
+		t.Fatal("report on without recipients accepted")
+	}
+	c.Report.To = "boss@example.com"
+	if err := c.Check(); err != nil {
+		t.Fatal(err)
+	}
+	c.Report.Hour = 24
+	if err := c.Check(); err == nil {
+		t.Fatal("hour 24 accepted")
+	}
+}
+
+func TestMessageWithHTMLAndFile(t *testing.T) {
+	from := &mail.Address{Name: "t66", Address: "t66@example.com"}
+	raw := buildMessage(from, []string{"a@example.com"}, Message{Subject: "s", Text: "plain", HTML: "<b>rich</b>",
+		Files: []Attachment{{Name: "r.csv", Type: "text/csv", Data: []byte("a,b\n1,2\n")}}}, time.Now())
+	msg, err := mail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	typ, params, _ := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if typ != "multipart/mixed" {
+		t.Fatal(typ)
+	}
+	mr := multipart.NewReader(msg.Body, params["boundary"])
+	var kinds []string
+	for {
+		p, err := mr.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		pt, pp, _ := mime.ParseMediaType(p.Header.Get("Content-Type"))
+		kinds = append(kinds, pt)
+		if pt == "multipart/alternative" {
+			ar := multipart.NewReader(p, pp["boundary"])
+			for {
+				q, err := ar.NextPart()
+				if err != nil {
+					break
+				}
+				qt, _, _ := mime.ParseMediaType(q.Header.Get("Content-Type"))
+				b, _ := io.ReadAll(q) // multipart decodes quoted-printable
+				kinds = append(kinds, qt+"="+strings.TrimSpace(string(b)))
+			}
+		}
+		if pt == "text/csv" {
+			b, _ := io.ReadAll(base64.NewDecoder(base64.StdEncoding, p))
+			kinds = append(kinds, "csv="+string(b))
+		}
+	}
+	want := "multipart/alternative text/plain=plain text/html=<b>rich</b> text/csv csv=a,b\n1,2\n"
+	if got := strings.Join(kinds, " "); got != want {
+		t.Errorf("parts %q, want %q", got, want)
 	}
 }

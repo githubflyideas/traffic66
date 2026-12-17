@@ -1248,5 +1248,17 @@
 "nt.url": "Webhook-Adresse",
 "nt.chat": "Telegram-Chat-ID",
 "nt.note": "Ereignisse, die kurz nacheinander kommen, gehen in einer Nachricht hinaus, höchstens 12 Nachrichten pro Stunde; was wartet, geht mit der nächsten hinaus.",
-"nt.stats": "{s} gesendet · {f} fehlgeschlagen · {w} wartend"
+"nt.stats": "{s} gesendet · {f} fehlgeschlagen · {w} wartend",
+"nt.report": "Geplanter Bericht",
+"nt.report_on": "Den Verkehrsbericht per E-Mail senden",
+"nt.period": "Zeitraum",
+"nt.per_day": "Der Vortag",
+"nt.per_week": "Die Vorwoche (Montag bis Sonntag)",
+"nt.per_month": "Der Vormonat",
+"nt.hour": "Gesendet um",
+"nt.report_to": "Empfänger des Berichts",
+"nt.report_to_ph": "leer: die Empfänger oben",
+"nt.report_note": "Summen, Schnittstellen, Top-Hosts, -Anwendungen und -Länder sowie Funde des Zeitraums, mit einer CSV-Datei; über den Mailserver oben.",
+"nt.report_now": "Jetzt einen Bericht senden",
+"nt.report_sent": "Bericht gesendet"
 }

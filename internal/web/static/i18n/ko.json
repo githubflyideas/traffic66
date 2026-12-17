@@ -1248,5 +1248,17 @@
 "nt.url": "Webhook 주소",
 "nt.chat": "Telegram 채팅 ID",
 "nt.note": "가까운 시간의 이벤트는 한 메시지로 묶어 보내며 시간당 최대 12건입니다. 대기 중인 이벤트는 다음 메시지와 함께 보냅니다.",
-"nt.stats": "보냄 {s} · 실패 {f} · 대기 {w}"
+"nt.stats": "보냄 {s} · 실패 {f} · 대기 {w}",
+"nt.report": "정기 보고서",
+"nt.report_on": "트래픽 보고서를 이메일로 보내기",
+"nt.period": "기간",
+"nt.per_day": "전날",
+"nt.per_week": "지난주(월~일)",
+"nt.per_month": "지난달",
+"nt.hour": "보내는 시각",
+"nt.report_to": "보고서 받는 사람",
+"nt.report_to_ph": "비워 두면 위의 받는 사람",
+"nt.report_note": "기간의 합계, 인터페이스, 상위 호스트·애플리케이션·국가, 탐지를 CSV 파일과 함께 위의 메일 서버로 보냅니다.",
+"nt.report_now": "지금 보고서 보내기",
+"nt.report_sent": "보고서를 보냈습니다"
 }

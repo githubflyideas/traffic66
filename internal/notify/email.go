@@ -10,10 +10,12 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -21,7 +23,14 @@ import (
 
 // SendMail sends one plain-text message through the server in e.
 func SendMail(ctx context.Context, e Email, subject, body string) error {
-	return SendMailParts(ctx, e, subject, body, nil)
+	return SendMessage(ctx, e, Message{Subject: subject, Text: body})
+}
+
+// Message is what SendMessage sends: a plain text, the same as HTML when
+// HTML is set (mail programs show the one they can), and files.
+type Message struct {
+	Subject, Text, HTML string
+	Files               []Attachment
 }
 
 // Attachment is a file sent with a message.
@@ -30,8 +39,8 @@ type Attachment struct {
 	Data       []byte
 }
 
-// SendMailParts sends a plain-text message with files attached.
-func SendMailParts(ctx context.Context, e Email, subject, body string, files []Attachment) error {
+// SendMessage sends m through the server in e.
+func SendMessage(ctx context.Context, e Email, m Message) error {
 	from, err := mail.ParseAddress(e.From)
 	if err != nil {
 		return fmt.Errorf("sender address: %v", err)
@@ -43,7 +52,7 @@ func SendMailParts(ctx context.Context, e Email, subject, body string, files []A
 	if len(to) == 0 {
 		return errors.New("no recipient address")
 	}
-	msg := buildMessage(from, to, subject, body, files, time.Now())
+	msg := buildMessage(from, to, m, time.Now())
 
 	addr := net.JoinHostPort(e.Host, strconv.Itoa(e.Port))
 	d := net.Dialer{Timeout: 20 * time.Second}
@@ -112,50 +121,92 @@ func SendMailParts(ctx context.Context, e Email, subject, body string, files []A
 	return c.Quit()
 }
 
-// buildMessage writes the message: headers, then the text, then the
-// files, each part with CRLF line ends.
-func buildMessage(from *mail.Address, to []string, subject, body string, files []Attachment, now time.Time) []byte {
+// buildMessage writes the message: the headers, then the text (with
+// its HTML version beside it), then the files, with CRLF line ends.
+func buildMessage(from *mail.Address, to []string, m Message, now time.Time) []byte {
 	var b bytes.Buffer
 	h := func(k, v string) { b.WriteString(k + ": " + v + "\r\n") }
 	h("From", from.String())
 	h("To", strings.Join(to, ", "))
-	h("Subject", mime.QEncoding.Encode("utf-8", oneLine(subject)))
+	h("Subject", mime.QEncoding.Encode("utf-8", oneLine(m.Subject)))
 	h("Date", now.Format(time.RFC1123Z))
 	h("Message-ID", "<"+randHex(12)+"@"+domainOf(from.Address)+">")
 	h("MIME-Version", "1.0")
 	h("Auto-Submitted", "auto-generated")
-	text := func() {
-		h("Content-Type", "text/plain; charset=utf-8")
-		h("Content-Transfer-Encoding", "quoted-printable")
-		b.WriteString("\r\n")
-		q := quotedprintable.NewWriter(&b)
-		_, _ = q.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n")))
-		_ = q.Close()
-		b.WriteString("\r\n")
+
+	// writeBody writes the text, or the text and the HTML as
+	// alternatives, through w (nil: straight into the message).
+	writeBody := func(w *multipart.Writer) {
+		if m.HTML == "" {
+			if w == nil {
+				h("Content-Type", "text/plain; charset=utf-8")
+				h("Content-Transfer-Encoding", "quoted-printable")
+				b.WriteString("\r\n")
+				writeQP(&b, m.Text)
+				return
+			}
+			textPart(w, "text/plain", m.Text)
+			return
+		}
+		var alt *multipart.Writer
+		if w == nil {
+			alt = multipart.NewWriter(&b)
+			h("Content-Type", `multipart/alternative; boundary="`+alt.Boundary()+`"`)
+			b.WriteString("\r\n")
+		} else {
+			var ab bytes.Buffer
+			alt = multipart.NewWriter(&ab)
+			defer func() {
+				pw, _ := w.CreatePart(textproto.MIMEHeader{"Content-Type": {`multipart/alternative; boundary="` + alt.Boundary() + `"`}})
+				_, _ = pw.Write(ab.Bytes())
+			}()
+		}
+		textPart(alt, "text/plain", m.Text)
+		textPart(alt, "text/html", m.HTML)
+		_ = alt.Close()
 	}
-	if len(files) == 0 {
-		text()
+	if len(m.Files) == 0 {
+		writeBody(nil)
 		return b.Bytes()
 	}
-	bound := "t66-" + randHex(12)
-	h("Content-Type", `multipart/mixed; boundary="`+bound+`"`)
-	b.WriteString("\r\n--" + bound + "\r\n")
-	text()
-	for _, f := range files {
-		b.WriteString("--" + bound + "\r\n")
+	mw := multipart.NewWriter(&b)
+	h("Content-Type", `multipart/mixed; boundary="`+mw.Boundary()+`"`)
+	b.WriteString("\r\n")
+	writeBody(mw)
+	for _, f := range m.Files {
 		typ := f.Type
 		if typ == "" {
 			typ = "application/octet-stream"
 		}
 		name := mime.QEncoding.Encode("utf-8", oneLine(f.Name))
-		h("Content-Type", typ+`; name="`+name+`"`)
-		h("Content-Disposition", `attachment; filename="`+name+`"`)
-		h("Content-Transfer-Encoding", "base64")
-		b.WriteString("\r\n")
-		writeBase64(&b, f.Data)
+		pw, _ := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {typ + `; name="` + name + `"`},
+			"Content-Disposition":       {`attachment; filename="` + name + `"`},
+			"Content-Transfer-Encoding": {"base64"},
+		})
+		var fb bytes.Buffer
+		writeBase64(&fb, f.Data)
+		_, _ = pw.Write(fb.Bytes())
 	}
-	b.WriteString("--" + bound + "--\r\n")
+	_ = mw.Close()
 	return b.Bytes()
+}
+
+func textPart(w *multipart.Writer, typ, s string) {
+	pw, _ := w.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {typ + "; charset=utf-8"},
+		"Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	var b bytes.Buffer
+	writeQP(&b, s)
+	_, _ = pw.Write(b.Bytes())
+}
+
+func writeQP(b *bytes.Buffer, s string) {
+	q := quotedprintable.NewWriter(b)
+	_, _ = q.Write([]byte(strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n", "\r\n")))
+	_ = q.Close()
+	b.WriteString("\r\n")
 }
 
 func oneLine(s string) string {

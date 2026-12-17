@@ -684,6 +684,9 @@ func serve(args []string, demo bool) {
 		Demo: demo, Check: checker.Check, CheckGated: checker.CheckGated, Exists: checker.Exists, Accounts: checker, LocalTok: tok, DataDir: f.data, Started: time.Now(), Listen: listens}
 	srv.Guard = guard
 	srv.Notify = nt
+	if nt != nil {
+		go srv.RunReports(ctx)
+	}
 	srv.Cust = book
 	costBook, err := billing.Open(filepath.Join(f.data, "cost"))
 	if err != nil {

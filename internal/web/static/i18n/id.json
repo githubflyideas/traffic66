@@ -1248,5 +1248,17 @@
 "nt.url": "Alamat webhook",
 "nt.chat": "ID chat Telegram",
 "nt.note": "Kejadian yang berdekatan dikirim dalam satu pesan, paling banyak 12 pesan per jam; yang menunggu ikut pesan berikutnya.",
-"nt.stats": "{s} terkirim · {f} gagal · {w} menunggu"
+"nt.stats": "{s} terkirim · {f} gagal · {w} menunggu",
+"nt.report": "Laporan terjadwal",
+"nt.report_on": "Kirim laporan lalu lintas lewat e-mail",
+"nt.period": "Periode",
+"nt.per_day": "Hari sebelumnya",
+"nt.per_week": "Minggu sebelumnya (Senin sampai Minggu)",
+"nt.per_month": "Bulan sebelumnya",
+"nt.hour": "Dikirim pukul",
+"nt.report_to": "Penerima laporan",
+"nt.report_to_ph": "kosong: penerima di atas",
+"nt.report_note": "Total, antarmuka, host, aplikasi dan negara teratas, serta temuan periode itu, dengan berkas CSV; lewat server surat di atas.",
+"nt.report_now": "Kirim laporan sekarang",
+"nt.report_sent": "Laporan terkirim"
 }

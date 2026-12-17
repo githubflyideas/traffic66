@@ -1248,5 +1248,17 @@
 "nt.url": "Webhook 位址",
 "nt.chat": "Telegram 聊天 ID",
 "nt.note": "相近的事件合併為一則訊息發送，每小時最多 12 則；等待中的事件隨下一則訊息發出。",
-"nt.stats": "已發送 {s} · 失敗 {f} · 等待 {w}"
+"nt.stats": "已發送 {s} · 失敗 {f} · 等待 {w}",
+"nt.report": "定期報表",
+"nt.report_on": "透過郵件發送流量報表",
+"nt.period": "統計範圍",
+"nt.per_day": "前一天",
+"nt.per_week": "上一週（週一至週日）",
+"nt.per_month": "上個月",
+"nt.hour": "發送時間",
+"nt.report_to": "報表收件者",
+"nt.report_to_ph": "留空：使用上面的收件者",
+"nt.report_note": "包含該週期的總量、介面、主機、應用和國家/地區排行以及發現，並附 CSV 檔案；透過上面的郵件伺服器發送。",
+"nt.report_now": "立即發送一份報表",
+"nt.report_sent": "報表已發送"
 }

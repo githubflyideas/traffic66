@@ -1248,5 +1248,17 @@
 "nt.url": "Endereço do webhook",
 "nt.chat": "ID do chat do Telegram",
 "nt.note": "Eventos próximos saem numa só mensagem, no máximo 12 mensagens por hora; o que espera sai com a próxima.",
-"nt.stats": "{s} enviadas · {f} com falha · {w} aguardando"
+"nt.stats": "{s} enviadas · {f} com falha · {w} aguardando",
+"nt.report": "Relatório agendado",
+"nt.report_on": "Enviar o relatório de tráfego por e-mail",
+"nt.period": "Período",
+"nt.per_day": "O dia anterior",
+"nt.per_week": "A semana anterior (segunda a domingo)",
+"nt.per_month": "O mês anterior",
+"nt.hour": "Enviado às",
+"nt.report_to": "Destinatários do relatório",
+"nt.report_to_ph": "vazio: os destinatários acima",
+"nt.report_note": "Totais, interfaces, principais hosts, aplicações e países, e detecções do período, com um arquivo CSV; pelo servidor de e-mail acima.",
+"nt.report_now": "Enviar um relatório agora",
+"nt.report_sent": "Relatório enviado"
 }

@@ -1248,5 +1248,17 @@
 "nt.url": "Webhook 地址",
 "nt.chat": "Telegram 聊天 ID",
 "nt.note": "相近的事件合并为一条消息发送，每小时最多 12 条；等待中的事件随下一条消息发出。",
-"nt.stats": "已发送 {s} · 失败 {f} · 等待 {w}"
+"nt.stats": "已发送 {s} · 失败 {f} · 等待 {w}",
+"nt.report": "定期报表",
+"nt.report_on": "通过邮件发送流量报表",
+"nt.period": "统计范围",
+"nt.per_day": "前一天",
+"nt.per_week": "上一周（周一至周日）",
+"nt.per_month": "上个月",
+"nt.hour": "发送时间",
+"nt.report_to": "报表收件人",
+"nt.report_to_ph": "留空：使用上面的收件人",
+"nt.report_note": "包含该周期的总量、接口、主机、应用和国家/地区排行以及发现，并附 CSV 文件；通过上面的邮件服务器发送。",
+"nt.report_now": "立即发送一份报表",
+"nt.report_sent": "报表已发送"
 }

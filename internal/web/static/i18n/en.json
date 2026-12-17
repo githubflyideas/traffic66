@@ -1248,5 +1248,17 @@
 "nt.url": "Webhook address",
 "nt.chat": "Telegram chat id",
 "nt.note": "Events that come close together go out in one message, at most 12 messages an hour; what waits goes out with the next one.",
-"nt.stats": "{s} sent · {f} failed · {w} waiting"
+"nt.stats": "{s} sent · {f} failed · {w} waiting",
+"nt.report": "Scheduled report",
+"nt.report_on": "Send the traffic report by e-mail",
+"nt.period": "Covers",
+"nt.per_day": "The day before",
+"nt.per_week": "The week before (Monday to Sunday)",
+"nt.per_month": "The month before",
+"nt.hour": "Sent at",
+"nt.report_to": "Report recipients",
+"nt.report_to_ph": "empty: the recipients above",
+"nt.report_note": "Totals, interfaces, top hosts, applications and countries/regions, and findings of the period, with a CSV file; through the mail server above.",
+"nt.report_now": "Send a report now",
+"nt.report_sent": "Report sent"
 }

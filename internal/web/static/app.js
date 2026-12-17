@@ -1399,7 +1399,7 @@ async function syslogPanel(el) {
 async function notifyPanel(el) {
   const d = await fetch('/api/notify').then(r => r.ok ? r.json() : null).catch(() => null);
   if (!d || !d.available) { el.remove(); return; }
-  const c = d.config || {}, m = c.email || {}, h = c.webhook || {}, st = d.stats || {};
+  const c = d.config || {}, m = c.email || {}, h = c.webhook || {}, r = c.report || {}, st = d.stats || {}, rs = d.report || {};
   const dis = d.registered ? '' : ' disabled';
   const opt = (v, cur, lab) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(lab)}</option>`;
   const when = x => x && !x.startsWith('0001') ? ago(Date.parse(x)) : '';
@@ -1434,7 +1434,16 @@ async function notifyPanel(el) {
       ${fld('ntChat', t('nt.chat'), `<input id="ntChat" value="${esc(h.chat_id || '')}" maxlength="100"${dis}>`)}
     </div>
     <p class="muted" style="margin:0 0 10px;font-size:var(--fs-4)">${esc(t('nt.note'))}</p>
-    ${d.registered ? `<div class="afbtns" style="justify-content:flex-start"><button class="btn primary" id="ntSave">${esc(t('sl.save'))}</button><button class="btn" id="ntTest">${esc(t('sl.test'))}</button><span id="ntMsg" class="slmsg" role="status"></span></div>
+    <h3 class="blh3">${esc(t('nt.report'))}</h3>
+    <div class="slform">
+      <label class="slchk"><input type="checkbox" id="ntRep"${r.enabled ? ' checked' : ''}${dis}> ${esc(t('nt.report_on'))}</label>
+      ${fld('ntPer', t('nt.period'), `<select id="ntPer"${dis}>${(d.periods || []).map(v => opt(v, r.period || 'week', t('nt.per_' + v))).join('')}</select>`)}
+      ${fld('ntHour', t('nt.hour'), `<select id="ntHour"${dis}>${Array.from({length: 24}, (_, i) => opt(i, r.hour ?? 7, String(i).padStart(2, '0') + ':00')).join('')}</select>`)}
+      ${fld('ntRepTo', t('nt.report_to'), `<input id="ntRepTo" value="${esc(r.to || '')}" placeholder="${esc(t('nt.report_to_ph'))}" maxlength="4000"${dis}>`, true)}
+    </div>
+    <p class="muted" style="margin:0 0 10px;font-size:var(--fs-4)">${esc(t('nt.report_note'))}${rs.last_sent && when(rs.last_sent) ? ' · ' + esc(t('sl.last_sent', {t: when(rs.last_sent)})) : ''}
+      ${rs.last_error ? `<br><span class="slerr">${esc(t('sl.last_err', {t: when(rs.last_error_at), e: rs.last_error}))}</span>` : ''}</p>
+    ${d.registered ? `<div class="afbtns" style="justify-content:flex-start"><button class="btn primary" id="ntSave">${esc(t('sl.save'))}</button><button class="btn" id="ntTest">${esc(t('sl.test'))}</button><button class="btn" id="ntRepNow">${esc(t('nt.report_now'))}</button><span id="ntMsg" class="slmsg" role="status"></span></div>
     <p class="slstats">${esc(t('nt.stats', {s: nf(st.sent || 0), f: nf(st.failed || 0), w: nf(st.waiting || 0)}))}${st.last_sent && when(st.last_sent) ? ' · ' + esc(t('sl.last_sent', {t: when(st.last_sent)})) : ''}
       ${st.last_error ? `<br><span class="slerr">${esc(t('sl.last_err', {t: when(st.last_error_at), e: st.last_error}))}</span>` : ''}</p>` : ''}`;
   const chat = () => { $('#ntChat').closest('.afield').hidden = $('#ntFmt').value !== 'telegram'; };
@@ -1447,7 +1456,8 @@ async function notifyPanel(el) {
   const body = () => ({enabled: $('#ntOn').checked, min_sev: +$('#ntSev').value, quiet_min: +$('#ntQuiet').value || 0, base_url: $('#ntBase').value.trim(),
     email: {enabled: $('#ntMail').checked, host: $('#ntHost').value.trim(), port: +$('#ntPort').value || 0, security: $('#ntSec').value,
       user: $('#ntUser').value.trim(), password: $('#ntPass').value, from: $('#ntFrom').value.trim(), to: $('#ntTo').value.trim()},
-    webhook: {enabled: $('#ntHook').checked, format: $('#ntFmt').value, url: $('#ntURL').value.trim(), chat_id: $('#ntChat').value.trim()}});
+    webhook: {enabled: $('#ntHook').checked, format: $('#ntFmt').value, url: $('#ntURL').value.trim(), chat_id: $('#ntChat').value.trim()},
+    report: {enabled: $('#ntRep').checked, period: $('#ntPer').value, hour: +$('#ntHour').value, to: $('#ntRepTo').value.trim()}});
   const post = async (path, b) => {
     const r = await fetch('/api/notify' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: b ? JSON.stringify(b) : undefined});
     const j = await r.json().catch(() => ({}));
@@ -1465,6 +1475,12 @@ async function notifyPanel(el) {
     const err = await post('', body()) || await post('/test');
     await notifyPanel(el);
     msg(!err, err || t('sl.test_ok'));
+  };
+  $('#ntRepNow').onclick = async () => {
+    $('#ntRepNow').disabled = true;
+    const err = await post('', body()) || await post('/report');
+    await notifyPanel(el);
+    msg(!err, err || t('nt.report_sent'));
   };
 }
 

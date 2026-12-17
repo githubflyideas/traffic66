@@ -242,6 +242,7 @@ var apiDocs = map[string]rdoc{
 	"GET /api/notify":                   {summary: "the notification settings, without the mail password and the webhook address (administrator)", resp: sObj(map[string]any{"available": sBool(""), "registered": sBool(""), "config": sAny("enabled, min_sev, quiet_min, base_url, email, webhook"), "password_set": sBool(""), "url_set": sBool(""), "stats": sAny("sent, failed, dropped, waiting, last_sent, last_error")})},
 	"POST /api/notify":                  {summary: "change the notification settings; an empty password or webhook address keeps the saved one (administrator, licence to turn on)", body: sAny("as config in GET /api/notify"), resp: okResp},
 	"POST /api/notify/test":             {summary: "send a test notification with the saved settings (administrator, licence)", resp: okResp},
+	"POST /api/notify/report":           {summary: "send the traffic report of the latest whole period now, with the saved settings (administrator, licence)", resp: sObj(map[string]any{"ok": sBool(""), "period": sStr("")})},
 }
 
 // The utility paths outside /api/: served by this same program, so a

@@ -45,7 +45,22 @@ type Config struct {
 	BaseURL string  `json:"base_url"`
 	Email   Email   `json:"email"`
 	Webhook Webhook `json:"webhook"`
+	// Report is the traffic report sent by e-mail after each day, week
+	// or month, through the mail server above.
+	Report Report `json:"report"`
 }
+
+// Report is when the scheduled report goes out and to whom.
+type Report struct {
+	Enabled bool   `json:"enabled"`
+	Period  string `json:"period"` // see Periods
+	Hour    int    `json:"hour"`   // the hour of the day it is sent, 0 to 23, the server's clock
+	To      string `json:"to"`     // empty: the notification recipients
+}
+
+// Periods are what a report can cover: the day before, the week before
+// (Monday to Sunday) or the month before.
+var Periods = []string{"day", "week", "month"}
 
 // Email is an SMTP server and who the messages go to.
 type Email struct {
@@ -78,7 +93,8 @@ var Formats = []string{"json", "slack", "telegram", "wecom", "feishu"}
 
 // Defaults is a configuration nobody has saved yet.
 func Defaults() Config {
-	return Config{MinSev: 2, QuietMin: 15, Email: Email{Security: "starttls", Port: 587}, Webhook: Webhook{Format: "json"}}
+	return Config{MinSev: 2, QuietMin: 15, Email: Email{Security: "starttls", Port: 587}, Webhook: Webhook{Format: "json"},
+		Report: Report{Period: "week", Hour: 7}}
 }
 
 // Check says what is wrong with a configuration, filling in the ports
@@ -103,21 +119,30 @@ func (c *Config) Check() error {
 		e.Port = map[string]int{"starttls": 587, "tls": 465, "none": 25}[e.Security]
 	}
 	if e.Enabled {
-		if e.Host == "" || strings.ContainsAny(e.Host, " /\r\n") {
-			return errors.New("the mail server is missing or not a host name")
-		}
-		if e.Port < 1 || e.Port > 65535 {
-			return errors.New("the mail server port must be 1 to 65535")
-		}
-		if _, err := mail.ParseAddress(e.From); err != nil {
-			return fmt.Errorf("sender address: %v", err)
-		}
-		to, err := Recipients(e.To)
-		if err != nil {
+		if err := e.CheckServer(); err != nil {
 			return err
 		}
-		if len(to) == 0 {
-			return errors.New("no recipient address")
+		if err := someRecipient(e.To); err != nil {
+			return err
+		}
+	}
+	r := &c.Report
+	if !contains(Periods, r.Period) {
+		return errors.New("unknown report period " + strconv.Quote(r.Period))
+	}
+	if r.Hour < 0 || r.Hour > 23 {
+		return errors.New("the report hour must be 0 to 23")
+	}
+	if r.Enabled {
+		if err := e.CheckServer(); err != nil {
+			return fmt.Errorf("the report is sent by e-mail: %w", err)
+		}
+		to := r.To
+		if strings.TrimSpace(to) == "" {
+			to = e.To
+		}
+		if err := someRecipient(to); err != nil {
+			return fmt.Errorf("report: %w", err)
 		}
 	}
 	h := &c.Webhook
@@ -135,6 +160,31 @@ func (c *Config) Check() error {
 	}
 	if c.Enabled && !e.Enabled && !h.Enabled {
 		return errors.New("turn on e-mail or the webhook")
+	}
+	return nil
+}
+
+// CheckServer says what is wrong with the mail server settings.
+func (e Email) CheckServer() error {
+	if e.Host == "" || strings.ContainsAny(e.Host, " /\r\n") {
+		return errors.New("the mail server is missing or not a host name")
+	}
+	if e.Port < 1 || e.Port > 65535 {
+		return errors.New("the mail server port must be 1 to 65535")
+	}
+	if _, err := mail.ParseAddress(e.From); err != nil {
+		return fmt.Errorf("sender address: %v", err)
+	}
+	return nil
+}
+
+func someRecipient(s string) error {
+	to, err := Recipients(s)
+	if err != nil {
+		return err
+	}
+	if len(to) == 0 {
+		return errors.New("no recipient address")
 	}
 	return nil
 }
