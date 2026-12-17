@@ -54,6 +54,10 @@ type Server struct {
 	// databases, whose update downloads first and should not hold up the
 	// other settings meanwhile.
 	setMu, geoMu sync.Mutex
+	// repMu guards the scheduled report's settings and what it has sent
+	// (reportmail.go); repMem holds them when there is no data directory.
+	repMu  sync.Mutex
+	repMem *reportMailFile
 
 	Store   *store.Store
 	Pipe    *pipeline.Pipeline
@@ -290,6 +294,9 @@ func (s *Server) Handler() http.Handler {
 	adminAPI("GET /api/notify", s.paidOnly("findings", s.getNotify))
 	adminAPI("POST /api/notify", s.paidOnly("findings", setting(&s.setMu, s.putNotify)))
 	adminAPI("POST /api/notify/test", s.paidOnly("findings", s.testNotify))
+	adminAPI("GET /api/report/mail", s.paidOnly("findings", s.getReportMail))
+	adminAPI("POST /api/report/mail", s.paidOnly("findings", setting(&s.setMu, s.putReportMail)))
+	adminAPI("POST /api/report/mail/send", s.paidOnly("findings", s.sendReportNow))
 	api("GET /api/cleanup", s.getCleanup)
 	adminAPI("POST /api/cleanup", s.postCleanup)
 	adminAPI("POST /api/cleanup/exporter", s.postPurgeExporter)
@@ -473,7 +480,8 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"DELETE", "/api/threats/lists"}, {"POST", "/api/racks/device"}, {"POST", "/api/racks/iface"},
 	{"GET", "/api/findings"}, {"POST", "/api/findings"},
 	{"GET", "/api/watches"}, {"POST", "/api/watches/test"}, {"GET", "/api/watches/suggest"},
-	{"GET", "/api/notify"}, {"POST", "/api/notify"}, {"POST", "/api/notify/test"}, {"GET", "/api/cleanup"},
+	{"GET", "/api/notify"}, {"POST", "/api/notify"}, {"POST", "/api/notify/test"},
+	{"GET", "/api/report/mail"}, {"POST", "/api/report/mail"}, {"POST", "/api/report/mail/send"}, {"GET", "/api/cleanup"},
 	{"POST", "/api/cleanup"}, {"POST", "/api/cleanup/exporter"}, {"POST", "/api/cleanup/billing"}, {"GET", "/api/sandbox"},
 	{"POST", "/api/sandbox/files"}, {"DELETE", "/api/sandbox/files"}, {"POST", "/api/sandbox/active"},
 	{"POST", "/api/license"}, {"POST", "/api/logo"}, {"DELETE", "/api/logo"},

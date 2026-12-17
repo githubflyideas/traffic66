@@ -3565,12 +3565,12 @@ views.license = async (el) => {
 // the traffic alerts.
 views.tokens = el => views.account(el);
 views.integrations = async (el) => {
-  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title'], ...(adm() ? [['notify', 'nt.title']] : [])];
+  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title'], ...(adm() ? [['notify', 'nt.title'], ['report', 'rp.title']] : [])];
   const tab = ITABS.some(([v]) => v === state.it) ? state.it : 'syslog';
   const tabs = `<div class="seg settabs" role="tablist">${ITABS.map(([v, k]) =>
     `<button role="tab" data-ittab="${v}" aria-selected="${tab === v}">${esc(t(k))}</button>`).join('')}</div>`;
-  if (tab === 'limits' || tab === 'notify') {
-    const [tk, sk] = tab === 'limits' ? ['lm.title', 'lm.sub'] : ['nt.title', 'nt.sub'];
+  if (tab === 'limits' || tab === 'notify' || tab === 'report') {
+    const [tk, sk] = {limits: ['lm.title', 'lm.sub'], notify: ['nt.title', 'nt.sub'], report: ['rp.title', 'rp.sub']}[tab];
     el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="wlPanel"></div></div>`;
     bindItTabs(el);
     if (!paid()) {
@@ -3578,7 +3578,7 @@ views.integrations = async (el) => {
       return;
     }
     const box = $('#wlPanel');
-    await (tab === 'limits' ? window.T66.watchPanel : window.T66.notifyPanel)?.(box);
+    await {limits: window.T66.watchPanel, notify: window.T66.notifyPanel, report: window.T66.reportMailPanel}[tab]?.(box);
     if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
     return;
   }
