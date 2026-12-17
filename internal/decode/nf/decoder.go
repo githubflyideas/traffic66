@@ -74,6 +74,9 @@ type template struct {
 	options bool
 	// NetFlow v9 option scope fields use their own type space.
 	nf9Scope bool
+	// nsel: a firewall event template (Cisco ASA NSEL: an event field
+	// and the event time). Event logging is never sampled.
+	nsel bool
 }
 
 type heldSet struct {
@@ -93,6 +96,9 @@ type samplerRef struct {
 	hasSampler bool
 	inIf       uint32
 	outIf      uint32
+	// nsel: the record is a firewall event (isNSEL), so with no rate
+	// declared anywhere it is unsampled rather than waiting for one
+	nsel bool
 }
 
 type session struct {
@@ -535,6 +541,9 @@ func (d *Decoder) rateFor(s *session, rec *flow.Record, ref samplerRef, inRecord
 		// declared by the same device in another observation domain (line
 		// cards export under their own ids)
 		rate = d.byAddr[rec.Exporter]
+	}
+	if rate == 0 && ref.nsel {
+		rate = 1
 	}
 	return rate
 }
