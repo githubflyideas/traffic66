@@ -113,6 +113,11 @@ func TestBackupRoundTrip(t *testing.T) {
 		t.Fatalf("verify: %+v %v", got, err)
 	}
 
+	// the original goes first: the restored directory is read on its own,
+	// as on another machine, and not from the files it was copied from
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
 	dest := filepath.Join(t.TempDir(), "restored")
 	if _, aside, err := Restore(out, dest, false); err != nil || aside != "" {
 		t.Fatalf("restore: %q %v", aside, err)
