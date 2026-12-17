@@ -153,3 +153,43 @@ func TestS3RestoreRefusesDamage(t *testing.T) {
 		f.Objs[key] = good
 	}
 }
+
+// A backup that would take the disk below the guard's floor is not
+// started; one into a folder another installation backs up to is refused.
+func TestS3BackupRefusals(t *testing.T) {
+	dir, _ := dataDir(t)
+	s, err := store.Open(store.Options{Dir: dir, Threads: 1, RawDays: 30, RollupDays: 400})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	f := s3test.New()
+	ctx := context.Background()
+	opt := S3Options{Client: s3test.Client(t, f), Version: "9.9.9", Installation: "aaaaaaaaaaaa", KeepFree: 1 << 62}
+	if _, err := BackupS3(ctx, s, dir, opt); err == nil || !strings.Contains(err.Error(), "disk guard") {
+		t.Fatalf("below the floor: %v", err)
+	}
+	if len(f.Objs) != 0 {
+		t.Fatalf("%d objects sent", len(f.Objs))
+	}
+	opt.KeepFree = 0
+	r, err := BackupS3(ctx, s, dir, opt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Manifest.Installation != "aaaaaaaaaaaa" {
+		t.Errorf("manifest installation %q", r.Manifest.Installation)
+	}
+	if at, err := LatestS3(ctx, opt.Client, ""); err != nil || !at.Equal(r.Manifest.Created) {
+		t.Errorf("latest %v (%v), want %v", at, err, r.Manifest.Created)
+	}
+	n := len(f.Objs)
+	other := opt
+	other.Installation, other.Keep = "bbbbbbbbbbbb", 1
+	if _, err := BackupS3(ctx, s, dir, other); err == nil || !strings.Contains(err.Error(), "aaaaaaaa") {
+		t.Fatalf("another installation's folder: %v", err)
+	}
+	if len(f.Objs) != n {
+		t.Errorf("objects %d, want %d: the refused backup changed the folder", len(f.Objs), n)
+	}
+}

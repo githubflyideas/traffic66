@@ -48,6 +48,14 @@ type S3Options struct {
 	// backup succeeds. 0 deletes nothing.
 	Keep    int
 	Version string
+	// KeepFree is the free space the disk guard keeps on the data disk.
+	// The copy of the database is not started when it would take the
+	// disk below that, where the guard would remove flow files for it.
+	KeepFree uint64
+	// Installation is this installation's number. A folder whose latest
+	// backup is another installation's is refused: keeping a number of
+	// backups there would delete the other's.
+	Installation string
 }
 
 // S3File is one object of a backup.
@@ -65,8 +73,10 @@ type S3Manifest struct {
 	ID      string    `json:"id"`
 	Created time.Time `json:"created"`
 	Version string    `json:"version"`
-	DB      S3File    `json:"db"`
-	Raw     []S3File  `json:"raw"`
+	// Installation is the number of the installation that made it.
+	Installation string   `json:"installation,omitempty"`
+	DB           S3File   `json:"db"`
+	Raw          []S3File `json:"raw"`
 	// Missing are flow files the database named that were gone before
 	// they could be copied (removed to free disk space meanwhile).
 	Missing []string `json:"missing,omitempty"`
@@ -118,6 +128,10 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 	known := map[string]S3File{}
 	for i := len(ids) - 1; i >= 0; i-- {
 		if prev, err := loadS3(ctx, c, pre, ids[i]); err == nil {
+			if prev.Installation != "" && opt.Installation != "" && prev.Installation != opt.Installation {
+				return rep, fmt.Errorf("the folder %q of the bucket holds the backups of another installation (%s); give this one a folder of its own with -s3-prefix",
+					strings.TrimSuffix(pre, "/"), short(prev.Installation))
+			}
 			for _, f := range prev.Raw {
 				known[f.Path] = f
 			}
@@ -126,7 +140,11 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 	}
 	// the copy of the database is written on the data disk first
 	tmp := st.SnapshotDir()
-	if need, free := st.DatabaseSize(), diskfree.Free(tmp); free != 0 && uint64(need) > free {
+	if need, free := uint64(st.DatabaseSize()), diskfree.Free(tmp); free != 0 && need+opt.KeepFree > free {
+		if opt.KeepFree > 0 {
+			return rep, fmt.Errorf("the copy of the database needs about %d MB on the data disk on top of the %d MB the disk guard keeps free, and %d MB are free",
+				need>>20, opt.KeepFree>>20, free>>20)
+		}
 		return rep, fmt.Errorf("the copy of the database needs about %d MB on the data disk and %d MB are free", need>>20, free>>20)
 	}
 	work, err := os.MkdirTemp(tmp, "s3backup-")
@@ -142,7 +160,8 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 		return rep, err
 	}
 	now := time.Now().UTC()
-	m := S3Manifest{Format: s3FormatNo, ID: now.Format("20060102T150405Z"), Created: now.Truncate(time.Second), Version: opt.Version}
+	m := S3Manifest{Format: s3FormatNo, ID: now.Format("20060102T150405Z"), Created: now.Truncate(time.Second), Version: opt.Version,
+		Installation: opt.Installation}
 	raw := filepath.Join(dir, "raw") + string(filepath.Separator)
 	for _, f := range files {
 		if !strings.HasPrefix(f.Path, raw) {
@@ -187,6 +206,14 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 		}
 	}
 	return rep, nil
+}
+
+// short is the start of an installation number, enough to tell two apart.
+func short(id string) string {
+	if len(id) > 8 {
+		return id[:8]
+	}
+	return id
 }
 
 // counter hashes and counts what goes through it.
@@ -284,6 +311,21 @@ func loadS3(ctx context.Context, c *s3.Client, pre, id string) (S3Manifest, erro
 		return m, fmt.Errorf("the backup %s is of format %d; this traffic66 reads format %d", id, m.Format, s3FormatNo)
 	}
 	return m, nil
+}
+
+// LatestS3 is when the newest backup under prefix was taken, as its id
+// says; zero when there is none.
+func LatestS3(ctx context.Context, c *s3.Client, prefix string) (time.Time, error) {
+	ids, err := listS3(ctx, c, keyPrefix(prefix))
+	if err != nil {
+		return time.Time{}, err
+	}
+	for i := len(ids) - 1; i >= 0; i-- {
+		if t, err := time.Parse("20060102T150405Z", ids[i]); err == nil {
+			return t, nil
+		}
+	}
+	return time.Time{}, nil
 }
 
 // ListS3 returns the backups under prefix, oldest first.
