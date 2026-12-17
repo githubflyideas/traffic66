@@ -11,7 +11,7 @@ Weboberfläche und einer Terminaloberfläche.
 
 Ihre Verkehrsdaten bleiben auf Ihrem eigenen Server: keine Telemetrie, nichts wird irgendwohin hochgeladen.
 
-Ein Programm, sonst nichts zu installieren: kein Datenbankserver, kein Docker. Läuft auf einer kleinen Maschine.
+Ein Programm, sonst nichts zu installieren: kein Datenbankserver, kein Docker. Läuft auf einer kleinen Maschine. Die x86-64-Builds laufen auf jeder 64-Bit-x86-CPU, auch in älteren virtuellen Maschinen; jede Version wird vor der Veröffentlichung auf einer emulierten Basis-CPU geprüft.
 
 Web- und Terminaloberfläche in 16 Sprachen.
 

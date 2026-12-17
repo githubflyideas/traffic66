@@ -34,8 +34,11 @@ jobs:
             target: darwin-arm64
           - os: macos-15-intel
             target: darwin-amd64
-          # the runner's own MinGW gcc links DuckDB (as in duckdb-go's CI)
-          - os: windows-latest
+          # the runner's own MinGW gcc links DuckDB (as in duckdb-go's CI);
+          # pinned, not windows-latest: a floating image can move its
+          # precompiled runtime above the x86-64 baseline (the baseline
+          # job below guards the Linux build; this pin is the Windows one)
+          - os: windows-2022
             target: windows-amd64
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container || '' }}
@@ -158,6 +161,10 @@ jobs:
             ldflags="-s -w -X main.version=${ver} -X main.buildKind=${kind}"
             tags=""
             export CGO_ENABLED=1
+            # amd64 stays at the x86-64 baseline: no SSE3/BMI/AVX in
+            # the Go code, whatever the runner or a future Go default
+            # would choose. The C side is guarded by the baseline job.
+            case "${{ matrix.target }}" in *-amd64) export GOAMD64=v1 ;; esac
             case "${{ runner.os }}" in
               Linux)
                 # static: libstdc++ linked in, no glibc dependency (kernel 3.2+,
@@ -305,9 +312,37 @@ jobs:
           NODE_PATH="$d/node_modules" node "$GITHUB_WORKSPACE/.github/scripts/browser-smoke.cjs" http://127.0.0.1:18067 ci
           kill %1 || true
 
+  baseline:
+    # The linux-amd64 archive must run on a baseline x86-64 CPU (qemu64:
+    # no SSE3/BMI/AVX), not only on the build machine. This runs the
+    # exact archive the build job produced -- on a release, the official
+    # build -- and the release job needs it, so a build that picked up
+    # newer instructions from the toolchain or a precompiled library
+    # (static glibc/libstdc++, DuckDB) fails here instead of being
+    # published. The demo run exercises DuckDB, not just startup.
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: traffic66-linux-amd64
+      - name: Run on an emulated baseline CPU (qemu64)
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-user
+          tar xzf traffic66-linux-amd64.tar.gz
+          exe="$PWD/traffic66-linux-amd64/traffic66"
+          qemu-x86_64 -cpu qemu64 "$exe" version
+          qemu-x86_64 -cpu qemu64 "$exe" demo -data "$RUNNER_TEMP/demo-baseline" -password ci -addr 127.0.0.1:18068 -listen "" &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          # emulated: give the demo minutes, not seconds, to come up
+          for i in $(seq 1 150); do curl -sf -u admin:ci http://127.0.0.1:18068/api/status >/dev/null && break; sleep 2; done
+          curl -sf -u admin:ci "http://127.0.0.1:18068/api/topn?dim=client&limit=66" -o "$RUNNER_TEMP/topn-baseline.json"
+          head -c 300 "$RUNNER_TEMP/topn-baseline.json"
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.version != '')
-    needs: [build, old-linux, proxy, browser]
+    needs: [build, old-linux, proxy, browser, baseline]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

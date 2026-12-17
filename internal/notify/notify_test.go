@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -84,8 +85,12 @@ func TestSaveLoad(t *testing.T) {
 		t.Fatal(err)
 	}
 	fi, err := os.Stat(filepath.Join(dir, "notify.json"))
-	if err != nil || fi.Mode().Perm() != 0o600 {
-		t.Errorf("settings file %v %v, want mode 600", fi, err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Windows keeps no Unix permission bits: the mode reads 666 there
+	if runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 {
+		t.Errorf("settings file mode %v, want 600", fi.Mode().Perm())
 	}
 	n2, err := Load(dir)
 	if err != nil || n2.Config().SMTPPass != "secret" || !n2.Config().Enabled {

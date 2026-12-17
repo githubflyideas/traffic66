@@ -66,9 +66,7 @@ func (s *Server) putNotify(w http.ResponseWriter, r *http.Request) {
 	c.SMTP, c.From, c.Webhook, c.SMTPUser = strings.TrimSpace(c.SMTP), strings.TrimSpace(c.From), strings.TrimSpace(c.Webhook), strings.TrimSpace(c.SMTPUser)
 	var to []string
 	for _, a := range c.To {
-		for _, p := range strings.FieldsFunc(a, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\n' }) {
-			to = append(to, p)
-		}
+		to = append(to, strings.FieldsFunc(a, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\n' })...)
 	}
 	c.To = to
 	if c.SMTPPass == "" && !in.ClearPass {

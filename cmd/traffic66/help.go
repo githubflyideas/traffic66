@@ -56,6 +56,8 @@ var helps = map[string]cmdHelp{
 		"traffic66 restore -check t66.tar.gz               # check only",
 		"traffic66 restore -data /opt/traffic66/traffic66-data t66.tar.gz",
 		"traffic66 restore -force -data /opt/traffic66/traffic66-data t66.tar.gz",
+		"traffic66 restore -s3-bucket my-bucket -s3-list   # the backups traffic66 took to S3 (-s3-every)",
+		"traffic66 restore -s3-bucket my-bucket -data /opt/traffic66/traffic66-data   # the newest",
 	}},
 	"gen-token": {"traffic66 gen-token [flags]", "Make an API token for a program: it signs in as its user, within its\nscope (read: only look; write: everything the user may do), with the header\nAuthorization: Bearer <token>. Only the token's hash is stored, in\n<data directory>/tokens.json; the secret is printed once.", []string{
 		"traffic66 gen-token -name zabbix                  # a read token for admin",
@@ -86,6 +88,7 @@ var serveFlagGroups = []flagGroup{
 	{"Common options", []string{"addr", "data", "listen", "tls", "http", "user", "password", "retention-days", "min-free"}},
 	{"Collection and data", []string{"capture", "archive-dir", "memory", "no-dns", "dns-upstream"}},
 	{"Reverse proxy", []string{"public-url", "trusted-proxies", "tls-cert", "tls-key"}},
+	{"Backup to S3", []string{"s3-bucket", "s3-every", "s3-keep", "s3-prefix", "s3-region", "s3-endpoint", "s3-path-style"}},
 }
 
 // extFlagGroups groups the flags a separately compiled part added (the
