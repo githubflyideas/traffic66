@@ -242,6 +242,11 @@ var apiDocs = map[string]rdoc{
 	"POST /api/readonly/update":         {summary: "change a read-only account's object or disable it (administrator)", body: roBodyDoc},
 	"POST /api/readonly/password":       {summary: "set a read-only account's password (administrator)", body: roBodyDoc},
 	"DELETE /api/readonly":              {summary: "delete a read-only account (administrator)", params: one(qreq("user", "string", ""))},
+
+	// the scheduled report by email
+	"GET /api/report/mail":       {summary: "the scheduled report settings and the sending so far (administrator, licence)", resp: sObj(map[string]any{"config": sAny("enabled, period, hour, to"), "state": sAny("sent_period, sent_from, last_sent, last_error, last_error_at"), "periods": sArr(sStr(""), ""), "mail_set": sBool("a mail server is set for the traffic alerts"), "alert_to": sArr(sStr(""), "")})},
+	"POST /api/report/mail":      {summary: "replace the scheduled report settings (administrator, licence)", body: sObj(map[string]any{"enabled": sBool(""), "period": sStr("day, week or month"), "hour": sInt("0 to 23, on the server's clock"), "to": sArr(sStr("email address; empty: the traffic alert recipients"), "")}, "period"), resp: sAny("as GET /api/report/mail")},
+	"POST /api/report/mail/send": {summary: "send the report of the latest whole period now (administrator, licence)", resp: sObj(map[string]any{"sent": sBool(""), "period": sStr("")})},
 }
 
 // The utility paths outside /api/: served by this same program, so a

@@ -184,4 +184,51 @@ async function notifyPanel(box) {
   };
 }
 window.T66.notifyPanel = notifyPanel;
+
+// The scheduled report, on its own tab of the Integrations page: the
+// report page of the day, week or month before, sent by email through the
+// mail server of the traffic alerts. Administrators only.
+async function reportMailPanel(box) {
+  const d = await fetch('/api/report/mail').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!d) { box.remove(); return; }
+  const c = d.config || {}, st = d.state || {};
+  const when = x => x && !x.startsWith('0001') ? new Intl.DateTimeFormat(window.T66.LANG, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(x)) : '';
+  const opt = (v, cur, lab) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(lab)}</option>`;
+  const hours = Array.from({length: 24}, (_, h) => opt(String(h), String(c.hour ?? 7), String(h).padStart(2, '0') + ':00')).join('');
+  box.innerHTML = `<div class="ph"><h2>${esc(t('rp.title'))}</h2><span class="sub">${esc(t('rp.sub'))}</span>
+      <span class="slstate ${c.enabled ? 'on' : ''}">${esc(t(c.enabled ? 'sl.on' : 'sl.off'))}</span></div>
+    ${d.mail_set ? '' : `<p class="slerr">${esc(t('rp.no_mail', {tab: t('nt.title')}))}</p>`}
+    <div class="slform">
+      <label class="slchk"><input type="checkbox" id="rpOn"${c.enabled ? ' checked' : ''}> ${esc(t('rp.enabled'))}</label>
+      <div class="afield"><label for="rpPeriod">${esc(t('rp.period'))}</label><select id="rpPeriod">${(d.periods || ['day', 'week', 'month']).map(v => opt(v, c.period || 'week', t('rp.' + v))).join('')}</select></div>
+      <div class="afield"><label for="rpHour">${esc(t('rp.hour'))}</label><select id="rpHour">${hours}</select></div>
+      <div class="afield slwide"><label for="rpTo">${esc(t('rp.to'))}</label><input id="rpTo" value="${esc((c.to || []).join(', '))}" placeholder="${esc((d.alert_to || []).join(', '))}" maxlength="2000"></div>
+      <p class="muted slwide" style="grid-column:span 3;margin:0;font-size:var(--fs-4)">${esc(t('rp.help'))}</p>
+    </div>
+    <div class="afbtns" style="justify-content:flex-start"><button class="btn primary" id="rpSave">${esc(t('sl.save'))}</button><button class="btn" id="rpNow"${d.mail_set ? '' : ' disabled'}>${esc(t('rp.send_now'))}</button><span id="rpMsg" class="slmsg" role="status"></span></div>
+    <p class="slstats">${when(st.last_sent) ? esc(t('sl.last_sent', {t: when(st.last_sent)})) : ''}
+      ${st.last_error ? `<br><span class="slerr">${esc(t('sl.last_err', {t: when(st.last_error_at), e: st.last_error}))}</span>` : ''}</p>`;
+  const g = id => box.querySelector(id);
+  const msg = (ok, text) => { const m = g('#rpMsg'); m.className = 'slmsg ' + (ok ? 'ok' : 'bad'); m.textContent = text; };
+  const post = async (path, b) => {
+    const r = await fetch('/api/report/mail' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: b ? JSON.stringify(b) : undefined});
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? [null, j] : [j.message || failText(r, j), j];
+  };
+  const save = async () => (await post('', {enabled: g('#rpOn').checked, period: g('#rpPeriod').value, hour: +g('#rpHour').value, to: [g('#rpTo').value]}))[0];
+  g('#rpSave').onclick = async () => {
+    const err = await save();
+    if (err) { msg(false, err); return; }
+    await reportMailPanel(box); box.querySelector('#rpMsg') && msg(true, t('sl.saved'));
+  };
+  // sends with what is saved: save first, so what is on screen is what is sent
+  g('#rpNow').onclick = async () => {
+    msg(true, '…');
+    let err = await save(), j = {};
+    if (!err) [err, j] = await post('/send');
+    await reportMailPanel(box);
+    if (box.querySelector('#rpMsg')) msg(!err, err || t('rp.sent', {p: j.period || ''}));
+  };
+}
+window.T66.reportMailPanel = reportMailPanel;
 })();

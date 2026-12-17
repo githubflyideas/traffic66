@@ -155,6 +155,18 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 		}
 		q.Filters = append(q.Filters, store.Filter{Field: "iface", Value: only})
 	}
+	out, err := s.buildReport(q, only)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// buildReport gathers the report over q, for one interface when only is
+// set (the filter on q already says so).
+func (s *Server) buildReport(q store.Query, only string) (reportOut, error) {
+	var err error
 	span := q.To.Sub(q.From)
 	out := reportOut{
 		From: q.From.UnixMilli(), To: q.To.UnixMilli(), SpanS: int64(span.Seconds()),
@@ -162,16 +174,14 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 		Findings: map[string]int{"high": 0, "medium": 0, "low": 0},
 	}
 	if out.Totals, err = s.Store.Totals(q); err != nil {
-		fail(w, err)
-		return
+		return out, err
 	}
 	if span > 0 {
 		out.AvgBps = float64(out.Totals.Wire) * 8 / span.Seconds()
 	}
 	step, times, bps, err := s.totalSeries(q)
 	if err != nil {
-		fail(w, err)
-		return
+		return out, err
 	}
 	out.Step = step
 	for i, v := range bps {
@@ -183,8 +193,7 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 
 	list, err := s.Store.Interfaces(q)
 	if err != nil {
-		fail(w, err)
-		return
+		return out, err
 	}
 	for _, f := range list {
 		k := ifKey(f.Exporter, f.IfIndex)
@@ -249,8 +258,7 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 
 	fs, err := s.Store.Findings(store.FindingQuery{From: q.From, To: q.To, Status: "all", Limit: 1000})
 	if err != nil {
-		fail(w, err)
-		return
+		return out, err
 	}
 	name := map[int]string{3: "high", 2: "medium", 1: "low"}
 	for _, f := range fs {
@@ -262,7 +270,7 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 		fs = fs[:20]
 	}
 	out.Top = fs
-	writeJSON(w, http.StatusOK, out)
+	return out, nil
 }
 
 // checkIface refuses an interface that is not written as the store's
