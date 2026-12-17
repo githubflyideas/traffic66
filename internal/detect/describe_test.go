@@ -20,4 +20,9 @@ func TestDescribeEveryKind(t *testing.T) {
 	if got := Describe(Summary{Kind: KindGeo, Src: "10.0.0.5", Dst: "203.0.113.9", Country: "KP"}); !strings.Contains(got, "in KP") {
 		t.Error(got)
 	}
+	// a lateral finding names the port, not one host: it covers every host
+	// reached on it
+	if got := Describe(Summary{Kind: KindLateral, Src: "10.0.0.5", Port: "445"}); got != "10.0.0.5 reached other hosts on port 445, a service never offered there before" {
+		t.Error(got)
+	}
 }

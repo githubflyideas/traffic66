@@ -39,6 +39,7 @@ import (
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/flow"
 	"github.com/githubflyideas/traffic66/internal/license"
+	"github.com/githubflyideas/traffic66/internal/notify"
 	"github.com/githubflyideas/traffic66/internal/pipeline"
 	"github.com/githubflyideas/traffic66/internal/sandbox"
 	"github.com/githubflyideas/traffic66/internal/sim"
@@ -564,12 +565,14 @@ func serve(args []string, demo bool) {
 	if err := api.LoadGeoPolicy(f.data, det); err != nil {
 		log.Printf("country/region policy: %v", err)
 	}
+	var nt *notify.Notifier
 	if offline == nil {
 		for _, x := range extServe {
 			if stop := x(serveExt{data: f.data, lic: lic, det: det}); stop != nil {
 				defer stop()
 			}
 		}
+		nt = startNotify(ctx, f.data, det, col, inv)
 	}
 	if demo {
 		backfillDemo(pipe, st)
@@ -680,6 +683,7 @@ func serve(args []string, demo bool) {
 	srv := &api.Server{Store: st, Pipe: pipe, Col: col, Inv: inv, ASN: asn, Thr: thr, DNS: dns, Det: det, Static: web.FS(), Version: version, BuildKind: buildKind,
 		Demo: demo, Check: checker.Check, CheckGated: checker.CheckGated, Exists: checker.Exists, Accounts: checker, LocalTok: tok, DataDir: f.data, Started: time.Now(), Listen: listens}
 	srv.Guard = guard
+	srv.Notify = nt
 	srv.Cust = book
 	costBook, err := billing.Open(filepath.Join(f.data, "cost"))
 	if err != nil {
@@ -1522,4 +1526,39 @@ func storeHelp(err error, dir string) string {
 		"\n     (the damaged directory is moved aside, never deleted)" +
 		"\n  2. with no snapshot, move " + dir + " aside and start with an empty one; nothing is deleted, and the old files stay readable" +
 		"\n  A running traffic66 on the same directory, or no free disk space, gives the same message: check those first."
+}
+
+// startNotify starts the notifications: the findings the detector makes,
+// after whatever else receives them, and the devices that stop sending.
+// They are sent where the registered pages are open, as the findings are.
+func startNotify(ctx context.Context, data string, det *detect.Detector, col *collector.Collector, inv *enrich.Inventory) *notify.Notifier {
+	nt := notify.New(filepath.Join(data, "notify.json"))
+	nt.Allowed = det.Paid
+	prev := det.OnFinding
+	det.OnFinding = func(fi store.Finding) {
+		if prev != nil {
+			prev(fi)
+		}
+		nt.Finding(fi)
+	}
+	go nt.Run(ctx)
+	ex := &notify.Exporters{N: nt,
+		Seen: func() map[string]time.Time {
+			m := map[string]time.Time{}
+			for _, si := range col.Sources() {
+				if si.LastSeen.After(m[si.Exporter]) {
+					m[si.Exporter] = si.LastSeen
+				}
+			}
+			return m
+		},
+		Name: func(addr string) string {
+			if a, err := netip.ParseAddr(addr); err == nil {
+				return inv.Device(a)
+			}
+			return ""
+		},
+	}
+	go ex.Run(ctx)
+	return nt
 }

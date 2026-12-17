@@ -1393,6 +1393,81 @@ async function syslogPanel(el) {
 }
 
 
+// Notifications: an e-mail or a chat message when something needs a
+// person. Only an administrator sees it; the password and the webhook
+// address are never shown again, and an empty field keeps them.
+async function notifyPanel(el) {
+  const d = await fetch('/api/notify').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!d || !d.available) { el.remove(); return; }
+  const c = d.config || {}, m = c.email || {}, h = c.webhook || {}, st = d.stats || {};
+  const dis = d.registered ? '' : ' disabled';
+  const opt = (v, cur, lab) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(lab)}</option>`;
+  const when = x => x && !x.startsWith('0001') ? ago(Date.parse(x)) : '';
+  const fmtLab = {json: 'JSON', slack: 'Slack / Mattermost / Google Chat', telegram: 'Telegram', wecom: 'WeCom / DingTalk', feishu: 'Feishu / Lark'};
+  const secLab = {starttls: 'STARTTLS', tls: 'TLS', none: t('nt.sec_none')};
+  const fld = (id, lab, input, wide) => `<div class="afield${wide ? ' slwide' : ''}"><label for="${id}">${esc(lab)}</label>${input}</div>`;
+  el.innerHTML = `<div class="ph"><h2>${esc(t('nt.title'))}</h2><span class="sub">${esc(t('nt.sub'))}</span>
+      ${d.registered ? `<span class="slstate ${c.enabled ? 'on' : ''}">${esc(t(c.enabled ? 'sl.on' : 'sl.off'))}</span>` : ''}</div>
+    ${d.registered ? '' : `<div class="verdict warn" style="margin:0 0 12px">${esc(t('nt.locked'))}</div>`}
+    <div class="slform">
+      <label class="slchk"><input type="checkbox" id="ntOn"${c.enabled ? ' checked' : ''}${dis}> ${esc(t('nt.enabled'))}</label>
+      ${fld('ntSev', t('nt.min_sev'), `<select id="ntSev"${dis}>${opt(0, c.min_sev, t('nt.no_findings'))}${[1, 2, 3].map(v => opt(v, c.min_sev, t('sev.' + SEV[v]))).join('')}</select>`)}
+      ${fld('ntQuiet', t('nt.quiet'), `<input id="ntQuiet" type="number" min="0" max="10080" value="${+c.quiet_min || 0}"${dis}>`, true)}
+      ${fld('ntBase', t('sl.base_url'), `<input id="ntBase" value="${esc(c.base_url || '')}" placeholder="https://flows.example.com" maxlength="255"${dis}>`, true)}
+    </div>
+    <h3 class="blh3">${esc(t('nt.email'))}</h3>
+    <div class="slform">
+      <label class="slchk"><input type="checkbox" id="ntMail"${m.enabled ? ' checked' : ''}${dis}> ${esc(t('nt.email_on'))}</label>
+      ${fld('ntHost', t('nt.host'), `<input id="ntHost" value="${esc(m.host || '')}" placeholder="smtp.example.com" maxlength="255" autocomplete="off"${dis}>`)}
+      ${fld('ntSec', t('nt.security'), `<select id="ntSec"${dis}>${(d.securities || []).map(v => opt(v, m.security || 'starttls', secLab[v] || v)).join('')}</select>`)}
+      ${fld('ntPort', t('nt.port'), `<input id="ntPort" type="number" min="1" max="65535" value="${+m.port || ''}"${dis}>`)}
+      ${fld('ntFrom', t('nt.from'), `<input id="ntFrom" value="${esc(m.from || '')}" placeholder="traffic66 &lt;noc@example.com&gt;" maxlength="255"${dis}>`)}
+      ${fld('ntUser', t('nt.user'), `<input id="ntUser" value="${esc(m.user || '')}" maxlength="255" autocomplete="off"${dis}>`)}
+      ${fld('ntPass', t('nt.password'), `<input id="ntPass" type="password" autocomplete="new-password" placeholder="${esc(d.password_set ? t('nt.kept') : '')}"${dis}>`)}
+      ${fld('ntTo', t('nt.to'), `<input id="ntTo" value="${esc(m.to || '')}" placeholder="noc@example.com, oncall@example.com" maxlength="4000"${dis}>`, true)}
+    </div>
+    <h3 class="blh3">${esc(t('nt.webhook'))}</h3>
+    <div class="slform">
+      <label class="slchk"><input type="checkbox" id="ntHook"${h.enabled ? ' checked' : ''}${dis}> ${esc(t('nt.webhook_on'))}</label>
+      ${fld('ntFmt', t('sl.format'), `<select id="ntFmt"${dis}>${(d.formats || []).map(v => opt(v, h.format || 'json', fmtLab[v] || v)).join('')}</select>`)}
+      ${fld('ntURL', t('nt.url'), `<input id="ntURL" autocomplete="off" spellcheck="false" maxlength="2000" placeholder="${esc(d.url_set ? h.url + ' ' + t('nt.kept') : 'https://')}"${dis}>`, true)}
+      ${fld('ntChat', t('nt.chat'), `<input id="ntChat" value="${esc(h.chat_id || '')}" maxlength="100"${dis}>`)}
+    </div>
+    <p class="muted" style="margin:0 0 10px;font-size:var(--fs-4)">${esc(t('nt.note'))}</p>
+    ${d.registered ? `<div class="afbtns" style="justify-content:flex-start"><button class="btn primary" id="ntSave">${esc(t('sl.save'))}</button><button class="btn" id="ntTest">${esc(t('sl.test'))}</button><span id="ntMsg" class="slmsg" role="status"></span></div>
+    <p class="slstats">${esc(t('nt.stats', {s: nf(st.sent || 0), f: nf(st.failed || 0), w: nf(st.waiting || 0)}))}${st.last_sent && when(st.last_sent) ? ' · ' + esc(t('sl.last_sent', {t: when(st.last_sent)})) : ''}
+      ${st.last_error ? `<br><span class="slerr">${esc(t('sl.last_err', {t: when(st.last_error_at), e: st.last_error}))}</span>` : ''}</p>` : ''}`;
+  const chat = () => { $('#ntChat').closest('.afield').hidden = $('#ntFmt').value !== 'telegram'; };
+  chat();
+  $('#ntFmt').onchange = chat;
+  // a port nobody typed follows the security chosen
+  $('#ntSec').onchange = () => { const p = $('#ntPort'); if (!p.value || ['25', '465', '587'].includes(p.value)) p.value = {starttls: 587, tls: 465, none: 25}[$('#ntSec').value]; };
+  if (!d.registered) return;
+  const msg = (ok, text) => { const x = $('#ntMsg'); x.className = 'slmsg ' + (ok ? 'ok' : 'bad'); x.textContent = text; };
+  const body = () => ({enabled: $('#ntOn').checked, min_sev: +$('#ntSev').value, quiet_min: +$('#ntQuiet').value || 0, base_url: $('#ntBase').value.trim(),
+    email: {enabled: $('#ntMail').checked, host: $('#ntHost').value.trim(), port: +$('#ntPort').value || 0, security: $('#ntSec').value,
+      user: $('#ntUser').value.trim(), password: $('#ntPass').value, from: $('#ntFrom').value.trim(), to: $('#ntTo').value.trim()},
+    webhook: {enabled: $('#ntHook').checked, format: $('#ntFmt').value, url: $('#ntURL').value.trim(), chat_id: $('#ntChat').value.trim()}});
+  const post = async (path, b) => {
+    const r = await fetch('/api/notify' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: b ? JSON.stringify(b) : undefined});
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? null : j.code === 'not_registered' ? t('nt.locked') : failText(r, j);
+  };
+  $('#ntSave').onclick = async () => {
+    const err = await post('', body());
+    if (err) { msg(false, err); return; }
+    await notifyPanel(el); msg(true, t('sl.saved'));
+  };
+  // the test sends with what is saved: save first, so what is on screen
+  // is what is tried
+  $('#ntTest').onclick = async () => {
+    $('#ntTest').disabled = true;
+    const err = await post('', body()) || await post('/test');
+    await notifyPanel(el);
+    msg(!err, err || t('sl.test_ok'));
+  };
+}
+
 // LDAP / AD sign-in: where people are checked and which groups let them
 // in. Built only into registered releases (the panel goes when /api/ldap
 // is not there); the local administrator alone changes it, and the test
@@ -3560,11 +3635,12 @@ views.license = async (el) => {
   };
   }
 };
-// Integrations has two tabs: what traffic66 hands to other systems
-// (syslog, embedded charts, read-only accounts), and the traffic limits.
+// Integrations: what traffic66 hands to other systems (syslog,
+// notifications, embedded charts, read-only accounts), and the traffic
+// limits, each a tab of its own.
 views.tokens = el => views.account(el);
 views.integrations = async (el) => {
-  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title']];
+  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['notify', 'nt.title'], ['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title']];
   const tab = ITABS.some(([v]) => v === state.it) ? state.it : 'syslog';
   const tabs = `<div class="seg settabs" role="tablist">${ITABS.map(([v, k]) =>
     `<button role="tab" data-ittab="${v}" aria-selected="${tab === v}">${esc(t(k))}</button>`).join('')}</div>`;
@@ -3583,7 +3659,7 @@ views.integrations = async (el) => {
   el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="itPanel"></div></div>`;
   bindItTabs(el);
   const box = $('#itPanel');
-  await (tab === 'syslog' ? syslogPanel : tab === 'embed' ? embedPanel : roPanel)(box);
+  await (tab === 'syslog' ? syslogPanel : tab === 'notify' ? notifyPanel : tab === 'embed' ? embedPanel : roPanel)(box);
   if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
 };
 function bindItTabs(el) {

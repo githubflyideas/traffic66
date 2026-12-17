@@ -239,6 +239,9 @@ var apiDocs = map[string]rdoc{
 	"POST /api/readonly/update":         {summary: "change a read-only account's object or disable it (administrator)", body: roBodyDoc},
 	"POST /api/readonly/password":       {summary: "set a read-only account's password (administrator)", body: roBodyDoc},
 	"DELETE /api/readonly":              {summary: "delete a read-only account (administrator)", params: one(qreq("user", "string", ""))},
+	"GET /api/notify":                   {summary: "the notification settings, without the mail password and the webhook address (administrator)", resp: sObj(map[string]any{"available": sBool(""), "registered": sBool(""), "config": sAny("enabled, min_sev, quiet_min, base_url, email, webhook"), "password_set": sBool(""), "url_set": sBool(""), "stats": sAny("sent, failed, dropped, waiting, last_sent, last_error")})},
+	"POST /api/notify":                  {summary: "change the notification settings; an empty password or webhook address keeps the saved one (administrator, licence to turn on)", body: sAny("as config in GET /api/notify"), resp: okResp},
+	"POST /api/notify/test":             {summary: "send a test notification with the saved settings (administrator, licence)", resp: okResp},
 }
 
 // The utility paths outside /api/: served by this same program, so a

@@ -35,6 +35,7 @@ import (
 	"github.com/githubflyideas/traffic66/internal/dnsres"
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/license"
+	"github.com/githubflyideas/traffic66/internal/notify"
 	"github.com/githubflyideas/traffic66/internal/pipeline"
 	"github.com/githubflyideas/traffic66/internal/sandbox"
 	"github.com/githubflyideas/traffic66/internal/store"
@@ -64,6 +65,7 @@ type Server struct {
 	Thr     *enrich.Threats
 	DNS     *dnsres.Resolver
 	Det     *detect.Detector
+	Notify  *notify.Notifier // e-mail and webhook notifications; nil where there are none
 	SB      *sandbox.Sandbox // offline analysis of capture files
 	Offline bool             // started on capture files (traffic66 file.pcap): no live data
 	License *license.Checker // trial or licence state for the page footer
@@ -335,6 +337,9 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/statements/file", s.paidOnly("statements", s.getStatementFile))
 	api("GET /api/statements/verify", s.paidOnly("statements", s.verifyStatements))
 	adminAPI("POST /api/statements", s.paidOnly("statements", s.postStatement))
+	adminAPI("GET /api/notify", s.getNotify)
+	adminAPI("POST /api/notify", setting(&s.setMu, s.putNotify))
+	adminAPI("POST /api/notify/test", s.testNotify)
 	adminAPI("GET /api/readonly", s.listReadonly)
 	adminAPI("POST /api/readonly", s.createReadonly)
 	adminAPI("POST /api/readonly/update", s.updateReadonly)
@@ -486,6 +491,7 @@ var apiRouteTable = []struct{ method, pat string }{
 	{"GET", "/api/statements"}, {"GET", "/api/statements/file"}, {"GET", "/api/statements/verify"}, {"POST", "/api/statements"},
 	{"GET", "/api/readonly"}, {"POST", "/api/readonly"}, {"POST", "/api/readonly/update"},
 	{"POST", "/api/readonly/password"}, {"DELETE", "/api/readonly"},
+	{"GET", "/api/notify"}, {"POST", "/api/notify"}, {"POST", "/api/notify/test"},
 }
 
 // matchTemplate reports whether path fits a route template; a {name}

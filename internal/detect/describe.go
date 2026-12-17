@@ -33,6 +33,10 @@ func Describe(s Summary) string {
 	case KindBrute:
 		return fmt.Sprintf("%s tried to log in to %s again and again", who, target)
 	case KindLateral:
+		if s.Dst == "" {
+			// one finding covers every host reached on the port
+			return fmt.Sprintf("%s reached other hosts on port %s, a service never offered there before", who, s.Port)
+		}
 		return fmt.Sprintf("%s reached %s, a service never offered there before", who, target)
 	case KindExfil:
 		return fmt.Sprintf("%s uploaded %s to %s, a destination it had not used before", who, sizeText(s.Bytes), s.Dst)
