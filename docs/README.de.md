@@ -176,6 +176,10 @@ Für den normalen Betrieb sind keine Parameter nötig: einfach `./traffic66` sta
 
 <img src="images/paths.png" alt="Flow-Pfade" width="49%"> <img src="images/findings.png" alt="Funde" width="49%">
 
+## Roadmap
+
+- Neuschreibung in Rust — geplant.
+
 ## Vollständiges Handbuch
 
 In der Weboberfläche: **Hilfe** im Menü. Auf GitHub: [MANUAL.de.md](MANUAL.de.md)

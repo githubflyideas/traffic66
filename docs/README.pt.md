@@ -176,6 +176,10 @@ O uso normal não precisa de parâmetros: basta executar `./traffic66`. As opç�
 
 <img src="images/paths.png" alt="Caminhos de fluxo" width="49%"> <img src="images/findings.png" alt="Achados" width="49%">
 
+## Roteiro
+
+- Reescrita em Rust — programada.
+
 ## Manual completo
 
 Na interface web: **Ajuda** no menu. No GitHub: [MANUAL.pt.md](MANUAL.pt.md)

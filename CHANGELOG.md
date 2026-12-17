@@ -3,7 +3,7 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
-## Unreleased
+## 2.27.0
 
 - **Billing: the 95th percentile over five-minute points.** The billing summaries hold five-minute rows, and the billing page takes the 95th percentile over five-minute points whatever the chart's buckets are, as providers and customers compute it. Previously an hour with one busy five minutes was averaged and the figure came out low. Ranges before the upgrade are still read by the hour. Frozen statements keep their figures. The summaries keep traffic by address only for our own addresses (inventory networks, product VIPs, pools and named hosts; every address when no network is defined).
 - **Bounded hourly summaries.** Each completed hour keeps its 20,000 largest conversations (plus every conversation a threat list flagged) and its 20,000 largest remote addresses per role; the rest is folded into `*` rows with exact sums, so no total changes. Our own addresses are never folded. Top lists leave the `*` rows out, and the overview's count of remote hosts is shown as a lower bound (≥) for hours that were folded.

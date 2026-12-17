@@ -160,6 +160,10 @@ macOS: run `xattr -dr com.apple.quarantine .` in the folder first. PowerShell: u
 
 **Forgot the password?** Stop traffic66 and run `./traffic66 passwd` (add `-data DIR` if used).
 
+## Roadmap
+
+- Rust rewrite — scheduled.
+
 ## Manual
 
 Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)

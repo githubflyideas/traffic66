@@ -175,6 +175,10 @@ end
 
 <img src="images/paths.png" alt="Пути потоков" width="49%"> <img src="images/findings.png" alt="Находки" width="49%">
 
+## Дорожная карта
+
+- Переписывание на Rust — запланировано.
+
 ## Полное руководство
 
 В веб-интерфейсе: **Справка** в меню. На GitHub: [MANUAL.ru.md](MANUAL.ru.md)

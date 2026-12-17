@@ -173,6 +173,10 @@ end
 
 <img src="images/paths.png" alt="フローパス" width="49%"> <img src="images/findings.png" alt="検出" width="49%">
 
+## ロードマップ
+
+- Rust での書き直し — 予定済み。
+
 ## 完全なマニュアル
 
 Web UI のメニューの **ヘルプ**、GitHub では： [MANUAL.ja.md](MANUAL.ja.md)

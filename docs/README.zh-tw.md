@@ -173,6 +173,10 @@ end
 
 <img src="images/paths.png" alt="流路徑" width="49%"> <img src="images/findings.png" alt="發現" width="49%">
 
+## 路線圖
+
+- Rust 重寫——已排期。
+
 ## 完整手冊
 
 Web 介面選單中的 **說明**；GitHub 上： [MANUAL.zh-tw.md](MANUAL.zh-tw.md)

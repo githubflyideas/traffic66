@@ -175,6 +175,10 @@ end
 
 <img src="images/paths.png" alt="Flow paths" width="49%"> <img src="images/findings.png" alt="Findings" width="49%">
 
+## রোডম্যাপ
+
+- Rust-এ পুনর্লিখন — নির্ধারিত।
+
 ## সম্পূর্ণ ম্যানুয়াল
 
 web UI-এর মেনুতে **সহায়তা**। GitHub-এ: [MANUAL.bn.md](MANUAL.bn.md)
