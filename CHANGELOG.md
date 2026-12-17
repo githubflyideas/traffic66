@@ -3,9 +3,15 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
-## Unreleased
+## 2.28.0
 
 - **Mail and webhook alerts (Enterprise, MSP).** A new Traffic alerts tab under Integrations sends a mail and a webhook (JSON, WeCom, DingTalk, Feishu or Slack) when one of the busiest single addresses surges or drops. Only product VIPs whose usual traffic reaches a threshold are watched (default 3 Gbit/s, surge 100 %, drop 50 %, 10 minutes), at most 30 messages an hour, no message on recovery; every value is set on the page. A drop is not reported while a device that usually exports sends nothing.
+- **Backup to S3 while running.** With `-s3-bucket` and `-s3-every`, traffic66 backs itself up to Amazon S3 or an S3-compatible store (`-s3-endpoint`) without stopping: the database as it was at one moment, the small files, and each flow file once (a later backup sends only the hours sealed since). `-s3-keep` deletes older backups; without it nothing is deleted. `traffic66 restore -s3-bucket` lists and restores them, checking every file against its SHA-256.
+- **Restore into another directory.** A data directory restored somewhere else, or moved, showed no flow detail, though every flow file was there: the files were looked for in the old place. They are now found where the directory is.
+
+## 2.27.0
+
+- **Baseline x86-64 builds.** The amd64 downloads are built for the original x86-64 instruction set, and before a release is published the pipeline runs the Linux amd64 build on an emulated baseline CPU, database included. A build that needs a newer CPU now fails the release instead of reaching a machine that cannot start it.
 - **Billing: the 95th percentile over five-minute points.** The billing summaries hold five-minute rows, and the billing page takes the 95th percentile over five-minute points whatever the chart's buckets are, as providers and customers compute it. Previously an hour with one busy five minutes was averaged and the figure came out low. Ranges before the upgrade are still read by the hour. Frozen statements keep their figures. The summaries keep traffic by address only for our own addresses (inventory networks, product VIPs, pools and named hosts; every address when no network is defined).
 - **Bounded hourly summaries.** Each completed hour keeps its 20,000 largest conversations (plus every conversation a threat list flagged) and its 20,000 largest remote addresses per role; the rest is folded into `*` rows with exact sums, so no total changes. Our own addresses are never folded. Top lists leave the `*` rows out, and the overview's count of remote hosts is shown as a lower bound (≥) for hours that were folded.
 - **Top lists for short ranges from the summaries.** The summaries by dimension (application, port, country, protocol, direction, device, segment, encapsulation, VLAN, AS) are kept by the minute from the upgrade on, so a Top list over any range that starts after it is read from them instead of scanning the flow records. Retention folds minute rows into hours once the flow records of those hours expire. The data format goes to 2: an older version refuses the data directory after this upgrade.

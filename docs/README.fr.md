@@ -11,7 +11,7 @@ dans une interface terminal.
 
 Vos données de trafic restent sur votre propre serveur : aucune télémétrie, rien n’est envoyé nulle part.
 
-Un seul programme, rien d'autre à installer : pas de serveur de base de données, pas de Docker. Il tourne sur une petite machine.
+Un seul programme, rien d'autre à installer : pas de serveur de base de données, pas de Docker. Il tourne sur une petite machine. Les versions x86-64 tournent sur tout CPU x86 64 bits, y compris les anciennes machines virtuelles ; chaque version est vérifiée sur un CPU de base émulé avant publication.
 
 Interface web et terminal en 16 langues.
 

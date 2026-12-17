@@ -62,7 +62,22 @@ func restoreCmd(args []string) {
 	data := fs.String("data", defaultDir("traffic66-data"), "data directory to restore into")
 	force := fs.Bool("force", false, "when the data directory is not empty, move it aside (never deleted) and restore")
 	check := fs.Bool("check", false, "only check the snapshot against its checksums; restore nothing")
+	s3f := addS3Flags(fs)
+	s3id := fs.String("s3-backup", "", "the S3 backup to restore, by its name from -s3-list; empty is the newest")
+	s3list := fs.Bool("s3-list", false, "list the S3 backups in the bucket; restore nothing")
 	fs.Parse(args)
+	if s3f.bucket != "" {
+		if fs.NArg() != 0 || *check {
+			fmt.Fprintln(os.Stderr, "restore: with -s3-bucket the backup comes from the bucket: give no file and no -check")
+			os.Exit(2)
+		}
+		restoreS3Cmd(s3f, *data, *s3id, *force, *s3list)
+		return
+	}
+	if *s3id != "" || *s3list {
+		fmt.Fprintln(os.Stderr, "restore: -s3-backup and -s3-list need -s3-bucket")
+		os.Exit(2)
+	}
 	if fs.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "restore: give the snapshot file, after the options: traffic66 restore [-data DIR] [-force] FILE")
 		os.Exit(2)
