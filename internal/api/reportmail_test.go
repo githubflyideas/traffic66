@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -147,5 +148,32 @@ func TestReportTextUnits(t *testing.T) {
 	}
 	if bytesText(1_234_000_000) != "1.23 GB" || bpsText(999) != "999 bit/s" || bpsText(2.5e9) != "2.50 Gbit/s" {
 		t.Error(bytesText(1_234_000_000), bpsText(999), bpsText(2.5e9))
+	}
+}
+
+// Read with an API token, the alert settings show the webhook's host
+// only; the page, signed in, gets the address to edit.
+func TestNotifyWebhookHiddenFromTokens(t *testing.T) {
+	dir := t.TempDir()
+	n, err := notify.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := notify.Defaults()
+	c.Webhook = "https://hooks.example.com/services/T/B/SECRET"
+	if err := n.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Demo: true, Notify: n, DataDir: dir}
+	for _, tok := range []bool{false, true} {
+		r := httptest.NewRequest("GET", "/api/notify", nil)
+		if tok {
+			r = r.WithContext(context.WithValue(r.Context(), tokenKey{}, true))
+		}
+		w := httptest.NewRecorder()
+		s.getNotify(w, r)
+		if has := strings.Contains(w.Body.String(), "SECRET"); has == tok {
+			t.Errorf("token %v: %s", tok, w.Body.String())
+		}
 	}
 }

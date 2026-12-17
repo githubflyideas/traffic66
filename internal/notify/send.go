@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/mail"
 	"net/smtp"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -128,6 +129,16 @@ func webhookBody(format string, m Message) ([]byte, error) {
 	return json.Marshal(map[string]any{"source": "traffic66", "title": m.Subject, "text": m.Text, "alerts": alerts, "held": m.Held})
 }
 
+// RedactURL is a URL as it may be shown or logged: its scheme and host,
+// without the path and query that carry a chat webhook's key.
+func RedactURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "the webhook"
+	}
+	return u.Scheme + "://" + u.Host + "/…"
+}
+
 // sendWebhook posts m to c.Webhook. The robots of WeCom, DingTalk and
 // Feishu answer 200 to a refusal too, with the reason in the body: that
 // is read as well.
@@ -140,18 +151,24 @@ func sendWebhook(ctx context.Context, c Config, m Message) error {
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.Webhook, bytes.NewReader(body))
 	if err != nil {
-		return err
+		return errors.New("the webhook is not a valid URL")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "traffic66")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
+		// the address of a chat webhook carries its key: the error
+		// names the host only
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			return fmt.Errorf("%s %s: %w", ue.Op, RedactURL(ue.URL), ue.Err)
+		}
 		return err
 	}
 	defer res.Body.Close()
 	rb, _ := io.ReadAll(io.LimitReader(res.Body, 4096))
 	if res.StatusCode/100 != 2 {
-		return fmt.Errorf("%s: %s", res.Status, strings.TrimSpace(string(rb)))
+		return fmt.Errorf("%s answered %s", RedactURL(c.Webhook), res.Status)
 	}
 	var r struct {
 		ErrCode *int   `json:"errcode"` // WeCom, DingTalk

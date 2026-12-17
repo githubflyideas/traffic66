@@ -39,6 +39,11 @@ func (s *Server) getNotify(w http.ResponseWriter, r *http.Request) {
 	c := s.Notify.Config()
 	hasPass := c.SMTPPass != ""
 	c.SMTPPass = ""
+	if viaToken(r) && c.Webhook != "" {
+		// the address of a chat webhook carries its key; the page,
+		// where it is edited, shows it whole
+		c.Webhook = notify.RedactURL(c.Webhook)
+	}
 	if c.To == nil {
 		c.To = []string{}
 	}
