@@ -50,7 +50,7 @@ cd traffic66-linux-amd64
 ./traffic66
 ```
 
-Windows：解压 `traffic66-windows-amd64.zip`，运行 `traffic66.exe`（双击即可）。
+Windows：解压 `traffic66-windows-amd64.zip`，运行 `traffic66.exe`。双击运行时它在通知区域显示一个图标：浏览器自动打开 Web 界面，日志写到数据目录的 `traffic66.log`，图标菜单里的 **Exit** 会正常停止它。从终端启动时它在终端里运行，按 Ctrl+C 停止。
 
 macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 

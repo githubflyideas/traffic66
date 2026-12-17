@@ -3,6 +3,14 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## Unreleased
+
+- **Windows tray icon.** Double-clicked on Windows, traffic66 runs behind an icon in the notification area that opens the web UI, shows the log and stops traffic66 cleanly on Exit or when Windows signs out or shuts down.
+- **Mail servers by IPv6 address.** The mail server of the alerts may be written `[IPv6 address]:port`.
+- **Recipients pasted from a spreadsheet.** Recipients may be separated by tabs and Windows line ends as well as commas, semicolons, spaces and new lines.
+- **Report settings while a report is sent.** The Scheduled report tab can be opened and saved while a report is being built and sent.
+- **Geo table uploads.** A table with a line too long to read is refused with that line's number.
+
 ## 2.28.0
 
 - **Scheduled report by email (Enterprise, MSP).** A new Scheduled report tab under Integrations mails the report of the previous day, week or month as plain text at a chosen hour, through the mail server of the traffic alerts.

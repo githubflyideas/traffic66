@@ -150,10 +150,12 @@ func main() {
 	}
 	cmd, args := commandOf(args)
 	switch cmd {
-	case "serve":
-		serve(args, false)
-	case "demo":
-		serve(args, true)
+	case "serve", "demo":
+		demo := cmd == "demo"
+		// started from Explorer on Windows: behind a tray icon
+		if !startedByDoubleClick() || !runTray(func() { serve(args, demo) }) {
+			serve(args, demo)
+		}
 	case "tui":
 		runTUI(args)
 	case "simulate":
@@ -408,6 +410,7 @@ func serve(args []string, demo bool) {
 	if err := os.MkdirAll(f.data, 0o755); err != nil {
 		fatalf("cannot create the data directory: %v; choose one with -data", err)
 	}
+	trayLog(f.data)
 	// settled in a file of its own before anything else is written, so a
 	// first start that stops half-way is still a first start next time
 	httpsPending, err := httpsDefaultPending(f.data, freshInstall)
@@ -532,7 +535,7 @@ func serve(args []string, demo bool) {
 	col.NF.HoldFor = f.hold
 	col.SetSampling(inv.Unsampled())
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(baseCtx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	guard := &store.DiskGuard{St: st, Dir: f.data}
@@ -821,9 +824,11 @@ func serve(args []string, demo bool) {
 	if offline == nil {
 		printStartup(os.Stdout, scheme, ln.Addr(), listens, demo, f.user, firstStart)
 	}
-	if doubleClick {
+	if web := scheme + "://" + displayAddr(ln.Addr()); trayReady(web) {
+		log.Printf("opening the web UI in your browser; Exit in the tray icon's menu stops traffic66")
+	} else if doubleClick {
 		log.Printf("opening the web UI in your browser; close this window to stop traffic66")
-		tui.OpenBrowser(scheme + "://" + displayAddr(ln.Addr()))
+		tui.OpenBrowser(web)
 	}
 
 	<-ctx.Done()
@@ -1349,8 +1354,15 @@ func passwd(args []string) {
 // enough to be read instead of closing it at once.
 var doubleClick bool
 
+// baseCtx is what serve runs under: the tray's Exit ends it.
+var baseCtx = context.Background()
+
 func fatalf(format string, args ...any) {
-	log.Printf(format, args...)
+	msg := fmt.Sprintf(format, args...)
+	log.Print(msg)
+	if trayFatal(msg) {
+		os.Exit(1)
+	}
 	if doubleClick {
 		fmt.Fprintln(os.Stderr, "\npress Enter to close this window")
 		fmt.Scanln()

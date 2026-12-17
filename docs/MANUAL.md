@@ -49,7 +49,7 @@ cd traffic66-linux-amd64
 ./traffic66
 ```
 
-Windows: unzip `traffic66-windows-amd64.zip` and run `traffic66.exe` (double-click works).
+Windows: unzip `traffic66-windows-amd64.zip` and run `traffic66.exe`. Double-clicked, it runs behind an icon in the notification area: the browser opens on the web UI, the log goes to `traffic66.log` in the data directory, and **Exit** in the icon's menu stops it cleanly. Started from a terminal, it runs in that terminal and Ctrl+C stops it.
 
 macOS: first run `xattr -dr com.apple.quarantine .` in the folder.
 
