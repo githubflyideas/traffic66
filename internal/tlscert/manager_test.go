@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -603,5 +604,79 @@ func TestStrictAndCompatibleHTTPS(t *testing.T) {
 	}
 	if c := call("POST"); c != http.StatusForbidden {
 		t.Errorf("strict POST: %d, want 403", c)
+	}
+}
+
+// One source holding all of its places is refused more; another source
+// still gets in and is served.
+func TestSniffListenerPerSource(t *testing.T) {
+	dir := t.TempDir()
+	m, _ := NewManager(dir)
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf}); err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "0.0.0.0:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &sniffListener{
+		Listener: ln, conf: m.TLSConfig(), timeout: 5 * time.Second, handshakeTimeout: 5 * time.Second,
+		slots: make(chan struct{}, 100), perSource: 2,
+		conns: make(chan net.Conn), errs: make(chan error), done: make(chan struct{}),
+	}
+	go s.loop()
+	defer s.Close()
+	go func() {
+		for {
+			c, err := s.Accept()
+			if err != nil {
+				return
+			}
+			go func() { c.Write([]byte("ok")); c.Close() }()
+		}
+	}()
+	port := ln.Addr().(*net.TCPAddr).Port
+	dial := func(from string) (net.Conn, error) {
+		d := net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP(from)}, Timeout: 2 * time.Second}
+		return d.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+	}
+	for range 2 {
+		c, err := dial("127.0.0.1")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+	}
+	time.Sleep(100 * time.Millisecond)
+	extra, err := dial("127.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer extra.Close()
+	_ = extra.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, err := extra.Read(make([]byte, 1)); err == nil {
+		t.Fatal("a third silent connection of one source was not refused")
+	}
+	other, err := dial("127.0.0.2")
+	if err != nil {
+		t.Skipf("no second loopback address here: %v", err)
+	}
+	defer other.Close()
+	other.Write([]byte("G"))
+	_ = other.SetReadDeadline(time.Now().Add(2 * time.Second))
+	b := make([]byte, 2)
+	if _, err := io.ReadFull(other, b); err != nil || string(b) != "ok" {
+		t.Fatalf("another source was not served: %q %v", b, err)
+	}
+}
+
+func TestSourceOf(t *testing.T) {
+	for _, c := range []struct{ ip, want string }{
+		{"192.0.2.7", "192.0.2.7"}, {"::ffff:192.0.2.7", "192.0.2.7"},
+		{"2001:db8:1:2:aaaa::1", "2001:db8:1:2::"}, {"2001:db8:1:2:bbbb::9", "2001:db8:1:2::"},
+	} {
+		if got := sourceOf(&net.TCPAddr{IP: net.ParseIP(c.ip), Port: 1}); got != c.want {
+			t.Errorf("%s: %s, want %s", c.ip, got, c.want)
+		}
 	}
 }
