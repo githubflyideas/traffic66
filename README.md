@@ -10,7 +10,7 @@
 
 A single-binary NetFlow / sFlow / IPFIX collector and traffic analyzer for IPv4 and IPv6, with a web UI and a terminal UI in 16 languages.
 
-One binary, nothing else to install: no database server, no Docker. It runs on a small box.
+One binary, nothing else to install: no database server, no Docker. It runs on a small box. The x86-64 builds run on any 64-bit x86 CPU, including older virtual machines; every release is checked on an emulated baseline CPU before it is published.
 
 Your traffic data stays on your own server: no telemetry, nothing is uploaded anywhere.
 

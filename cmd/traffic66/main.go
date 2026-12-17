@@ -58,7 +58,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.26.10"
+const devVersion = "2.28.0"
 
 func init() {
 	if version == "" {
@@ -293,6 +293,9 @@ type serveFlags struct {
 	mem                                                float64
 	l2                                                 int
 	hold                                               time.Duration
+	s3                                                 *s3Flags
+	s3Every                                            time.Duration
+	s3Keep                                             int
 }
 
 // Parts compiled in separately add their flags and start with the
@@ -352,6 +355,9 @@ func serve(args []string, demo bool) {
 	fs.DurationVar(&f.hold, "sampling-wait", 5*time.Minute, "how long to hold NetFlow/IPFIX records waiting for the sampling rate")
 	fs.StringVar(&f.dnsUpstream, "dns-upstream", "", "DNS server for reverse lookups (registered installations)")
 	fs.BoolVar(&f.noDNS, "no-dns", false, "disable reverse lookups")
+	f.s3 = addS3Flags(fs)
+	fs.DurationVar(&f.s3Every, "s3-every", 0, "take an S3 backup this often, such as 24h; not set takes none")
+	fs.IntVar(&f.s3Keep, "s3-keep", 0, "S3 backups to keep; older ones are deleted after each backup; not set keeps all")
 	withHelp(fs, cmdName, groups)
 	fs.Parse(args)
 	if f.password != "" && offline == nil {
@@ -377,6 +383,10 @@ func serve(args []string, demo bool) {
 	if err := f.check(); err != nil {
 		fmt.Fprintf(os.Stderr, "traffic66: %v\n", err)
 		fmt.Fprintln(os.Stderr, "traffic66: older versions may have ignored this and started anyway; fix the option (see traffic66 -h) and start again")
+		os.Exit(2)
+	}
+	if err := checkS3(f.s3, f.s3Every, f.s3Keep); err != nil {
+		fmt.Fprintf(os.Stderr, "traffic66: %v\n", err)
 		os.Exit(2)
 	}
 
@@ -556,6 +566,15 @@ func serve(args []string, demo bool) {
 		log.Printf("store: flow files past %d days are moved to %s, not deleted; traffic66 never deletes from there", f.retention, dir)
 	} else if f.archive != "" {
 		log.Printf("store: -archive-dir needs an Enterprise or MSP registration; expired flow files are deleted")
+	}
+	if !demo && offline == nil {
+		install := ""
+		if lic != nil {
+			install = lic.Install
+		}
+		if stop := startS3Backups(f.s3, f.s3Every, f.s3Keep, st, f.data, guard.MinFree, install); stop != nil {
+			defer stop() // before the store closes: a backup in progress ends first
+		}
 	}
 
 	det := detect.New(st, inv, detect.Config{})

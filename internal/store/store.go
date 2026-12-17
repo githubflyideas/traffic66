@@ -128,6 +128,7 @@ type Store struct {
 	// flow files sealed before they existed are summarised too
 	viewsReady atomic.Bool
 	closing    atomic.Bool
+	holds      atomic.Int32 // snapshots being copied (HoldExpiry)
 	bg         sync.WaitGroup
 	vmu        sync.Mutex
 	vStop      context.CancelFunc // stops the build in progress, nil when none
@@ -246,6 +247,9 @@ func Open(opt Options) (*Store, error) {
 	s.loadMinuteMark()
 	if err := s.openAppenders(); err != nil {
 		return nil, fmt.Errorf("cannot open the database for writing: %w", err)
+	}
+	if err := s.relocateSegments(); err != nil {
+		log.Printf("store: %v", err)
 	}
 	if err := s.loadSegments(); err != nil {
 		return nil, err
@@ -505,6 +509,56 @@ func (s *Store) Seal(now time.Time) error {
 	return nil
 }
 
+// relocateSegments points the rows of the segment list at this data
+// directory. A row names its flow file by its full path, so a data
+// directory that was restored somewhere else, or moved, names files in
+// the old place: they were not found, and the flow detail of the whole
+// directory was not shown, though every file was there. A row whose file
+// is missing and whose day folder and name are found under raw/ here is
+// moved to that file; a file in the archive, outside the data
+// directory, is left as it is.
+func (s *Store) relocateSegments() error {
+	rows, err := s.DB.Query(`SELECT path FROM segments`)
+	if err != nil {
+		return err
+	}
+	var gone []string
+	for rows.Next() {
+		var p string
+		if err := rows.Scan(&p); err != nil {
+			rows.Close()
+			return err
+		}
+		if _, err := os.Stat(p); err != nil {
+			gone = append(gone, p)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	moved := 0
+	for _, p := range gone {
+		// the path may have been written on another system: split on both
+		parts := strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == '\\' })
+		if len(parts) < 3 || parts[len(parts)-3] != "raw" {
+			continue
+		}
+		here := filepath.Join(s.opt.Dir, "raw", parts[len(parts)-2], parts[len(parts)-1])
+		if _, err := os.Stat(here); err != nil {
+			continue
+		}
+		if _, err := s.DB.Exec(`UPDATE segments SET path = ? WHERE path = ?`, here, p); err != nil {
+			return fmt.Errorf("relocate %s: %w", filepath.Base(here), err)
+		}
+		moved++
+	}
+	if moved > 0 {
+		log.Printf("store: %d flow files are now read from %s (the data directory was moved or restored)", moved, filepath.Join(s.opt.Dir, "raw"))
+	}
+	return nil
+}
+
 func (s *Store) loadSegments() error {
 	rows, err := s.DB.Query(`SELECT path, min_ts, max_ts FROM segments ORDER BY min_ts`)
 	if err != nil {
@@ -549,7 +603,8 @@ func (s *Store) Retain(now time.Time) error {
 	// no later pass can fill — the billing summaries of a range are
 	// the only copy of its figures once the records go. The next
 	// pass takes the files then; nothing else in this one waits.
-	if !s.backfilling() {
+	// So does a snapshot still copying the files its segment list names.
+	if !s.backfilling() && s.holds.Load() == 0 {
 		raw := filepath.Join(s.opt.Dir, "raw") + string(filepath.Separator)
 		for _, g := range s.segCache {
 			// only files in the data directory expire: a file already
