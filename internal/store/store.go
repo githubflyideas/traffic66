@@ -128,6 +128,7 @@ type Store struct {
 	// flow files sealed before they existed are summarised too
 	viewsReady atomic.Bool
 	closing    atomic.Bool
+	holds      atomic.Int32 // snapshots being copied (HoldExpiry)
 	bg         sync.WaitGroup
 	vmu        sync.Mutex
 	vStop      context.CancelFunc // stops the build in progress, nil when none
@@ -602,7 +603,8 @@ func (s *Store) Retain(now time.Time) error {
 	// no later pass can fill — the billing summaries of a range are
 	// the only copy of its figures once the records go. The next
 	// pass takes the files then; nothing else in this one waits.
-	if !s.backfilling() {
+	// So does a snapshot still copying the files its segment list names.
+	if !s.backfilling() && s.holds.Load() == 0 {
 		raw := filepath.Join(s.opt.Dir, "raw") + string(filepath.Separator)
 		for _, g := range s.segCache {
 			// only files in the data directory expire: a file already
