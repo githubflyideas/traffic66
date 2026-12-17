@@ -171,7 +171,8 @@ type Watch struct {
 	// watch the alert rule made rather than an inventory line.
 	MinBase float64
 	Auto    bool
-	line    int // its line in the inventory text, for messages
+	VIPOf   string // the alert rule's address: the product line it is a VIP of
+	line    int    // its line in the inventory text, for messages
 }
 
 // WatchMaxAddrs bounds the addresses one watch covers: the billing

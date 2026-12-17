@@ -186,6 +186,9 @@ func decide(w enrich.Watch, rule string, vals []float64, base float64, weeks int
 		ev["vips"], ev["vips_n"] = vips, float64(len(w.Addrs))
 		if w.Auto {
 			ev["auto"] = true
+			if w.VIPOf != "" {
+				ev["vip_of"] = w.VIPOf
+			}
 		}
 		v.Finding = &store.Finding{Kind: KindVolume, Sev: sev, Src: w.Target, Port: rule, First: from, Last: end, Ev: ev}
 	}

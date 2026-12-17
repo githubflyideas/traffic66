@@ -19,7 +19,7 @@ import (
 )
 
 func alertFinding(id int64, rule string) store.Finding {
-	ev := map[string]any{"auto": true, "base": 4e9, "for": 10.0, "product": "Shop"}
+	ev := map[string]any{"auto": true, "base": 4e9, "for": 10.0, "vip_of": "Shop"}
 	if rule == "surge" {
 		ev["rise"] = 150.0
 	} else {

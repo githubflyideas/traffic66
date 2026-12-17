@@ -108,7 +108,7 @@ func (d *Detector) autoWatches(now time.Time, hand []enrich.Watch) []enrich.Watc
 			continue
 		}
 		out = append(out, enrich.Watch{Target: p.Addr, Addrs: []netip.Addr{a}, Dir: "total",
-			Surge: r.Surge, Drop: r.Drop, For: r.For, MinBase: r.MinBase, Auto: true})
+			Surge: r.Surge, Drop: r.Drop, For: r.For, MinBase: r.MinBase, Auto: true, VIPOf: p.Product})
 	}
 	return out
 }

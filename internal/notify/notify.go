@@ -348,7 +348,7 @@ func (n *Notifier) Test(ctx context.Context) error {
 func alertOf(f store.Finding) Alert {
 	num := func(k string) float64 { v, _ := f.Ev[k].(float64); return v }
 	a := Alert{ID: f.ID, Addr: f.Src, Rule: f.Port, Base: num("base"), Since: f.First, Mins: num("for")}
-	a.Product, _ = f.Ev["product"].(string)
+	a.Product, _ = f.Ev["vip_of"].(string)
 	if a.Rule == "surge" {
 		a.Change = num("rise")
 	} else {

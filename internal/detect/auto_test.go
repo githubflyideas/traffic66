@@ -42,7 +42,7 @@ func TestAutoRule(t *testing.T) {
 	}
 	got := volumeFindings(t, d, now)
 	f := got["volume/drop"]
-	if f.ID == 0 || f.Src != "203.0.113.50" || f.Ev["auto"] != true {
+	if f.ID == 0 || f.Src != "203.0.113.50" || f.Ev["auto"] != true || f.Ev["vip_of"] != "Shop" {
 		t.Fatalf("the fall is not reported as the alert rule's: %v", got)
 	}
 	if got["volume/surge"].ID != 0 {
