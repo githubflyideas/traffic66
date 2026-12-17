@@ -11,7 +11,7 @@ antarmuka terminal.
 
 Data trafik Anda tetap di server Anda sendiri: tanpa telemetri, tidak ada yang diunggah ke mana pun.
 
-Satu program, tidak ada lagi yang perlu dipasang: tanpa server database, tanpa Docker. Jalan di mesin kecil.
+Satu program, tidak ada lagi yang perlu dipasang: tanpa server database, tanpa Docker. Jalan di mesin kecil. Build x86-64 jalan di CPU x86 64-bit apa pun, termasuk mesin virtual lama; setiap rilis diperiksa di CPU baseline yang diemulasi sebelum diterbitkan.
 
 Antarmuka web dan terminal dalam 16 bahasa.
 

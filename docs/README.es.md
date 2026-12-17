@@ -11,7 +11,7 @@ interfaz de terminal.
 
 Sus datos de tráfico se quedan en su propio servidor: sin telemetría, nada se sube a ninguna parte.
 
-Un solo programa, nada más que instalar: sin servidor de base de datos, sin Docker. Funciona en una máquina pequeña.
+Un solo programa, nada más que instalar: sin servidor de base de datos, sin Docker. Funciona en una máquina pequeña. Las versiones x86-64 funcionan en cualquier CPU x86 de 64 bits, incluidas máquinas virtuales antiguas; cada versión se comprueba en una CPU básica emulada antes de publicarse.
 
 Interfaz web y de terminal en 16 idiomas.
 

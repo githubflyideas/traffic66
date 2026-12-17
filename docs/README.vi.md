@@ -11,7 +11,7 @@ diện của chính thiết bị hay không, trên giao diện web và giao di�
 
 Dữ liệu lưu lượng nằm trên chính máy chủ của bạn: không có telemetry, không tải lên bất cứ đâu.
 
-Một chương trình duy nhất, không phải cài thêm gì: không máy chủ cơ sở dữ liệu, không Docker. Chạy trên máy nhỏ.
+Một chương trình duy nhất, không phải cài thêm gì: không máy chủ cơ sở dữ liệu, không Docker. Chạy trên máy nhỏ. Bản x86-64 chạy trên mọi CPU x86 64-bit, kể cả máy ảo cũ; mỗi bản phát hành đều được kiểm tra trên CPU cơ bản mô phỏng trước khi công bố.
 
 Giao diện web và terminal bằng 16 ngôn ngữ.
 
