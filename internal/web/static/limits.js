@@ -106,4 +106,82 @@ async function watchPanel(box) {
   };
 }
 window.T66.watchPanel = watchPanel;
+
+// The traffic alerts, on their own tab of the Integrations page: when to
+// send (a rise or a fall of a busy single VIP), where (email, webhook),
+// how often at most, and the addresses watched now. Administrators only.
+function parseRate(v) {
+  const m = /^\s*([\d.]+)\s*([kKmMgGtT]?)\s*(?:bit\/s|bps|b)?\s*$/.exec(v || '');
+  if (!m) return NaN;
+  return parseFloat(m[1]) * ({'': 1, k: 1e3, m: 1e6, g: 1e9, t: 1e12})[m[2].toLowerCase()];
+}
+function rateText(v) {
+  for (const [d, u] of [[1e12, 'T'], [1e9, 'G'], [1e6, 'M'], [1e3, 'k']]) if (v >= d) return String(Math.round(v / d * 100) / 100) + u;
+  return String(v);
+}
+async function notifyPanel(box) {
+  const d = await fetch('/api/notify').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!d) { box.remove(); return; }
+  const c = d.config || {}, st = d.stats || {}, ws = d.watching || [];
+  const opt = (v, cur, lab) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(lab)}</option>`;
+  const fmtLab = {json: t('nt.fmt_json'), wecom: 'WeCom (企业微信)', dingtalk: 'DingTalk (钉钉)', feishu: 'Feishu / Lark (飞书)', slack: 'Slack'};
+  const when = x => x && !x.startsWith('0001') ? new Intl.DateTimeFormat(window.T66.LANG, {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(new Date(x)) : '';
+  const fld = (id, lab, val, attrs = '', wide = false) => `<div class="afield${wide ? ' slwide' : ''}"><label for="${id}">${esc(lab)}</label><input id="${id}" value="${esc(val)}" ${attrs}></div>`;
+  box.innerHTML = `<div class="ph"><h2>${esc(t('nt.title'))}</h2><span class="sub">${esc(t('nt.sub'))}</span>
+      <span class="slstate ${c.enabled ? 'on' : ''}">${esc(t(c.enabled ? 'sl.on' : 'sl.off'))}</span></div>
+    <div class="slform">
+      <label class="slchk"><input type="checkbox" id="ntOn"${c.enabled ? ' checked' : ''}> ${esc(t('nt.enabled'))}</label>
+      ${fld('ntBase', t('nt.min_base'), rateText(c.min_base_bps || 3e9), 'placeholder="3G" maxlength="12"')}
+      ${fld('ntSurge', t('nt.surge'), c.surge_pct ?? 100, 'inputmode="numeric" maxlength="6"')}
+      ${fld('ntDrop', t('nt.drop'), c.drop_pct ?? 50, 'inputmode="numeric" maxlength="3"')}
+      ${fld('ntFor', t('nt.for'), c.for_min || 10, 'inputmode="numeric" maxlength="2"')}
+      ${fld('ntCap', t('nt.per_hour'), c.per_hour || 30, 'inputmode="numeric" maxlength="4"')}
+      <p class="muted slwide" style="grid-column:span 3;margin:0;font-size:var(--fs-4)">${esc(t('nt.help'))}</p>
+      <h3 class="slchk" style="margin:8px 0 0;font-size:var(--fs-5)">${esc(t('nt.email'))}</h3>
+      ${fld('ntSmtp', t('nt.smtp'), c.smtp || '', 'placeholder="smtp.example.com:587" maxlength="255"')}
+      <div class="afield"><label for="ntTls">${esc(t('nt.tls'))}</label><select id="ntTls">${opt('starttls', c.smtp_tls || 'starttls', 'STARTTLS')}${opt('tls', c.smtp_tls, 'TLS')}${opt('none', c.smtp_tls, t('nt.none'))}</select></div>
+      ${fld('ntUser', t('nt.user'), c.smtp_user || '', 'autocomplete="off" maxlength="255"')}
+      <div class="afield"><label for="ntPass">${esc(t('nt.pass'))}</label><input id="ntPass" type="password" autocomplete="new-password" placeholder="${esc(d.has_pass ? t('nt.pass_kept') : '')}" maxlength="255"></div>
+      ${fld('ntFrom', t('nt.from'), c.from || '', 'placeholder="traffic66@example.com" maxlength="255"', true)}
+      ${fld('ntTo', t('nt.to'), (c.to || []).join(', '), 'placeholder="noc@example.com" maxlength="2000"', true)}
+      <h3 class="slchk" style="margin:8px 0 0;font-size:var(--fs-5)">Webhook</h3>
+      ${fld('ntHook', t('nt.webhook'), c.webhook || '', 'placeholder="https://" maxlength="1000"', true)}
+      <div class="afield"><label for="ntFmt">${esc(t('nt.format'))}</label><select id="ntFmt">${(d.formats || ['json']).map(v => opt(v, c.webhook_format || 'json', fmtLab[v] || v)).join('')}</select></div>
+    </div>
+    <div class="afbtns" style="justify-content:flex-start"><button class="btn primary" id="ntSave">${esc(t('sl.save'))}</button><button class="btn" id="ntTest">${esc(t('sl.test'))}</button><span id="ntMsg" class="slmsg" role="status"></span></div>
+    <p class="slstats">${esc(t('nt.stats', {s: nf(st.sent || 0), f: nf(st.failed || 0), h: nf(st.held || 0)}))}${when(st.last_sent) ? ' · ' + esc(t('sl.last_sent', {t: when(st.last_sent)})) : ''}
+      ${st.last_error ? `<br><span class="slerr">${esc(t('sl.last_err', {t: when(st.last_error_at), e: st.last_error}))}</span>` : ''}</p>
+    <h3 style="margin:16px 0 6px;font-size:var(--fs-5)">${esc(ws.length ? t('nt.watching', {n: nf(ws.length)}) : t('nt.watching_none'))}</h3>
+    ${ws.length ? `<table class="wl">${ws.map(w => `<tr><td>${ipCell(w.addr)}</td><td>${esc(w.product || '')}</td><td class="num">${esc(fmtBps(w.peak_bps))}</td></tr>`).join('')}</table>` : ''}`;
+  const g = id => box.querySelector(id);
+  const msg = (ok, text) => { const m = g('#ntMsg'); m.className = 'slmsg ' + (ok ? 'ok' : 'bad'); m.textContent = text; };
+  const body = () => ({enabled: g('#ntOn').checked, min_base_bps: parseRate(g('#ntBase').value), surge_pct: +g('#ntSurge').value || 0,
+    drop_pct: +g('#ntDrop').value || 0, for_min: +g('#ntFor').value || 0, per_hour: +g('#ntCap').value || 0,
+    smtp: g('#ntSmtp').value.trim(), smtp_tls: g('#ntTls').value, smtp_user: g('#ntUser').value.trim(), smtp_pass: g('#ntPass').value,
+    from: g('#ntFrom').value.trim(), to: [g('#ntTo').value], webhook: g('#ntHook').value.trim(), webhook_format: g('#ntFmt').value});
+  const post = async (path, b) => {
+    const r = await fetch('/api/notify' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: b ? JSON.stringify(b) : undefined});
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? null : (j.message || failText(r, j));
+  };
+  const save = async () => {
+    const b = body();
+    if (!(b.min_base_bps > 0)) return t('nt.bad_rate');
+    return post('', b);
+  };
+  g('#ntSave').onclick = async () => {
+    const err = await save();
+    if (err) { msg(false, err); return; }
+    await notifyPanel(box); box.querySelector('#ntMsg') && msg(true, t('sl.saved'));
+  };
+  // a test sends with what is saved: save first, so what is on screen is
+  // what is tried
+  g('#ntTest').onclick = async () => {
+    msg(true, '…');
+    const err = await save() || await post('/test');
+    await notifyPanel(box);
+    if (box.querySelector('#ntMsg')) msg(!err, err || t('sl.test_ok'));
+  };
+}
+window.T66.notifyPanel = notifyPanel;
 })();

@@ -140,3 +140,85 @@ func (s *Store) ActiveMinutes(from, to time.Time) ([]bool, error) {
 	}
 	return out, rows.Err()
 }
+
+// SilentExporters names the devices that carried at least a hundredth of
+// all traffic in the same hours a week before [from, to) and sent nothing
+// in [from, to): a device that went quiet, whose share of the traffic is
+// missing from the window but not from the week it is compared with. A
+// fall in the window then says nothing about the traffic itself. Once the
+// week before is without the device too, the two compare alike again.
+func (s *Store) SilentExporters(from, to time.Time) ([]string, error) {
+	const week = 7 * 24 * time.Hour
+	wf, wt := hourRange(from.Add(-week), to.Add(-week))
+	rows, err := s.DB.Query(`SELECT val FROM r_dim WHERE dim = 'exporter' AND ts >= ? AND ts < ? GROUP BY val
+		HAVING sum(wire) >= 0.01 * (SELECT sum(wire) FROM r_dim WHERE dim = 'exporter' AND ts >= ? AND ts < ?)`, wf, wt, wf, wt)
+	if err != nil {
+		return nil, err
+	}
+	var before []string
+	for rows.Next() {
+		var e string
+		if err := rows.Scan(&e); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		before = append(before, e)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(before) == 0 {
+		return nil, err
+	}
+	rows, err = s.DB.Query(fmt.Sprintf(`SELECT DISTINCT exporter FROM %s WHERE ts >= ? AND ts < ?`, s.Source(from, to)), from.UTC(), to.UTC())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	now := map[string]bool{}
+	for rows.Next() {
+		var e string
+		if err := rows.Scan(&e); err != nil {
+			return nil, err
+		}
+		now[e] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, e := range before {
+		if !now[e] {
+			out = append(out, e)
+		}
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// HostPeaks is, for each of the addresses that carried any traffic in
+// [from, to), the most it carried in one hour of it, in bits per second
+// on the wire, sent and received together. It reads the hourly summaries
+// by address, so a week of many addresses is one query.
+func (s *Store) HostPeaks(from, to time.Time, addrs []netip.Addr) (map[string]float64, error) {
+	out := map[string]float64{}
+	names := addrNames(addrs)
+	if len(names) == 0 {
+		return out, nil
+	}
+	list, one := billingInList(names)
+	args := append([]any{from.UTC(), to.UTC()}, one...)
+	rows, err := s.DB.Query(`SELECT ip, max(w) FROM (SELECT ip, ts, CAST(sum(wire) AS DOUBLE) AS w FROM r_host
+		WHERE ts >= ? AND ts < ? AND ip IN `+list+` GROUP BY ip, ts) GROUP BY ip`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var ip string
+		var w float64
+		if err := rows.Scan(&ip, &w); err != nil {
+			return nil, err
+		}
+		out[ip] = w * 8 / 3600
+	}
+	return out, rows.Err()
+}

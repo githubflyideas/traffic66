@@ -39,6 +39,7 @@ import (
 	"github.com/githubflyideas/traffic66/internal/enrich"
 	"github.com/githubflyideas/traffic66/internal/flow"
 	"github.com/githubflyideas/traffic66/internal/license"
+	"github.com/githubflyideas/traffic66/internal/notify"
 	"github.com/githubflyideas/traffic66/internal/pipeline"
 	"github.com/githubflyideas/traffic66/internal/sandbox"
 	"github.com/githubflyideas/traffic66/internal/sim"
@@ -564,6 +565,15 @@ func serve(args []string, demo bool) {
 	if err := api.LoadGeoPolicy(f.data, det); err != nil {
 		log.Printf("country/region policy: %v", err)
 	}
+	// the traffic alerts: email and webhook, for the rises and falls of
+	// the busy VIPs that the alert rule finds
+	alerts, err := notify.Load(f.data)
+	if err != nil {
+		log.Printf("alerts: %v; they stay off until saved again", err)
+	}
+	det.SetAuto(api.NotifyRule(alerts.Config()))
+	det.Listen(alerts.Handle)
+	go alerts.Run(ctx)
 	if offline == nil {
 		for _, x := range extServe {
 			if stop := x(serveExt{data: f.data, lic: lic, det: det}); stop != nil {
@@ -677,7 +687,7 @@ func serve(args []string, demo bool) {
 		}
 		dns = dnsres.New(opt)
 	}
-	srv := &api.Server{Store: st, Pipe: pipe, Col: col, Inv: inv, ASN: asn, Thr: thr, DNS: dns, Det: det, Static: web.FS(), Version: version, BuildKind: buildKind,
+	srv := &api.Server{Store: st, Pipe: pipe, Col: col, Inv: inv, ASN: asn, Thr: thr, DNS: dns, Det: det, Notify: alerts, Static: web.FS(), Version: version, BuildKind: buildKind,
 		Demo: demo, Check: checker.Check, CheckGated: checker.CheckGated, Exists: checker.Exists, Accounts: checker, LocalTok: tok, DataDir: f.data, Started: time.Now(), Listen: listens}
 	srv.Guard = guard
 	srv.Cust = book

@@ -3560,23 +3560,25 @@ views.license = async (el) => {
   };
   }
 };
-// Integrations has two tabs: what traffic66 hands to other systems
-// (syslog, embedded charts, read-only accounts), and the traffic limits.
+// Integrations has tabs for what traffic66 hands to other systems
+// (syslog, embedded charts, read-only accounts), the traffic limits and
+// the traffic alerts.
 views.tokens = el => views.account(el);
 views.integrations = async (el) => {
-  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title']];
+  const ITABS = [['syslog', 'sl.title'], ...(adm() ? [['embed', 'emb.title'], ['ro', 'ro.title']] : []), ['limits', 'lm.title'], ...(adm() ? [['notify', 'nt.title']] : [])];
   const tab = ITABS.some(([v]) => v === state.it) ? state.it : 'syslog';
   const tabs = `<div class="seg settabs" role="tablist">${ITABS.map(([v, k]) =>
     `<button role="tab" data-ittab="${v}" aria-selected="${tab === v}">${esc(t(k))}</button>`).join('')}</div>`;
-  if (tab === 'limits') {
+  if (tab === 'limits' || tab === 'notify') {
+    const [tk, sk] = tab === 'limits' ? ['lm.title', 'lm.sub'] : ['nt.title', 'nt.sub'];
     el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="wlPanel"></div></div>`;
     bindItTabs(el);
     if (!paid()) {
-      $('#wlPanel').innerHTML = `<div class="paywall"><h2>${esc(t('lm.title'))}</h2><p>${esc(t('lm.sub'))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div>`;
+      $('#wlPanel').innerHTML = `<div class="paywall"><h2>${esc(t(tk))}</h2><p>${esc(t(sk))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div>`;
       return;
     }
     const box = $('#wlPanel');
-    await window.T66.watchPanel?.(box);
+    await (tab === 'limits' ? window.T66.watchPanel : window.T66.notifyPanel)?.(box);
     if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
     return;
   }

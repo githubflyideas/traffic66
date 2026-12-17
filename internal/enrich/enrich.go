@@ -166,6 +166,11 @@ type Watch struct {
 	Surge   float64      // fraction above the baseline (1.5 = 150%); 0: not set
 	Drop    float64      // fraction below the baseline (0.5 = 50%); 0: not set
 	For     time.Duration
+	// MinBase is the least usual rate, bits per second, a surge or a drop
+	// is judged against; 0 is the detector's own floor. Auto marks a
+	// watch the alert rule made rather than an inventory line.
+	MinBase float64
+	Auto    bool
 	line    int // its line in the inventory text, for messages
 }
 

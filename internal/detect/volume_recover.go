@@ -81,8 +81,8 @@ func (d *Detector) recoverVolume(end time.Time, state map[string]vstate) {
 		if err := d.St.SetFindingStatus(ids, store.FindingDone); err != nil {
 			log.Printf("detect: volume recovery: %v", err)
 		}
-		if created && d.OnFinding != nil {
-			d.OnFinding(ok)
+		if created {
+			d.emit(ok)
 		}
 	}
 }
