@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -88,5 +89,47 @@ func TestAccounts(t *testing.T) {
 	fixed.changePassword(rw, httptest.NewRequest("POST", "/api/password", strings.NewReader(`{}`)))
 	if rw.Code != 409 {
 		t.Fatalf("fixed: %d", rw.Code)
+	}
+}
+
+// Wrong old passwords at a password change count as failed sign-ins: after
+// a few, the change is refused for a while, the right password too.
+func TestChangePasswordLimited(t *testing.T) {
+	dir := t.TempDir()
+	if err := auth.Set(dir, "admin", "first-pass-123"); err != nil {
+		t.Fatal(err)
+	}
+	fc := auth.NewFileChecker(dir, nil)
+	s := &Server{Check: fc.Check, Exists: fc.Exists, Accounts: fc, DataDir: dir, sessions: map[string]session{}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/login", s.login)
+	mux.Handle("POST /api/password", s.auth(s.changePassword))
+	call := func(path, body, cookie string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", path, strings.NewReader(body))
+		r.RemoteAddr = "192.0.2.1:1"
+		if cookie != "" {
+			r.AddCookie(&http.Cookie{Name: cookieName, Value: cookie})
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+	w := call("/api/login", `{"user":"admin","password":"first-pass-123"}`, "")
+	var ck string
+	for _, c := range w.Result().Cookies() {
+		if c.Name == cookieName {
+			ck = c.Value
+		}
+	}
+	if ck == "" {
+		t.Fatalf("login %d %s", w.Code, w.Body)
+	}
+	for i := 0; i < maxFails; i++ {
+		if w := call("/api/password", `{"old":"wrong-guess-`+strconv.Itoa(i)+`","new":"another-pass-9"}`, ck); w.Code != 403 {
+			t.Fatalf("guess %d: %d %s", i, w.Code, w.Body)
+		}
+	}
+	if w := call("/api/password", `{"old":"first-pass-123","new":"another-pass-9"}`, ck); w.Code != 429 {
+		t.Fatalf("after %d wrong guesses: %d %s", maxFails, w.Code, w.Body)
 	}
 }
