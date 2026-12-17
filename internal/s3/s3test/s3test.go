@@ -37,7 +37,7 @@ func (f *Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if !strings.HasPrefix(r.Header.Get("Authorization"), "AWS4-HMAC-SHA256 Credential=AK/") {
-		http.Error(w, "<Error><Code>AccessDenied</Code><Message>unsigned</Message></Error>", 403)
+		http.Error(w, "<Error><Code>AccessDenied</Code><Message>unsigned</Message></Error>", http.StatusForbidden)
 		return
 	}
 	path := strings.TrimPrefix(r.URL.Path, "/bkt")
@@ -91,23 +91,23 @@ func (f *Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodDelete && q.Has("uploadId"):
 		delete(f.Uploads, q.Get("uploadId"))
 		f.Aborts++
-		w.WriteHeader(204)
+		w.WriteHeader(http.StatusNoContent)
 	case r.Method == http.MethodPut:
 		f.Objs[key] = body
 		f.Puts++
 	case r.Method == http.MethodGet:
 		b, ok := f.Objs[key]
 		if !ok {
-			w.WriteHeader(404)
+			w.WriteHeader(http.StatusNotFound)
 			fmt.Fprint(w, "<Error><Code>NoSuchKey</Code><Message>gone</Message></Error>")
 			return
 		}
 		w.Write(b)
 	case r.Method == http.MethodDelete:
 		delete(f.Objs, key)
-		w.WriteHeader(204)
+		w.WriteHeader(http.StatusNoContent)
 	default:
-		w.WriteHeader(400)
+		w.WriteHeader(http.StatusBadRequest)
 	}
 }
 
