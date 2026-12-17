@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"math/big"
 	"testing"
 	"time"
 )
@@ -140,5 +141,28 @@ func TestDayIsEndOfDay(t *testing.T) {
 	}
 	if _, err := Day("not a date"); err == nil {
 		t.Fatal("accepted a non-date")
+	}
+}
+
+// A P-521 key is usable only with a point on the curve, its coordinates
+// in range; one without coordinates is refused, not a crash.
+func TestIsP521(t *testing.T) {
+	_, pub := testKey(t)
+	if !isP521(pub) {
+		t.Fatal("the test key was refused")
+	}
+	p := elliptic.P521().Params().P
+	//lint:ignore SA1019 the coordinates are what is being tested
+	x, y := pub.X, pub.Y
+	for name, k := range map[string]*ecdsa.PublicKey{
+		"no coordinates": {Curve: elliptic.P521()},
+		"off the curve":  {Curve: elliptic.P521(), X: x, Y: new(big.Int).Add(y, big.NewInt(1))},
+		"out of range":   {Curve: elliptic.P521(), X: new(big.Int).Add(x, p), Y: y},
+		"negative":       {Curve: elliptic.P521(), X: new(big.Int).Neg(x), Y: y},
+		"other curve":    {Curve: elliptic.P384(), X: x, Y: y},
+	} {
+		if isP521(k) {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }

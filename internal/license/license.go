@@ -42,7 +42,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"math/big"
 	"sort"
 	"strings"
 	"time"
@@ -273,27 +272,20 @@ func Verify(pub *ecdsa.PublicKey, f File) (int, error) {
 }
 
 // isP521 reports whether pub is a usable ECDSA P-521 public key: the
-// right curve, coordinates in range, and the point on the curve
-// (y² = x³ − 3x + b). The check is spelled out because the standard
-// library's point helpers are deprecated without a public replacement
-// that takes coordinates.
-func isP521(pub *ecdsa.PublicKey) bool {
-	if pub == nil || pub.Curve != elliptic.P521() || pub.X == nil || pub.Y == nil {
+// right curve, and a point on it with coordinates in range, which is
+// what encoding it checks.
+func isP521(pub *ecdsa.PublicKey) (ok bool) {
+	if pub == nil || pub.Curve != elliptic.P521() {
 		return false
 	}
-	p := elliptic.P521().Params()
-	if pub.X.Sign() < 0 || pub.Y.Sign() < 0 || pub.X.Cmp(p.P) >= 0 || pub.Y.Cmp(p.P) >= 0 {
-		return false
-	}
-	lhs := new(big.Int).Mul(pub.Y, pub.Y)
-	lhs.Mod(lhs, p.P)
-	rhs := new(big.Int).Mul(pub.X, pub.X)
-	rhs.Mul(rhs, pub.X)
-	rhs.Sub(rhs, new(big.Int).Lsh(pub.X, 1))
-	rhs.Sub(rhs, pub.X) // x³ − 3x
-	rhs.Add(rhs, p.B)
-	rhs.Mod(rhs, p.P)
-	return lhs.Cmp(rhs) == 0
+	// a key with no coordinates at all makes the encoding panic
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	b, err := pub.Bytes()
+	return err == nil && len(b) == 133
 }
 
 // ParsePublicKey reads a base64 ECDSA P-521 public key in its PKIX form —
