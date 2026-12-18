@@ -441,6 +441,6 @@ func restoreWith(dest string, force bool, fill func(stage string) error) (aside 
 	if err := os.Rename(stage, dest); err != nil {
 		return aside, err
 	}
-	os.Chmod(dest, 0o755)
+	os.Chmod(dest, 0o700)
 	return aside, nil
 }

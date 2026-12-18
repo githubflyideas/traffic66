@@ -607,6 +607,40 @@ func TestStrictAndCompatibleHTTPS(t *testing.T) {
 	}
 }
 
+// Strict HTTPS lets a plain-HTTP request through only when the caller's
+// judgement says it reached a proxy over HTTPS; a forwarded-scheme header
+// alone, from anyone, does not.
+func TestStrictHTTPSAsksWhoToBelieve(t *testing.T) {
+	m, err := NewManager(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Apply(ApplyRequest{Mode: ModeSelf, Redirect: true}); err != nil {
+		t.Fatal(err)
+	}
+	h := m.HTTPHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	call := func(addr string) int {
+		r := httptest.NewRequest("POST", "http://flow.lan/api/login", nil)
+		r.RemoteAddr = addr
+		r.Header.Set("X-Forwarded-Proto", "https")
+		rr := httptest.NewRecorder()
+		h.ServeHTTP(rr, r)
+		return rr.Code
+	}
+	if c := call("192.0.2.5:40000"); c != http.StatusForbidden {
+		t.Errorf("no judgement set: forwarded scheme believed (%d)", c)
+	}
+	m.SetViaHTTPS(func(r *http.Request) bool {
+		return strings.HasPrefix(r.RemoteAddr, "127.0.0.1:") && r.Header.Get("X-Forwarded-Proto") == "https"
+	})
+	if c := call("192.0.2.5:40000"); c != http.StatusForbidden {
+		t.Errorf("peer not believed: %d, want 403", c)
+	}
+	if c := call("127.0.0.1:40000"); c != 200 {
+		t.Errorf("peer believed: %d, want 200", c)
+	}
+}
+
 // One source holding all of its places is refused more; another source
 // still gets in and is served.
 func TestSniffListenerPerSource(t *testing.T) {

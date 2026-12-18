@@ -9,11 +9,19 @@ import (
 )
 
 // cookieFrom signs in over the given scheme and returns the session cookie.
+// The request comes from a proxy on this machine.
 func cookieFrom(t *testing.T, tlsOn bool, fwd string) *http.Cookie {
 	t.Helper()
-	s := &Server{Users: map[string]string{"admin": "right"}, sessions: map[string]session{}}
+	return cookieFromPeer(t, &Server{}, "127.0.0.1:40000", tlsOn, fwd)
+}
+
+// cookieFromPeer signs in to s from the direct peer addr.
+func cookieFromPeer(t *testing.T, s *Server, addr string, tlsOn bool, fwd string) *http.Cookie {
+	t.Helper()
+	s.Users = map[string]string{"admin": "right"}
+	s.sessions = map[string]session{}
 	r := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"user":"admin","password":"right"}`))
-	r.RemoteAddr = "192.0.2.5:40000"
+	r.RemoteAddr = addr
 	if tlsOn {
 		r.TLS = &tls.ConnectionState{}
 	}
@@ -46,6 +54,34 @@ func TestSessionCookieSecureBehindProxy(t *testing.T) {
 		if c := cookieFrom(t, false, fwd); !c.Secure {
 			t.Errorf("X-Forwarded-Proto %q: cookie is not Secure", fwd)
 		}
+	}
+}
+
+// X-Forwarded-Proto is believed from a proxy on this machine or one named
+// in -trusted-proxies, and from nobody else: any client can write it.
+func TestSessionCookieSecureOnlyFromAProxy(t *testing.T) {
+	tp, err := ParseTrustedProxies("192.0.2.10, 198.51.100.0/24")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		addr string
+		want bool
+	}{
+		{"127.0.0.1:40000", true},
+		{"[::1]:40000", true},
+		{"192.0.2.10:40000", true},
+		{"198.51.100.7:40000", true},
+		{"192.0.2.5:40000", false},
+		{"[2001:db8::5]:40000", false},
+	} {
+		if got := cookieFromPeer(t, &Server{TrustedProxies: tp}, c.addr, false, "https").Secure; got != c.want {
+			t.Errorf("peer %s with X-Forwarded-Proto https: Secure = %v, want %v", c.addr, got, c.want)
+		}
+	}
+	// With no -trusted-proxies only a proxy on this machine is believed.
+	if cookieFromPeer(t, &Server{}, "192.0.2.10:40000", false, "https").Secure {
+		t.Error("X-Forwarded-Proto believed from a peer that is not a proxy")
 	}
 }
 

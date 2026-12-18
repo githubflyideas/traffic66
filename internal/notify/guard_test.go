@@ -1,0 +1,91 @@
+package notify
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/githubflyideas/traffic66/internal/store"
+)
+
+// A cloud machine's metadata address is not a place alerts go: as a
+// webhook or a mail server it is refused when saved.
+func TestMetadataAddressRefusedWhenSaved(t *testing.T) {
+	base := Defaults()
+	base.Enabled = true
+	for _, hook := range []string{
+		"http://169.254.169.254/latest/meta-data/",
+		"http://169.254.170.2/v2/credentials",
+		"http://[fd00:ec2::254]/latest/",
+		"http://100.100.100.200/latest/meta-data/",
+	} {
+		c := base
+		c.Webhook = hook
+		if err := c.Check(); !errors.Is(err, errMetadata) {
+			t.Errorf("webhook %s: %v", hook, err)
+		}
+	}
+	c := base
+	c.SMTP, c.From, c.To = "169.254.169.254:25", "a@example.com", []string{"b@example.com"}
+	if err := c.Check(); !errors.Is(err, errMetadata) {
+		t.Errorf("mail server on the metadata address: %v", err)
+	}
+	// the local network stays usable
+	for _, hook := range []string{"http://10.0.0.5/hook", "http://127.0.0.1:8080/hook", "https://hooks.example.com/x"} {
+		c := base
+		c.Webhook = hook
+		if err := c.Check(); err != nil {
+			t.Errorf("webhook %s refused: %v", hook, err)
+		}
+	}
+}
+
+// A name that resolves to a metadata address is refused when connecting,
+// the address actually dialled being the one judged.
+func TestMetadataAddressRefusedWhenDialled(t *testing.T) {
+	for _, a := range []string{"169.254.169.254:80", "[fd00:ec2::254]:80", "100.100.100.200:80"} {
+		if err := refuseMetadata("tcp", a, nil); !errors.Is(err, errMetadata) {
+			t.Errorf("%s: %v", a, err)
+		}
+	}
+	if err := refuseMetadata("tcp", "192.0.2.1:443", nil); err != nil {
+		t.Errorf("an ordinary address: %v", err)
+	}
+	m := Compose([]store.Finding{alertFinding(1, "surge")}, 0)
+	c := Defaults()
+	c.Webhook = "http://169.254.169.254/latest/meta-data/"
+	if err := sendWebhook(context.Background(), c, m); !errors.Is(err, errMetadata) {
+		t.Errorf("webhook sent toward the metadata address: %v", err)
+	}
+	c = Defaults()
+	c.SMTP, c.SMTPTLS = "169.254.169.254:25", "none"
+	if err := sendMail(context.Background(), c, m); !errors.Is(err, errMetadata) {
+		t.Errorf("mail sent toward the metadata address: %v", err)
+	}
+}
+
+// A webhook's redirect is its answer, not an address to post to next.
+func TestWebhookFollowsNoRedirect(t *testing.T) {
+	var reached atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reached.Add(1)
+	}))
+	defer target.Close()
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/elsewhere", http.StatusTemporaryRedirect)
+	}))
+	defer hook.Close()
+	c := Defaults()
+	c.Webhook = hook.URL + "/hook?key=SECRET"
+	err := sendWebhook(context.Background(), c, Compose([]store.Finding{alertFinding(1, "surge")}, 0))
+	if err == nil || !strings.Contains(err.Error(), "307") || strings.Contains(err.Error(), "SECRET") {
+		t.Errorf("redirect answer: %v", err)
+	}
+	if reached.Load() != 0 {
+		t.Error("the redirect was followed")
+	}
+}

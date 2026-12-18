@@ -566,6 +566,25 @@ systemctl start traffic66
 
 <a id="reverse-proxy"></a>
 
+### Docker
+
+traffic66 にコンテナーは要りませんが、作ることもできます。ソースの `tools/docker/Dockerfile` は公式リリースのアーカイブからイメージを作り、使う前にそのリリースの `SHA256SUMS` で照合します。イメージにはプログラムのファイルだけが入り、特権のないユーザーで動きます。データディレクトリーは `/data` のボリュームです。
+
+```
+docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
+docker run -d --name traffic66 --restart unless-stopped --network host \
+  -v traffic66-data:/data traffic66:2.29.0
+docker logs traffic66        # 最初のサインインと証明書のフィンガープリント
+```
+
+Linux では `--network host` を使ってください。traffic66 はパケットの送信元アドレスでエクスポーターを区別しますが、ポートの公開では送信元が Docker 自身のアドレスに置き換わることがあります（macOS と Windows の Docker Desktop では必ず置き換わります）。ホストネットワークが使えない場合はポートを公開し（`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`）、どのエクスポーターも自分のアドレスで現れることを確かめてください。オプションは `traffic66 serve` の後と同じく、イメージ名の後に書きます（`… traffic66:2.29.0 -addr 127.0.0.1:8066`）。`TRAFFIC66_PASSWORD` と `AWS_` の変数は `-e` で渡します。ほかのコマンドは同じボリュームで別のコンテナーを起動して実行します。
+
+```
+docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
+```
+
+`backup` と `restore` は traffic66 を止めてから実行します（先に `docker stop traffic66`）。アップグレードは、新しいバージョンのイメージを作り、同じボリュームで新しいコンテナーを起動します。リリースのダウンロードにミラーがある場合は `--build-arg RELEASES=https://mirror.example.com/traffic66` でそこから取得します（`v2.29.0/` の下に同じファイル）。チェックサムはその場合も照合されます。`GET /healthz` はデータベースが応答している間 200 を返すので、オーケストレーターの監視に使えます。
+
 ### リバースプロキシ
 
 ページのアドレスが traffic66 から見えるアドレスと一致しない場合、traffic66 はサインインと変更を拒否します。これにより、他のウェブサイトがあなたになりすますことはできません。リバースプロキシの後ろでは、ブラウザーが使うホスト名をプロキシから渡す（`Host`、`X-Forwarded-Host` または `Forwarded` ヘッダー）か、traffic66 に公開アドレスを指定します：
@@ -575,6 +594,8 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
 既定のポート（https の `:443`、http の `:80`）は書いても省いてもかまいません。traffic66 はホスト名のルートに置く必要があり、`/traffic66/` のようなパスの下には置けません。この理由で拒否された場合、サインイン画面や他のページは「パスワードが違います」ではなく、その理由を表示します。Web UI はこのマシンだけ（`-addr 127.0.0.1:8066`）にして、プロキシ経由でのみ届くようにしてください。
+
+スキームも同じ方法で渡されます。HTTPS を終端して平文の HTTP で転送するプロキシーは、`X-Forwarded-Proto: https` でそれを伝えます。すると traffic66 はセッション Cookie に Secure を付け、証明書が信頼されたものなら HSTS を送り、「厳格な HTTPS」（設定 → SSL 証明書）がオンでもそのリクエストを通します。このヘッダーを信じるのは、同じマシン上のプロキシー（`127.0.0.1` などのループバックアドレス）と `-trusted-proxies` に挙げたプロキシーだけで、ほかの相手からのものは信じません。別のマシンのプロキシーはそこに挙げてください。
 
 **nginx**（既定の `proxy_set_header Host $proxy_host;` は内部アドレスを送るため、設定が必要です）：
 

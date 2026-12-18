@@ -82,6 +82,9 @@ func (c Config) Check() error {
 		if p, perr := strconv.Atoi(port); err != nil || host == "" || perr != nil || p < 1 || p > 65535 {
 			return errors.New("the mail server is written host:port")
 		}
+		if metadataHost(host) {
+			return errMetadata
+		}
 		if _, err := mail.ParseAddress(c.From); err != nil {
 			return errors.New("the sender is not an email address")
 		}
@@ -98,6 +101,9 @@ func (c Config) Check() error {
 		u, err := url.Parse(c.Webhook)
 		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 			return errors.New("the webhook is an http or https URL")
+		}
+		if metadataHost(u.Hostname()) {
+			return errMetadata
 		}
 		known := false
 		for _, f := range Formats {

@@ -6,8 +6,11 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/githubflyideas/traffic66/internal/backup"
@@ -41,6 +44,20 @@ func (f *s3Flags) client() (*s3.Client, error) {
 		return nil, fmt.Errorf("S3 backup: %w", err)
 	}
 	return c, nil
+}
+
+// plainNote is a warning when the store is reached over plain http://
+// on another machine: the backup, which holds the whole data directory,
+// then crosses the network unencrypted. Empty otherwise.
+func (f *s3Flags) plainNote() string {
+	u, err := url.Parse(f.endpoint)
+	if err != nil || !strings.EqualFold(u.Scheme, "http") {
+		return ""
+	}
+	if ip := net.ParseIP(u.Hostname()); (ip != nil && ip.IsLoopback()) || strings.EqualFold(u.Hostname(), "localhost") {
+		return ""
+	}
+	return fmt.Sprintf("the S3 endpoint %s is plain http://: the backups cross the network unencrypted; give an https:// address", u.Host)
 }
 
 // checkS3 checks the S3 backup options of serve before anything starts.
@@ -77,6 +94,9 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 	if err != nil { // checked at the start
 		log.Printf("backup: %v", err)
 		return nil
+	}
+	if n := f.plainNote(); n != "" {
+		log.Printf("backup: warning: %s", n)
 	}
 	keepNote := "all are kept"
 	if keep > 0 {
@@ -145,6 +165,9 @@ func restoreS3Cmd(f *s3Flags, data, id string, force, list bool) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "restore:", err)
 		os.Exit(2)
+	}
+	if n := f.plainNote(); n != "" {
+		fmt.Fprintln(os.Stderr, "restore: warning:", n)
 	}
 	ctx := context.Background()
 	if list {

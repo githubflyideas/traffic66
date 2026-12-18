@@ -664,6 +664,25 @@ Após uma queda de energia ou `kill -9`, o início seguinte refaz os resumos das
 
 <a id="reverse-proxy"></a>
 
+### Docker
+
+O traffic66 não precisa de contêiner, mas é possível fazer um: `tools/docker/Dockerfile`, no código-fonte, cria uma imagem a partir de um arquivo oficial da versão, conferido com o `SHA256SUMS` dessa versão antes de ser usado. A imagem contém apenas o arquivo do programa e o executa com um usuário sem privilégios; o diretório de dados é o volume montado em `/data`.
+
+```
+docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
+docker run -d --name traffic66 --restart unless-stopped --network host \
+  -v traffic66-data:/data traffic66:2.29.0
+docker logs traffic66        # o primeiro login e a impressão digital do certificado
+```
+
+No Linux, use `--network host`. O traffic66 distingue os exportadores pelo endereço de onde vêm os pacotes, e a publicação de portas pode escondê-lo atrás de um endereço do próprio Docker (o Docker Desktop no macOS e no Windows sempre faz isso). Onde a rede do host não puder ser usada, publique as portas (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) e confira que cada exportador aparece com o próprio endereço. As opções vão depois do nome da imagem, como depois de `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`); `TRAFFIC66_PASSWORD` e as variáveis `AWS_` são passadas com `-e`. Os outros comandos rodam num segundo contêiner no mesmo volume:
+
+```
+docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
+```
+
+`backup` e `restore` exigem o traffic66 parado (antes `docker stop traffic66`). Para atualizar, crie a imagem da nova versão e inicie com ela um novo contêiner no mesmo volume. Se os downloads das versões tiverem um espelho, `--build-arg RELEASES=https://mirror.example.com/traffic66` os busca lá (os mesmos arquivos em `v2.29.0/`); as somas de verificação são conferidas do mesmo jeito. `GET /healthz` responde 200 enquanto o banco de dados responde, para a sonda de um orquestrador.
+
 ### Proxy reverso
 
 O traffic66 recusa entradas e alterações vindas de uma página cujo endereço não corresponde ao que o traffic66 vê; assim, outro site não pode agir em seu nome. Atrás de um proxy reverso, faça o proxy repassar o nome de host do navegador (cabeçalho `Host`, `X-Forwarded-Host` ou `Forwarded`), ou informe ao traffic66 seu endereço público:
@@ -673,6 +692,8 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
 A porta padrão (`:443` para https, `:80` para http) pode ser escrita ou omitida. O traffic66 deve ficar na raiz do seu nome de host, não sob um caminho como `/traffic66/`. Quando um pedido é recusado por esse motivo, a página de entrada e as demais dizem isso, em vez de "senha incorreta". Deixe a interface web só nesta máquina (`-addr 127.0.0.1:8066`), para que seja acessada apenas pelo proxy.
+
+O esquema é repassado da mesma forma. Um proxy que encerra o HTTPS e repassa em HTTP sem criptografia informa isso com `X-Forwarded-Proto: https`; o traffic66 então marca o cookie de sessão como Secure, envia HSTS quando o certificado é confiável e deixa a requisição passar quando o «HTTPS estrito» (Configurações → Certificado SSL) está ligado. Esse cabeçalho só é aceito de um proxy na mesma máquina (um endereço de loopback como `127.0.0.1`) e dos listados em `-trusted-proxies`, e de nenhum outro par. Um proxy em outra máquina, portanto, deve ser listado ali.
 
 **nginx** (o padrão `proxy_set_header Host $proxy_host;` envia o endereço interno, então defina-o):
 

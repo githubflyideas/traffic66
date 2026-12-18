@@ -31,7 +31,7 @@ func sendMail(ctx context.Context, c Config, m Message) error {
 	if err != nil {
 		return err
 	}
-	d := &net.Dialer{}
+	d := dialer
 	var conn net.Conn
 	if c.SMTPTLS == "tls" {
 		conn, err = (&tls.Dialer{NetDialer: d, Config: &tls.Config{ServerName: host}}).DialContext(ctx, "tcp", c.SMTP)
@@ -157,7 +157,7 @@ func sendWebhook(ctx context.Context, c Config, m Message) error {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "traffic66")
-	res, err := http.DefaultClient.Do(req)
+	res, err := webhookClient.Do(req)
 	if err != nil {
 		// the address of a chat webhook carries its key: the error
 		// names the host only
