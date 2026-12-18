@@ -5,7 +5,6 @@ heading is the version number.
 
 ## 2.29.0
 
-- **Docker.** `tools/docker/Dockerfile` makes a container image from an official release archive, checked against the release's `SHA256SUMS` before it is used: the program file alone, run as an unprivileged user, with the data directory in a volume at `/data`. The manual shows how to build and run it, and why `--network host` is used on Linux.
 - **The forwarded scheme.** `X-Forwarded-Proto` is taken from a proxy on the same machine and from the proxies named in `-trusted-proxies`, the same list that `X-Forwarded-For` is taken from. A proxy on another machine that ends HTTPS is named there, so that the session cookie is marked Secure, HSTS is sent and Strict HTTPS lets its requests through.
 - **Alert destinations.** A cloud metadata address (169.254.0.0/16, fd00:ec2::254, 100.100.100.200) cannot be the mail server or the webhook of the alerts, also when a name leads there. A webhook that answers with a redirect is reported with that answer instead of being followed.
 - **S3 backups over plain HTTP.** With an `http://` endpoint on another machine, the start and `traffic66 restore` warn that the backups cross the network unencrypted.

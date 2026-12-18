@@ -645,25 +645,6 @@ systemctl start traffic66
 
 <a id="reverse-proxy"></a>
 
-### Docker
-
-لا يحتاج traffic66 إلى حاوية، لكن يمكن صنع واحدة: يبني `tools/docker/Dockerfile` في الشيفرة المصدرية صورةً من أرشيف إصدار رسمي، يُطابَق مع `SHA256SUMS` ذلك الإصدار قبل استخدامه. لا تحوي الصورة إلا ملف البرنامج، وتشغّله بمستخدم بلا صلاحيات خاصة؛ ومجلد البيانات هو المجلد المركّب على `/data`.
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # تسجيل الدخول الأول وبصمة الشهادة
-```
-
-على Linux استخدم `--network host`. يميّز traffic66 المُصدِّرين بعنوان مصدر حزمهم، وقد يُخفي نشرُ المنافذ هذا العنوان خلف عنوانٍ خاص بـ Docker (ويفعل Docker Desktop ذلك دائمًا على macOS وWindows). حيث لا يمكن استخدام شبكة المضيف، انشر المنافذ (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) وتحقّق من أن كل مُصدِّر يظهر بعنوانه هو. تُكتب الخيارات بعد اسم الصورة كما بعد `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`)؛ وتُمرَّر `TRAFFIC66_PASSWORD` ومتغيرات `AWS_` بـ `-e`. تعمل الأوامر الأخرى في حاوية ثانية على المجلد نفسه:
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-يتطلب `backup` و`restore` إيقاف traffic66 (أولًا `docker stop traffic66`). للترقية، ابنِ صورة الإصدار الجديد وشغّل منها حاوية جديدة على المجلد نفسه. إن كانت لتنزيلات الإصدارات مرآة، يجلبها `--build-arg RELEASES=https://mirror.example.com/traffic66` من هناك (الملفات نفسها تحت `v2.29.0/`)؛ وتُطابَق المجاميع الاختبارية كالمعتاد. يجيب `GET /healthz` بـ 200 ما دامت قاعدة البيانات تجيب، لفحص منسّق الحاويات.
-
 ### الوكيل العكسي
 
 يرفض traffic66 تسجيل الدخول والتغييرات من صفحة لا يطابق عنوانها العنوان الذي يراه traffic66، حتى لا يتصرف موقع آخر باسمك. خلف وكيل عكسي، اجعل الوكيل يمرر اسم المضيف الذي يستخدمه المتصفح (ترويسة `Host` أو `X-Forwarded-Host` أو `Forwarded`)، أو أخبر traffic66 بعنوانه العام:

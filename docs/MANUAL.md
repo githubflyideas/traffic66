@@ -677,7 +677,7 @@ Build from source: Go 1.26 and a C compiler, then `CGO_ENABLED=1 go build ./cmd/
 
 ## 12. Install, upgrade, reverse proxy, monitoring
 
-How to check a download, upgrade without losing data, run traffic66 in Docker, put it behind nginx, Caddy or Traefik, and watch it with Prometheus.
+How to check a download, upgrade without losing data, put traffic66 behind nginx, Caddy or Traefik, and watch it with Prometheus.
 
 ### Verify a download
 
@@ -709,25 +709,6 @@ systemctl start traffic66
 To roll back, stop traffic66 and put back the old program and restore the backup. A version never guesses at data written in a newer format: it stops with a message naming the version that wrote it. Start it with another `-data` directory, or go back to the newer version. Each start logs when the data was last written by another version.
 
 After a power cut or `kill -9`, the next start rebuilds the summaries of the last hours from the flow detail, so the 24-hour and longer views lose nothing, and logs that it did.
-
-### Docker
-
-traffic66 needs no container, but one can be made: `tools/docker/Dockerfile` in the source builds an image from an official release archive, checked against the release's `SHA256SUMS` before it is used. The image holds the program file and nothing else, and runs it as an unprivileged user; the data directory is the volume at `/data`.
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # the first sign-in and the certificate fingerprint
-```
-
-Use `--network host` on Linux. traffic66 tells exporters apart by the address their packets come from, and published ports can hide it behind an address of Docker's own (Docker Desktop on macOS and Windows always does). Where host networking cannot be used, publish the ports instead (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) and check that every exporter appears with its own address. Options go after the image name, as after `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`); `TRAFFIC66_PASSWORD` and the `AWS_` variables are given with `-e`. The other commands run in a second container on the same volume:
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-`backup` and `restore` want traffic66 stopped (`docker stop traffic66` first). To upgrade, build the image of the new version and start a new container from it on the same volume. Where the release downloads are mirrored, `--build-arg RELEASES=https://mirror.example.com/traffic66` fetches them from there (the same files under `v2.29.0/`); the checksums are checked all the same. `GET /healthz` answers 200 while the database answers, for an orchestrator's probe.
 
 ### Reverse proxy
 

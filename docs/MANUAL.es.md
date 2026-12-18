@@ -667,25 +667,6 @@ Tras un corte de luz o `kill -9`, el siguiente inicio reconstruye los resúmenes
 
 <a id="reverse-proxy"></a>
 
-### Docker
-
-traffic66 no necesita contenedor, pero se puede hacer uno: `tools/docker/Dockerfile`, en el código fuente, construye una imagen a partir de un archivo oficial de la versión, comprobado con el `SHA256SUMS` de esa versión antes de usarlo. La imagen solo contiene el archivo del programa y lo ejecuta con un usuario sin privilegios; el directorio de datos es el volumen montado en `/data`.
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # el primer inicio de sesión y la huella del certificado
-```
-
-En Linux use `--network host`. traffic66 distingue a los exportadores por la dirección de la que llegan sus paquetes, y publicar puertos puede ocultarla tras una dirección propia de Docker (Docker Desktop en macOS y Windows siempre lo hace). Donde no se pueda usar la red del host, publique los puertos (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) y compruebe que cada exportador aparece con su propia dirección. Las opciones van tras el nombre de la imagen, como tras `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`); `TRAFFIC66_PASSWORD` y las variables `AWS_` se pasan con `-e`. Los demás comandos se ejecutan en un segundo contenedor sobre el mismo volumen:
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-`backup` y `restore` requieren traffic66 detenido (antes `docker stop traffic66`). Para actualizar, construya la imagen de la nueva versión e inicie con ella un contenedor nuevo sobre el mismo volumen. Si las descargas de las versiones tienen un espejo, `--build-arg RELEASES=https://mirror.example.com/traffic66` las toma de allí (los mismos archivos bajo `v2.29.0/`); las sumas de comprobación se verifican igual. `GET /healthz` responde 200 mientras la base de datos responde, para la sonda de un orquestador.
-
 ### Proxy inverso
 
 traffic66 rechaza inicios de sesión y cambios desde una página cuya dirección no coincide con la que ve traffic66, para que otro sitio web no pueda actuar en su nombre. Detrás de un proxy inverso, haga que el proxy pase el nombre de host del navegador (cabecera `Host`, `X-Forwarded-Host` o `Forwarded`), o indique a traffic66 su dirección pública:

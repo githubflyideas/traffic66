@@ -671,25 +671,6 @@ Nach einem Stromausfall oder `kill -9` baut der nächste Start die Zusammenfassu
 
 <a id="reverse-proxy"></a>
 
-### Docker
-
-traffic66 braucht keinen Container, aber man kann einen bauen: `tools/docker/Dockerfile` im Quelltext erstellt ein Image aus einem offiziellen Release-Archiv, das vor der Verwendung gegen die `SHA256SUMS` des Releases geprüft wird. Das Image enthält nur die Programmdatei und führt sie als Benutzer ohne Rechte aus; das Datenverzeichnis ist das Volume unter `/data`.
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # die erste Anmeldung und der Fingerabdruck des Zertifikats
-```
-
-Unter Linux `--network host` verwenden. traffic66 unterscheidet Exporter an der Absenderadresse ihrer Pakete, und veröffentlichte Ports können sie hinter einer Adresse von Docker verbergen (Docker Desktop unter macOS und Windows tut das immer). Wo das Host-Netzwerk nicht nutzbar ist, die Ports veröffentlichen (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) und prüfen, dass jeder Exporter mit seiner eigenen Adresse erscheint. Optionen stehen hinter dem Image-Namen wie hinter `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`); `TRAFFIC66_PASSWORD` und die `AWS_`-Variablen werden mit `-e` übergeben. Die anderen Befehle laufen in einem zweiten Container auf demselben Volume:
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-`backup` und `restore` verlangen ein gestopptes traffic66 (zuerst `docker stop traffic66`). Zum Aktualisieren das Image der neuen Version bauen und daraus einen neuen Container auf demselben Volume starten. Gibt es einen Spiegel der Release-Downloads, holt `--build-arg RELEASES=https://mirror.example.com/traffic66` sie von dort (dieselben Dateien unter `v2.29.0/`); die Prüfsummen werden trotzdem geprüft. `GET /healthz` antwortet mit 200, solange die Datenbank antwortet, für die Prüfung eines Orchestrators.
-
 ### Reverse Proxy
 
 traffic66 lehnt Anmeldungen und Änderungen von einer Seite ab, deren Adresse nicht zu der Adresse passt, die traffic66 sieht; so kann keine andere Website in Ihrem Namen handeln. Hinter einem Reverse Proxy lassen Sie den Proxy den Hostnamen des Browsers weitergeben (Header `Host`, `X-Forwarded-Host` oder `Forwarded`) oder nennen traffic66 seine öffentliche Adresse:

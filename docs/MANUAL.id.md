@@ -665,25 +665,6 @@ Setelah listrik padam atau `kill -9`, saat mulai berikutnya ringkasan beberapa j
 
 <a id="reverse-proxy"></a>
 
-### Docker
-
-traffic66 tidak memerlukan kontainer, tetapi kontainer bisa dibuat: `tools/docker/Dockerfile` dalam kode sumber membangun image dari arsip rilis resmi, yang dicocokkan dengan `SHA256SUMS` rilis itu sebelum dipakai. Image hanya berisi berkas program dan menjalankannya sebagai pengguna tanpa hak istimewa; direktori data adalah volume di `/data`.
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # masuk pertama dan sidik jari sertifikat
-```
-
-Di Linux gunakan `--network host`. traffic66 membedakan eksportir dari alamat asal paketnya, dan port yang dipublikasikan dapat menyembunyikannya di balik alamat milik Docker (Docker Desktop di macOS dan Windows selalu begitu). Bila jaringan host tidak bisa dipakai, publikasikan port-portnya (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) dan periksa bahwa setiap eksportir muncul dengan alamatnya sendiri. Opsi ditulis setelah nama image, seperti setelah `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`); `TRAFFIC66_PASSWORD` dan variabel `AWS_` diberikan dengan `-e`. Perintah lain dijalankan di kontainer kedua pada volume yang sama:
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-`backup` dan `restore` meminta traffic66 dihentikan (`docker stop traffic66` dulu). Untuk memperbarui, bangun image versi baru lalu jalankan kontainer baru darinya pada volume yang sama. Jika unduhan rilis punya cermin, `--build-arg RELEASES=https://mirror.example.com/traffic66` mengambilnya dari sana (berkas yang sama di bawah `v2.29.0/`); checksum tetap diperiksa. `GET /healthz` menjawab 200 selama basis data menjawab, untuk probe orkestrator.
-
 ### Reverse proxy
 
 traffic66 menolak masuk dan perubahan dari halaman yang alamatnya tidak cocok dengan alamat yang dilihat traffic66, agar situs lain tidak bisa bertindak atas nama Anda. Di belakang reverse proxy, biarkan proxy meneruskan nama host dari peramban (header `Host`, `X-Forwarded-Host` atau `Forwarded`), atau beri tahu traffic66 alamat publiknya:
