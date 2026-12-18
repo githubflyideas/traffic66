@@ -578,25 +578,6 @@ systemctl start traffic66
 
 <a id="reverse-proxy"></a>
 
-### Docker
-
-traffic66 不需要容器，但也可以做一個：原始碼裡的 `tools/docker/Dockerfile` 用官方發布的壓縮檔建置映像，使用前先依該版本的 `SHA256SUMS` 校驗。映像裡只有程式檔本身，以非特權使用者執行；資料目錄就是掛在 `/data` 的磁碟區。
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # 首次登入資訊與憑證指紋
-```
-
-在 Linux 上請用 `--network host`。traffic66 依封包的來源位址區分匯出設備，而連接埠對應可能把來源換成 Docker 自己的位址（macOS 與 Windows 上的 Docker Desktop 一定會換）。無法使用主機網路時，改為對應連接埠（`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`），並確認每台匯出設備都以它自己的位址出現。參數寫在映像名稱後面，和寫在 `traffic66 serve` 後面一樣（`… traffic66:2.29.0 -addr 127.0.0.1:8066`）；`TRAFFIC66_PASSWORD` 與 `AWS_` 變數用 `-e` 傳入。其他命令在同一個磁碟區上另起一個容器執行：
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-`backup` 與 `restore` 需要先停下 traffic66（先 `docker stop traffic66`）。升級時，建置新版本的映像，在同一個磁碟區上用它啟動新容器。發布檔案有鏡像站時，`--build-arg RELEASES=https://mirror.example.com/traffic66` 從那裡下載（`v2.29.0/` 下放同樣的檔案），校驗和照樣核對。`GET /healthz` 在資料庫正常回應時傳回 200，可供編排系統探測。
-
 ### 反向代理
 
 如果頁面的位址與 traffic66 看到的位址不一致，traffic66 會拒絕登入和修改，這樣其他網站就無法冒用你的身份。放在反向代理後面時，請讓代理傳遞瀏覽器使用的主機名稱（`Host`、`X-Forwarded-Host` 或 `Forwarded` 標頭），或者告訴 traffic66 它的公開位址：

@@ -551,7 +551,7 @@ HTTPS 也可以在页面里开启：**设置 → SSL 证书**。自签证书（�
 
 ## 12. 安装、升级、反向代理、监控
 
-如何核对下载的文件、升级而不丢数据、在 Docker 里运行 traffic66、把它放在 nginx、Caddy 或 Traefik 后面，以及用 Prometheus 监控它。
+如何核对下载的文件、升级而不丢数据、把 traffic66 放在 nginx、Caddy 或 Traefik 后面，以及用 Prometheus 监控它。
 
 <a id="verify-a-download"></a>
 
@@ -589,25 +589,6 @@ systemctl start traffic66
 断电或 `kill -9` 之后，下次启动会根据流明细重建最近几小时的汇总，24 小时及更长的视图不会少数据，日志里也会写明。
 
 <a id="reverse-proxy"></a>
-
-### Docker
-
-traffic66 不需要容器，但也可以做一个：源码里的 `tools/docker/Dockerfile` 用官方发布的压缩包构建镜像，使用前先按该版本的 `SHA256SUMS` 校验。镜像里只有程序文件本身，以非特权用户运行；数据目录就是挂在 `/data` 的卷。
-
-```
-docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
-docker run -d --name traffic66 --restart unless-stopped --network host \
-  -v traffic66-data:/data traffic66:2.29.0
-docker logs traffic66        # 首次登录信息和证书指纹
-```
-
-在 Linux 上请用 `--network host`。traffic66 按数据包的来源地址区分导出设备，而端口映射可能把来源换成 Docker 自己的地址（macOS 和 Windows 上的 Docker Desktop 一定会换）。不能用主机网络时，改为映射端口（`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`），并确认每台导出设备都以它自己的地址出现。参数写在镜像名后面，和写在 `traffic66 serve` 后面一样（`… traffic66:2.29.0 -addr 127.0.0.1:8066`）；`TRAFFIC66_PASSWORD` 和 `AWS_` 变量用 `-e` 传入。其他命令在同一个卷上另起一个容器运行：
-
-```
-docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
-```
-
-`backup` 和 `restore` 需要先停下 traffic66（先 `docker stop traffic66`）。升级时，构建新版本的镜像，在同一个卷上用它启动新容器。发布文件有镜像站时，`--build-arg RELEASES=https://mirror.example.com/traffic66` 从那里下载（`v2.29.0/` 下放同样的文件），校验和照样核对。`GET /healthz` 在数据库正常应答时返回 200，可供编排系统探测。
 
 ### 反向代理
 
