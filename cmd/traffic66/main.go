@@ -58,7 +58,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.28.0"
+const devVersion = "2.29.0"
 
 func init() {
 	if version == "" {
@@ -334,7 +334,7 @@ func serve(args []string, demo bool) {
 	fs.StringVar(&f.tlsCert, "tls-cert", "", "serve the web UI over HTTPS with this certificate")
 	fs.StringVar(&f.tlsKey, "tls-key", "", "the private key for -tls-cert")
 	fs.StringVar(&f.publicURL, "public-url", "", "the address browsers use behind a reverse proxy, e.g. https://traffic66.example.org (see the manual)")
-	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For names the client, IP addresses or CIDR ranges, comma separated (see the manual)")
+	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For (the client) and X-Forwarded-Proto (the scheme) are believed, IP addresses or CIDR ranges, comma separated; the scheme is also believed from a proxy on this machine (see the manual)")
 	before := map[string]bool{}
 	fs.VisitAll(func(fl *flag.Flag) { before[fl.Name] = true })
 	for _, x := range extFlags {
@@ -407,7 +407,7 @@ func serve(args []string, demo bool) {
 	// that already exists keeps the scheme it has until its owner
 	// switches in Settings, so an upgrade never moves anybody.
 	freshInstall := isFreshInstall(f.data)
-	if err := os.MkdirAll(f.data, 0o755); err != nil {
+	if err := makeDataDir(f.data); err != nil {
 		fatalf("cannot create the data directory: %v; choose one with -data", err)
 	}
 	trayLog(f.data)
@@ -806,6 +806,7 @@ func serve(args []string, demo bool) {
 	// No overall read timeout: a capture upload legitimately takes long.
 	// Idle connections are dropped, and the one unauthenticated route that
 	// reads a body (sign-in) puts its own deadline on it.
+	sslMgr.SetViaHTTPS(srv.ViaHTTPS)
 	hs := &http.Server{Handler: sslMgr.HTTPHandler(srv.Handler()), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	go hs.Serve(ln)
 	log.Printf("web UI: %s://%s", scheme, displayAddr(ln.Addr()))
@@ -1287,7 +1288,7 @@ func passwd(args []string) {
 		fmt.Printf("deleted %s from %s\n", *user, file)
 		return
 	}
-	if err := os.MkdirAll(*data, 0o755); err != nil {
+	if err := makeDataDir(*data); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

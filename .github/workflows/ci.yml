@@ -281,7 +281,8 @@ jobs:
           done
 
   proxy:
-    # sign-in through nginx, Caddy and Traefik with the manual's configurations
+    # sign-in through nginx, Caddy and Traefik with the manual's
+    # configurations, and the container image
     needs: build
     runs-on: ubuntu-24.04
     steps:
@@ -293,6 +294,31 @@ jobs:
         run: |
           tar xzf traffic66-linux-amd64.tar.gz
           .github/scripts/proxytest.sh "$PWD/traffic66-linux-amd64/traffic66"
+      # the container recipe in tools/docker, fed this build's archive the
+      # way a release serves it, checksums and all
+      - name: Docker image
+        run: |
+          set -eu
+          rel="$RUNNER_TEMP/rel"; mkdir -p "$rel/v0.0.0"
+          cp traffic66-linux-amd64.tar.gz "$rel/v0.0.0/"
+          (cd "$rel/v0.0.0" && sha256sum traffic66-linux-amd64.tar.gz > SHA256SUMS)
+          (cd "$rel" && exec python3 -m http.server 18999 --bind 127.0.0.1) & srv=$!
+          for i in $(seq 1 50); do curl -sf -o /dev/null http://127.0.0.1:18999/ && break; sleep 0.2; done
+          docker build --network host --build-arg VERSION=0.0.0 --build-arg RELEASES=http://127.0.0.1:18999 -t t66ci tools/docker
+          kill $srv; wait $srv || true
+          docker run -d --name t66ci -p 127.0.0.1:18966:8066 t66ci -listen ""
+          for i in $(seq 1 60); do curl -skf https://127.0.0.1:18966/healthz && break; sleep 1; done
+          curl -skf https://127.0.0.1:18966/healthz | grep -q '"status":"ok"' || { docker logs t66ci; exit 1; }
+          docker run --rm --volumes-from t66ci --entrypoint /usr/local/bin/traffic66 t66ci passwd -list -data /data | grep -qx admin
+          # a wrong checksum stops the build
+          echo "0000000000000000000000000000000000000000000000000000000000000000  traffic66-linux-amd64.tar.gz" > "$rel/v0.0.0/SHA256SUMS"
+          (cd "$rel" && exec python3 -m http.server 18999 --bind 127.0.0.1) & srv=$!
+          for i in $(seq 1 50); do curl -sf -o /dev/null http://127.0.0.1:18999/ && break; sleep 0.2; done
+          if docker build --no-cache --network host --build-arg VERSION=0.0.0 --build-arg RELEASES=http://127.0.0.1:18999 tools/docker; then
+            echo "::error::the image was built from an archive that does not match its checksum"; exit 1
+          fi
+          kill $srv; wait $srv || true
+          docker rm -f t66ci
 
   browser:
     needs: build

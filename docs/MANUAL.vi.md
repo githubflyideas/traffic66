@@ -657,6 +657,25 @@ Sau khi mất điện hoặc `kill -9`, lần khởi động sau dựng lại ph
 
 <a id="reverse-proxy"></a>
 
+### Docker
+
+traffic66 không cần container, nhưng vẫn có thể làm một cái: `tools/docker/Dockerfile` trong mã nguồn dựng image từ gói phát hành chính thức, được đối chiếu với `SHA256SUMS` của bản phát hành trước khi dùng. Image chỉ chứa tệp chương trình và chạy nó bằng một người dùng không có đặc quyền; thư mục dữ liệu là volume gắn tại `/data`.
+
+```
+docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
+docker run -d --name traffic66 --restart unless-stopped --network host \
+  -v traffic66-data:/data traffic66:2.29.0
+docker logs traffic66        # lần đăng nhập đầu tiên và vân tay chứng chỉ
+```
+
+Trên Linux hãy dùng `--network host`. traffic66 phân biệt các thiết bị xuất theo địa chỉ nguồn của gói tin, còn việc publish cổng có thể thay nó bằng một địa chỉ của chính Docker (Docker Desktop trên macOS và Windows luôn như vậy). Nơi không dùng được mạng của máy chủ, hãy publish các cổng (`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) và kiểm tra rằng mỗi thiết bị xuất hiện với địa chỉ của chính nó. Tùy chọn đặt sau tên image, như sau `traffic66 serve` (`… traffic66:2.29.0 -addr 127.0.0.1:8066`); `TRAFFIC66_PASSWORD` và các biến `AWS_` truyền bằng `-e`. Các lệnh khác chạy trong một container thứ hai trên cùng volume:
+
+```
+docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
+```
+
+`backup` và `restore` cần dừng traffic66 trước (`docker stop traffic66`). Để nâng cấp, dựng image của phiên bản mới rồi khởi động container mới từ nó trên cùng volume. Khi các bản tải về có máy chủ gương, `--build-arg RELEASES=https://mirror.example.com/traffic66` sẽ tải từ đó (cùng các tệp trong `v2.29.0/`); tổng kiểm vẫn được đối chiếu như thường. `GET /healthz` trả về 200 khi cơ sở dữ liệu còn phản hồi, dùng cho phép thăm dò của hệ thống điều phối.
+
 ### Reverse proxy
 
 traffic66 từ chối đăng nhập và thay đổi từ trang có địa chỉ không khớp với địa chỉ traffic66 thấy, để trang web khác không thể hành động thay bạn. Sau reverse proxy, hãy để proxy chuyển tiếp tên máy chủ mà trình duyệt dùng (header `Host`, `X-Forwarded-Host` hoặc `Forwarded`), hoặc cho traffic66 biết địa chỉ công khai của nó:
@@ -666,6 +685,8 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
 Cổng mặc định (`:443` cho https, `:80` cho http) có thể ghi hoặc bỏ. traffic66 phải ở gốc của tên máy chủ, không nằm dưới đường dẫn như `/traffic66/`. Khi yêu cầu bị từ chối vì lý do này, trang đăng nhập và các trang khác nói rõ, thay vì "sai mật khẩu". Hãy để giao diện web chỉ trên máy này (`-addr 127.0.0.1:8066`) để chỉ truy cập được qua proxy.
+
+Giao thức cũng được chuyển tiếp theo cùng cách. Proxy kết thúc HTTPS rồi chuyển tiếp bằng HTTP thường sẽ báo điều đó bằng `X-Forwarded-Proto: https`; khi đó traffic66 gắn Secure cho cookie phiên, gửi HSTS khi chứng chỉ được tin cậy và cho yêu cầu đi qua khi bật “HTTPS nghiêm ngặt” (Cài đặt → Chứng chỉ SSL). Header này chỉ được tin từ proxy trên cùng máy (địa chỉ loopback như `127.0.0.1`) và từ các proxy ghi trong `-trusted-proxies`, không tin từ bất kỳ đối tác nào khác. Vì vậy proxy trên máy khác cần được ghi vào đó.
 
 **nginx** (mặc định `proxy_set_header Host $proxy_host;` gửi địa chỉ nội bộ, nên hãy đặt nó):
 

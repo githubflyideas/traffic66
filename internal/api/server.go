@@ -395,11 +395,12 @@ func (s *Server) Handler() http.Handler {
 		// pinned to TLS for a day: a browser that has seen it is told not
 		// to come back over plain HTTP. (Through a proxy the forwarded
 		// scheme counts, the same signal the session cookie's Secure
-		// flag follows.) A day, not a year: HTTPS can be switched off in
-		// the settings page, and a long pin would then keep every
-		// browser that saw it out. A self-signed certificate is not
-		// pinned at all — it is the switchable default, not a commitment.
-		if secureCookie(r) && !s.selfSigned() {
+		// flag follows; see ViaHTTPS.) A day, not a year: HTTPS can be
+		// switched off in the settings page, and a long pin would then
+		// keep every browser that saw it out. A self-signed certificate
+		// is not pinned at all — it is the switchable default, not a
+		// commitment.
+		if s.ViaHTTPS(r) && !s.selfSigned() {
 			w.Header().Set("Strict-Transport-Security", "max-age=86400")
 		}
 		// Every answer, the API's JSON and /metrics included, is to be
@@ -1003,7 +1004,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	s.sessions[tok] = session{user: in.User, exp: now.Add(12 * time.Hour), mustChange: must, dir: isDir, dirAdmin: dir == DirAdmin}
 	s.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", HttpOnly: true,
-		SameSite: http.SameSiteStrictMode, Secure: secureCookie(r)})
+		SameSite: http.SameSiteStrictMode, Secure: s.ViaHTTPS(r)})
 	writeJSON(w, http.StatusOK, map[string]any{"user": in.User, "must_change": must})
 }
 
@@ -1020,7 +1021,7 @@ func (s *Server) autoLogin(w http.ResponseWriter, r *http.Request) {
 		tok := hex.EncodeToString(b)
 		s.sessions[tok] = session{user: "admin", exp: time.Now().Add(12 * time.Hour)}
 		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: tok, Path: "/", HttpOnly: true,
-			SameSite: http.SameSiteLaxMode, Secure: secureCookie(r)})
+			SameSite: http.SameSiteLaxMode, Secure: s.ViaHTTPS(r)})
 	}
 	s.mu.Unlock()
 	http.Redirect(w, r, "/#v=sandbox", http.StatusSeeOther)
@@ -1035,20 +1036,37 @@ func (s *Server) selfSigned() bool {
 	return s.Cert != nil && s.Cert.SelfSigned
 }
 
-// secureCookie says whether the session cookie may carry the Secure
-// attribute. It is set whenever the request reached us over TLS, directly
-// or through a proxy that says so, and not otherwise: a Secure cookie on a
-// plain HTTP installation is dropped by the browser, and nobody could sign
-// in. traffic66 is run both ways, so this is decided per request rather
-// than configured.
-func secureCookie(r *http.Request) bool {
+// ViaHTTPS reports whether the browser reached us over HTTPS: directly,
+// or through a reverse proxy that terminated TLS and says so in
+// X-Forwarded-Proto. The header is believed only from a proxy (see
+// fromProxy); anyone else could write it. It decides the session
+// cookie's Secure attribute and the HSTS header, and the strict-HTTPS
+// setting asks it too. A Secure cookie on a plain HTTP installation is
+// dropped by the browser and nobody could sign in, and traffic66 is run
+// both ways, so this is decided per request rather than configured.
+func (s *Server) ViaHTTPS(r *http.Request) bool {
 	if r.TLS != nil {
 		return true
 	}
+	if !s.fromProxy(r) {
+		return false
+	}
 	// Only the first value counts; a proxy appends and the one it added is
 	// the one describing the hop we can see.
-	proto, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
-	return strings.EqualFold(strings.TrimSpace(proto), "https")
+	return strings.EqualFold(firstValue(r.Header.Get("X-Forwarded-Proto")), "https")
+}
+
+// fromProxy reports whether the direct peer is a reverse proxy whose
+// X-Forwarded-Proto is believed: one named in -trusted-proxies, or one
+// on this machine (a loopback address), the usual place for a proxy in
+// front of a single service.
+func (s *Server) fromProxy(r *http.Request) bool {
+	peer := remoteHost(r)
+	if s.TrustedProxies.trusted(peer) {
+		return true
+	}
+	ip := net.ParseIP(peer)
+	return ip != nil && ip.IsLoopback()
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -1063,7 +1081,7 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	// The clearing cookie must match the one it replaces on the attributes
 	// browsers compare, or the real one is left in place.
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: "", Path: "/", MaxAge: -1,
-		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: secureCookie(r)})
+		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: s.ViaHTTPS(r)})
 	writeJSON(w, http.StatusOK, map[string]string{})
 }
 

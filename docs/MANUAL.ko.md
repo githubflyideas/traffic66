@@ -566,6 +566,25 @@ systemctl start traffic66
 
 <a id="reverse-proxy"></a>
 
+### Docker
+
+traffic66에는 컨테이너가 필요 없지만 만들 수는 있습니다. 소스의 `tools/docker/Dockerfile`은 공식 릴리스 압축 파일로 이미지를 만들며, 사용하기 전에 그 릴리스의 `SHA256SUMS`로 검증합니다. 이미지에는 프로그램 파일만 들어 있고 권한 없는 사용자로 실행됩니다. 데이터 디렉터리는 `/data`의 볼륨입니다.
+
+```
+docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
+docker run -d --name traffic66 --restart unless-stopped --network host \
+  -v traffic66-data:/data traffic66:2.29.0
+docker logs traffic66        # 첫 로그인 정보와 인증서 지문
+```
+
+Linux에서는 `--network host`를 쓰십시오. traffic66은 패킷의 출발지 주소로 익스포터를 구분하는데, 포트 게시를 쓰면 출발지가 Docker 자신의 주소로 바뀔 수 있습니다(macOS와 Windows의 Docker Desktop에서는 항상 바뀝니다). 호스트 네트워크를 쓸 수 없으면 포트를 게시하고(`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`) 모든 익스포터가 자기 주소로 나타나는지 확인하십시오. 옵션은 `traffic66 serve` 뒤와 마찬가지로 이미지 이름 뒤에 씁니다(`… traffic66:2.29.0 -addr 127.0.0.1:8066`). `TRAFFIC66_PASSWORD`와 `AWS_` 변수는 `-e`로 넘깁니다. 다른 명령은 같은 볼륨으로 두 번째 컨테이너를 띄워 실행합니다.
+
+```
+docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
+```
+
+`backup`과 `restore`는 traffic66을 멈춘 뒤 실행합니다(먼저 `docker stop traffic66`). 업그레이드할 때는 새 버전의 이미지를 만들고 같은 볼륨으로 새 컨테이너를 시작합니다. 릴리스 다운로드의 미러가 있으면 `--build-arg RELEASES=https://mirror.example.com/traffic66`로 그곳에서 받습니다(`v2.29.0/` 아래 같은 파일). 체크섬은 그때도 똑같이 검증됩니다. `GET /healthz`는 데이터베이스가 응답하는 동안 200을 돌려주므로 오케스트레이터의 상태 검사에 쓸 수 있습니다.
+
 ### 리버스 프록시
 
 페이지 주소가 traffic66이 보는 주소와 다르면 traffic66은 로그인과 변경을 거부합니다. 그래서 다른 웹사이트가 사용자 대신 동작할 수 없습니다. 리버스 프록시 뒤에서는 프록시가 브라우저의 호스트 이름(`Host`, `X-Forwarded-Host` 또는 `Forwarded` 헤더)을 전달하게 하거나, traffic66에 공개 주소를 알려 주세요:
@@ -575,6 +594,8 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
 기본 포트(https는 `:443`, http는 `:80`)는 써도 되고 생략해도 됩니다. traffic66은 호스트 이름의 루트에 있어야 하며 `/traffic66/` 같은 경로 아래에 둘 수 없습니다. 이 이유로 요청이 거부되면 로그인 화면과 다른 페이지는 "비밀번호가 틀립니다" 대신 그 이유를 알려 줍니다. 웹 UI는 이 컴퓨터에서만 열어(`-addr 127.0.0.1:8066`) 프록시를 통해서만 접속되게 하세요.
+
+스킴도 같은 방식으로 전달됩니다. HTTPS를 종료하고 평문 HTTP로 전달하는 프록시는 `X-Forwarded-Proto: https`로 이를 알립니다. 그러면 traffic66은 세션 쿠키에 Secure를 붙이고, 인증서가 신뢰된 것이면 HSTS를 보내며, “엄격한 HTTPS”(설정 → SSL 인증서)가 켜져 있어도 그 요청을 통과시킵니다. 이 헤더는 같은 머신의 프록시(`127.0.0.1` 같은 루프백 주소)와 `-trusted-proxies`에 적은 프록시에게서만 믿고, 다른 상대에게서 온 것은 믿지 않습니다. 다른 머신의 프록시는 그곳에 적어야 합니다.
 
 **nginx**(기본값 `proxy_set_header Host $proxy_host;`는 내부 주소를 보내므로 설정해야 합니다):
 

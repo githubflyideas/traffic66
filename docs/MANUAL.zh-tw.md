@@ -578,6 +578,25 @@ systemctl start traffic66
 
 <a id="reverse-proxy"></a>
 
+### Docker
+
+traffic66 不需要容器，但也可以做一個：原始碼裡的 `tools/docker/Dockerfile` 用官方發布的壓縮檔建置映像，使用前先依該版本的 `SHA256SUMS` 校驗。映像裡只有程式檔本身，以非特權使用者執行；資料目錄就是掛在 `/data` 的磁碟區。
+
+```
+docker build --build-arg VERSION=2.29.0 -t traffic66:2.29.0 tools/docker
+docker run -d --name traffic66 --restart unless-stopped --network host \
+  -v traffic66-data:/data traffic66:2.29.0
+docker logs traffic66        # 首次登入資訊與憑證指紋
+```
+
+在 Linux 上請用 `--network host`。traffic66 依封包的來源位址區分匯出設備，而連接埠對應可能把來源換成 Docker 自己的位址（macOS 與 Windows 上的 Docker Desktop 一定會換）。無法使用主機網路時，改為對應連接埠（`-p 8066:8066 -p 2055:2055/udp -p 6343:6343/udp -p 4739:4739/udp`），並確認每台匯出設備都以它自己的位址出現。參數寫在映像名稱後面，和寫在 `traffic66 serve` 後面一樣（`… traffic66:2.29.0 -addr 127.0.0.1:8066`）；`TRAFFIC66_PASSWORD` 與 `AWS_` 變數用 `-e` 傳入。其他命令在同一個磁碟區上另起一個容器執行：
+
+```
+docker run --rm -it -v traffic66-data:/data --entrypoint /usr/local/bin/traffic66 traffic66:2.29.0 passwd -data /data
+```
+
+`backup` 與 `restore` 需要先停下 traffic66（先 `docker stop traffic66`）。升級時，建置新版本的映像，在同一個磁碟區上用它啟動新容器。發布檔案有鏡像站時，`--build-arg RELEASES=https://mirror.example.com/traffic66` 從那裡下載（`v2.29.0/` 下放同樣的檔案），校驗和照樣核對。`GET /healthz` 在資料庫正常回應時傳回 200，可供編排系統探測。
+
 ### 反向代理
 
 如果頁面的位址與 traffic66 看到的位址不一致，traffic66 會拒絕登入和修改，這樣其他網站就無法冒用你的身份。放在反向代理後面時，請讓代理傳遞瀏覽器使用的主機名稱（`Host`、`X-Forwarded-Host` 或 `Forwarded` 標頭），或者告訴 traffic66 它的公開位址：
@@ -601,6 +620,8 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -
 **上游成本。** 管理員在同一頁上還能看到第二組分頁，管頻寬的成本：**供應商**、**鏈路**、**成本合約**、**對帳單**、**毛利**，以及它們自己的**稽核**紀錄。鏈路是某台設備的一個介面——上游的埠、交換中心的埠。供應商合約在客戶合約寫產品的地方寫鏈路，依同樣的規則（計量方式、方向、最低消費、級距、費用、折扣）以鏈路量測到的速率計價；它的週期與帳單一樣可以預覽、凍結、更正和作廢，凍結後的帳單附有量測速率的圖與百分位標線。為此，介面計數器以 5 分鐘速率保留 13 個月；計數器涵蓋不到一半的 5 分鐘區間（收集中斷、計數器歸零）不算作量測值。**供應商帳單：**可以把供應商為某個週期實際開出的帳單記在我方算出的帳單旁邊，差額以金額和百分比顯示（低於 1% 為綠色，低於 5% 為黃色）。**毛利**取一個日期，對包含該日期的每份合約的週期，把客戶營收與供應商成本相對照；成本依各客戶承載的流量分攤，沒有任何客戶流量承載的成本顯示為未分攤。金額以第一個供應商的幣別相加；其他幣別的金額另外列出，不做換算。這些資料都存放在資料目錄的 `cost` 資料夾中，並包含在備份裡；與客戶帳單一樣，需要 Enterprise 或 MSP 授權。
 
 可以寫單個位址，也可以寫 CIDR 網段，逗號分隔（`-trusted-proxies 127.0.0.1,10.0.0.0/8`）。不設定的話，traffic66 分不清代理後面的各個使用者：針對某個帳戶的失敗登入會全部記在代理位址名下累加，唯讀帳戶的限速也會被代理後面的所有人共享。只填寫你自己控制的代理——受信任對端傳來的這個標頭會被直接採信、不做核對，不是你的代理的對端一旦被信任，就能任意填報用戶端位址。其他任何對端傳來的這個標頭都會被忽略，這也是它預設關閉的原因。
+
+協定也以同樣的方式傳遞。代理終止 HTTPS、再以明文 HTTP 轉送時，用 `X-Forwarded-Proto: https` 說明這一點；traffic66 隨後為工作階段 Cookie 加上 Secure，憑證受信任時送出 HSTS，並在開啟「嚴格 HTTPS」（設定 → SSL 憑證）時放行該請求。這個標頭只採信同一台機器上的代理（`127.0.0.1` 這類迴環位址）和 `-trusted-proxies` 裡列出的代理，其他對端送來的一概不信。所以另一台機器上的代理要在那裡列出。
 
 **nginx**（預設的 `proxy_set_header Host $proxy_host;` 會傳送內部位址，所以要設定）：
 

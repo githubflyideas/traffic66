@@ -33,15 +33,33 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # With Pages switched off in the repository settings there is nowhere
+      # to publish: the run says so and ends instead of failing every hour.
+      - name: Pages enabled?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --silent 2>/dev/null; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages is not enabled for this repository; nothing is published"
+            echo "on=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v5
+        if: steps.pages.outputs.on == 'true'
       - name: Build
+        if: steps.pages.outputs.on == 'true'
         run: python3 site/build.py
       # the online demo of the web UI, beside the site: /demo/
       - name: Build the demo
+        if: steps.pages.outputs.on == 'true'
         run: tools/demo/build.sh _site/demo
       - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.on == 'true'
         with:
           path: _site
           include-hidden-files: true
       - id: deploy
+        if: steps.pages.outputs.on == 'true'
         uses: actions/deploy-pages@v5

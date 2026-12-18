@@ -115,6 +115,20 @@ type Manager struct {
 	// certificates are not gated.
 	acmeAllowed bool
 	lastErr     string
+	// viaHTTPS judges whether a plain-HTTP request was made over HTTPS
+	// to a proxy in front of us (SetViaHTTPS); nil believes no proxy.
+	viaHTTPS func(*http.Request) bool
+}
+
+// SetViaHTTPS sets how strict HTTPS tells a request that reached a
+// reverse proxy over HTTPS and came on to us in plain HTTP, which is
+// let through, from a plain-HTTP request, which is redirected or
+// refused. The caller decides which proxies are believed; until this
+// is set, none is.
+func (m *Manager) SetViaHTTPS(f func(*http.Request) bool) {
+	m.mu.Lock()
+	m.viaHTTPS = f
+	m.mu.Unlock()
 }
 
 // NewManager initializes a Manager from dataDir/ssl. With no saved
@@ -630,12 +644,13 @@ func (m *Manager) HTTPHandler(next http.Handler) http.Handler {
 		httpLocked := m.httpLocked
 		active := !httpLocked && (m.cliLocked || m.acmeActiveLocked() || ((mode == ModeSelf || mode == ModeUpload) && m.cert != nil))
 		acmeMgr := m.acmeMgr
+		viaHTTPS := m.viaHTTPS
 		m.mu.RUnlock()
 
 		if !httpLocked && mode == ModeACME && acmeMgr != nil && acmeMgr.serveChallenge(w, r) {
 			return
 		}
-		if active && redirect && r.TLS == nil && !strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		if active && redirect && r.TLS == nil && (viaHTTPS == nil || !viaHTTPS(r)) {
 			// Strict HTTPS: nothing is served over plain HTTP. A page
 			// is sent to its HTTPS address; anything else (a sign-in,
 			// an API write) is refused rather than redirected, so a
