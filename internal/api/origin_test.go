@@ -26,7 +26,7 @@ func TestSameOrigin(t *testing.T) {
 		{"upper case", "https://T66.Example.org", "t66.example.org", nil, nil, "", true},
 		{"IPv6", "https://[2001:db8::1]", "[2001:db8::1]:443", nil, nil, "", true},
 		{"X-Forwarded-Host", "https://t66.example.org:8443", "127.0.0.1:8066", map[string]string{"X-Forwarded-Host": "t66.example.org:8443"}, nil, "", true},
-		{"X-Forwarded-Host :443", "https://t66.example.org", "127.0.0.1:8066", map[string]string{"X-Forwarded-Host": "t66.example.org:443, other"}, nil, "", true},
+		{"X-Forwarded-Host :443", "https://t66.example.org", "127.0.0.1:8066", map[string]string{"X-Forwarded-Host": "other, t66.example.org:443"}, nil, "", true},
 		{"Forwarded", "https://t66.example.org", "127.0.0.1:8066", map[string]string{"Forwarded": `for=192.0.2.1;host="t66.example.org";proto=https`}, nil, "", true},
 		{"-public-url", "https://t66.example.org", "127.0.0.1:8066", nil, pub, "", true},
 		{"-public-url, direct still works", "http://127.0.0.1:8066", "127.0.0.1:8066", nil, pub, "", true},
@@ -41,6 +41,7 @@ func TestSameOrigin(t *testing.T) {
 		{"null origin", "null", "t66.example.org", nil, nil, "", false},
 	} {
 		r := httptest.NewRequest("POST", "/api/login", nil)
+		r.RemoteAddr = "127.0.0.1:40000" // a proxy on this machine
 		r.Host = c.host
 		if c.origin != "" {
 			r.Header.Set("Origin", c.origin)
@@ -54,6 +55,39 @@ func TestSameOrigin(t *testing.T) {
 		s := &Server{PublicURL: c.public}
 		if got := s.sameOrigin(r); got != c.want {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// X-Forwarded-Host and Forwarded name the host only when a proxy sent
+// them: one on this machine or one named in -trusted-proxies. From any
+// other peer they are ignored, like every forwarded header.
+func TestSameOriginForwardedHostOnlyFromAProxy(t *testing.T) {
+	tp, err := ParseTrustedProxies("192.0.2.10")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{TrustedProxies: tp}
+	for _, c := range []struct {
+		peer, hdr, val string
+		want           bool
+	}{
+		{"127.0.0.1:40000", "X-Forwarded-Host", "t66.example.org", true},
+		{"192.0.2.10:40000", "X-Forwarded-Host", "t66.example.org", true},
+		{"192.0.2.10:40000", "Forwarded", "host=t66.example.org", true},
+		{"192.0.2.5:40000", "X-Forwarded-Host", "t66.example.org", false},
+		{"192.0.2.5:40000", "Forwarded", "host=t66.example.org", false},
+		// a proxy that appends: what it added is at the end
+		{"127.0.0.1:40000", "X-Forwarded-Host", "t66.example.org, 10.0.0.5:8066", false},
+		{"127.0.0.1:40000", "Forwarded", "host=t66.example.org, host=10.0.0.5:8066", false},
+	} {
+		r := httptest.NewRequest("POST", "/api/login", nil)
+		r.RemoteAddr = c.peer
+		r.Host = "10.0.0.5:8066"
+		r.Header.Set("Origin", "https://t66.example.org")
+		r.Header.Set(c.hdr, c.val)
+		if got := s.sameOrigin(r); got != c.want {
+			t.Errorf("peer %s, %s: %s: got %v, want %v", c.peer, c.hdr, c.val, got, c.want)
 		}
 	}
 }

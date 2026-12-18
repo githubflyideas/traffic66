@@ -242,11 +242,13 @@ journalctl -u traffic66 -f
 ### Como servicio: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 se ejecuta como servicio de Windows: `Stop-Service traffic66` y el apagado de Windows lo detienen limpiamente, y el registro va a `traffic66.log` en el directorio de datos. Una instalación configurada antes como tarea programada sigue funcionando, pero detener la tarea termina el programa en el acto; para cambiar, ejecute `Unregister-ScheduledTask -TaskName traffic66` y después las líneas de arriba.
 
 ### Como servicio: macOS
 
@@ -677,7 +679,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 El puerto por defecto (`:443` para https, `:80` para http) puede escribirse u omitirse. traffic66 debe estar en la raíz de su nombre de host, no bajo una ruta como `/traffic66/`. Cuando se rechaza una solicitud por este motivo, la página de inicio de sesión y las demás lo dicen, en lugar de «contraseña incorrecta». Deje la interfaz web solo en esta máquina (`-addr 127.0.0.1:8066`) para que solo se llegue a través del proxy.
 
-El esquema se transmite del mismo modo. Un proxy que termina HTTPS y reenvía en HTTP sin cifrar lo indica con `X-Forwarded-Proto: https`; traffic66 marca entonces la cookie de sesión como Secure, envía HSTS cuando su certificado es de confianza y deja pasar la petición cuando «HTTPS estricto» (Ajustes → Certificado SSL) está activado. Esa cabecera solo se cree de un proxy en la misma máquina (una dirección de bucle local como `127.0.0.1`) y de los nombrados en `-trusted-proxies`, y de ningún otro par. Un proxy en otra máquina debe nombrarse ahí.
+El esquema se transmite del mismo modo. Un proxy que termina HTTPS y reenvía en HTTP sin cifrar lo indica con `X-Forwarded-Proto: https`; traffic66 marca entonces la cookie de sesión como Secure, envía HSTS cuando su certificado es de confianza y deja pasar la petición cuando «HTTPS estricto» (Ajustes → Certificado SSL) está activado. Esa cabecera solo se cree de un proxy en la misma máquina (una dirección de bucle local como `127.0.0.1`) y de los nombrados en `-trusted-proxies`, y de ningún otro par. Un proxy en otra máquina debe nombrarse ahí. `X-Forwarded-Host` y `Forwarded` solo se creen de esos mismos proxies, y en una cabecera con varios valores cuenta el último: es el que añadió el proxy situado delante de traffic66.
 
 **nginx** (el valor por defecto `proxy_set_header Host $proxy_host;` envía la dirección interna, así que defínalo):
 

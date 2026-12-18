@@ -240,11 +240,13 @@ journalctl -u traffic66 -f
 ### সার্ভিস হিসেবে: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 Windows সার্ভিস হিসেবে চলে: `Stop-Service traffic66` ও Windows বন্ধ হলে এটি ঠিকঠাক থামে, আর লগ যায় ডেটা ডিরেক্টরির `traffic66.log`-এ। আগে শিডিউলড টাস্ক হিসেবে সেট করা ইনস্টলেশন চলতে থাকে, তবে টাস্ক থামালে প্রোগ্রাম সঙ্গে সঙ্গে বন্ধ হয়ে যায়; বদলাতে `Unregister-ScheduledTask -TaskName traffic66` চালিয়ে তারপর ওপরের লাইনগুলো চালান।
 
 ### সার্ভিস হিসেবে: macOS
 
@@ -663,7 +665,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 ডিফল্ট পোর্ট (https-এর জন্য `:443`, http-এর জন্য `:80`) লেখা বা বাদ দেওয়া দুটোই চলে। traffic66 তার হোস্ট নামের মূলে থাকতে হবে, `/traffic66/`-এর মতো কোনো পাথের নিচে নয়। এই কারণে কোনো অনুরোধ প্রত্যাখ্যাত হলে সাইন-ইন পেজ ও অন্য পেজ "পাসওয়ার্ড ভুল" না বলে কারণটিই জানায়। ওয়েব UI শুধু এই মেশিনে রাখুন (`-addr 127.0.0.1:8066`), যাতে শুধু প্রক্সি দিয়েই পৌঁছানো যায়।
 
-স্কিমও একইভাবে পাঠানো হয়। যে প্রক্সি HTTPS শেষ করে সাধারণ HTTP-তে পাঠায়, সে `X-Forwarded-Proto: https` দিয়ে তা জানায়; তখন traffic66 সেশন কুকিতে Secure দেয়, সার্টিফিকেট বিশ্বস্ত হলে HSTS পাঠায়, এবং “কঠোর HTTPS” (সেটিংস → SSL সার্টিফিকেট) চালু থাকলে অনুরোধটি যেতে দেয়। এই হেডার কেবল একই মেশিনের প্রক্সি (`127.0.0.1`-এর মতো লুপব্যাক ঠিকানা) এবং `-trusted-proxies`-এ নাম দেওয়া প্রক্সি থেকে বিশ্বাস করা হয়, অন্য কারও কাছ থেকে নয়। তাই অন্য মেশিনের প্রক্সির নাম সেখানে দিতে হয়।
+স্কিমও একইভাবে পাঠানো হয়। যে প্রক্সি HTTPS শেষ করে সাধারণ HTTP-তে পাঠায়, সে `X-Forwarded-Proto: https` দিয়ে তা জানায়; তখন traffic66 সেশন কুকিতে Secure দেয়, সার্টিফিকেট বিশ্বস্ত হলে HSTS পাঠায়, এবং “কঠোর HTTPS” (সেটিংস → SSL সার্টিফিকেট) চালু থাকলে অনুরোধটি যেতে দেয়। এই হেডার কেবল একই মেশিনের প্রক্সি (`127.0.0.1`-এর মতো লুপব্যাক ঠিকানা) এবং `-trusted-proxies`-এ নাম দেওয়া প্রক্সি থেকে বিশ্বাস করা হয়, অন্য কারও কাছ থেকে নয়। তাই অন্য মেশিনের প্রক্সির নাম সেখানে দিতে হয়। `X-Forwarded-Host` ও `Forwarded`-ও কেবল এই প্রক্সিগুলোর কাছ থেকেই বিশ্বাস করা হয়, আর কোনো হেডারে একাধিক মান থাকলে শেষ মানটিই ধরা হয়: সেটি traffic66-এর সামনের প্রক্সি যোগ করেছে।
 
 **nginx** (ডিফল্ট `proxy_set_header Host $proxy_host;` ভেতরের ঠিকানা পাঠায়, তাই এটি সেট করুন):
 

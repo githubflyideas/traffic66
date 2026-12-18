@@ -236,11 +236,13 @@ journalctl -u traffic66 -f
 ### 作为服务运行：Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 以 Windows 服务运行：`Stop-Service traffic66` 和 Windows 关机都会让它平稳停止，日志写到数据目录的 `traffic66.log`。以前按计划任务设置的安装照样能用，但停止任务会立即结束程序；要换成服务，先 `Unregister-ScheduledTask -TaskName traffic66`，再运行上面几行。
 
 ### 作为服务运行：macOS
 
@@ -420,6 +422,8 @@ product Shop vip=203.0.113.10,203.0.113.11  # 合并计费的产品线（企业�
 
 **邮件和 Webhook 报警（Enterprise、MSP）。** “集成”页的“流量报警”标签会自动盯住流量最大的单个地址，只在其中某个地址流量突增或突降时发邮件和 Webhook，别的都不发。被盯的地址是产品 VIP（`product` 行里 `vip=` 的地址）中最近 7 天最忙的一小时达到阈值附近的那些（默认 3 Gbit/s）；每天重新挑一次，按流量从大到小，最多 200 个。每个地址按突增、突降规则判断：与最近四周同一时刻的中位数比较，所以白天忙、夜里闲的地址只在平时高于阈值的时段被判断。默认突增 100%、突降 50%、持续 10 分钟，四个值都可以改。每小时最多发 30 封（可改）；超出的报警会被计数，等这一小时有余量时合成一封汇总发出。恢复时不发消息。某台设备平时在这个时段有数据（一周前同一时段占流量至少 1%）却完全没有送来记录时，不报突降，免得把采集中断当成流量下跌。自己写了 `watch` 行的地址交给那一行处理。邮件经你的 SMTP 服务器发出（TLS、STARTTLS 或不加密，可带登录）；Webhook 发 JSON，或企业微信、钉钉、飞书、Slack 的文本消息（不支持钉钉的加签，请用它的关键词或 IP 安全设置）。**测试**会两种方式各发一条。设置保存在数据目录的 `notify.json`，因为里面有 SMTP 密码，只有服务用户能读。聊天工具的 Webhook 地址里带着它的密钥，所以用 API 令牌读取设置时，Webhook 只显示主机名，发送出错时也只提主机名。云主机的元数据地址（169.254.169.254 及 169.254.0.0/16 的其余地址、fd00:ec2::254、100.100.100.200）不能用作邮件服务器或 Webhook，经域名解析到这些地址的也一样；Webhook 若以重定向作答，这个应答就是结果，不会跟随跳转。消息是英文。
 
+**定期报表邮件（Enterprise、MSP）。** “集成”页的“定期报表”标签在服务器时钟的指定整点，把前一天、前一周（周一到周日）或前一个月的报告页通过“流量报警”标签里设置的邮件服务器发出，发给它自己的收件人；没填收件人时发给报警的收件人。邮件是纯文本：流量的总量、平均、峰值和 95 百分位，流和内部主机数，最忙的 20 个接口的 95 百分位，排名靠前的主机、应用和国家/地区，以及按严重程度统计的发现数。开启后的第一份报告是下一个完整周期的。没发出去的报告半小时后重试；traffic66 停着期间到期的报告在它再次启动时补发，只补最近一个周期。**立即发送最近一期**会马上发出最近一个完整周期。设置保存在数据目录的 `report-mail.json`。
+
 **定期报表邮件（Enterprise、MSP）。** “集成”页的“定期报表”标签会在你选的整点（按服务器时间），把前一天、前一周（周一到周日）或前一个月的报表页通过邮件发出。邮件服务器用“流量报警”标签里设置的那个；收件人可以单独填，不填就发给报警的收件人。邮件是纯文本，内容有：流量的总量、平均值、峰值和 95 百分位，流数和内部主机数，最忙的 20 个接口的 95 百分位，排名靠前的主机、应用和国家/地区，以及按严重程度统计的发现数。打开后发出的第一份是下一个完整周期的。发送失败的半小时后重试；traffic66 停机期间到期的，在它重新启动后补发，只补最近一期。**立即发送最近一期**会马上发出最近一个完整周期的报表。设置保存在数据目录的 `report-mail.json`。
 
 ![发现：攻击的每一步，均通过 1:4096 的 sFlow 采样发现](images/findings.png)
@@ -582,7 +586,7 @@ systemctl start traffic66
 
 **备份。** 停止 traffic66 后，`traffic66 backup` 把数据目录打成一个 `.tar.gz`，并为每个文件记下 SHA-256，写完后读回校验才保留。`-no-raw` 不含流明细（占体积的大头），汇总数据仍在数据库里，所以过去的总量和计费数字不受影响。`traffic66 restore -check 文件` 随时可以检查快照；`traffic66 restore 文件` (只有改了数据目录时才加 `-data 目录`) 把快照恢复到一个空目录，加 `-force` 则把已有内容移到旁边，不会删除。请把快照放在另一块磁盘或另一台机器上。
 
-**运行中备份到 S3。** 加上 `-s3-bucket` 和 `-s3-every`，traffic66 不用停就会把自己备份到 Amazon S3；用 `-s3-endpoint` 可以备份到兼容 S3 的存储（大多数自建存储还要加 `-s3-path-style`）。数据库按某一时刻的样子复制，复制期间照常收集流量，复制出的数据库和小文件（用户、授权、计费、证书）一起打成一个 `.tar.gz` 上传。每个流明细文件只传一次，之后的备份只记下已有的文件而不再重传，所以第一次之后每次只传数据库和新封存的小时。备份进行时，数据盘上要有约一个数据库大小的空余空间放复制品，而且是在磁盘保护保留的空间（`-min-free`）之外；空间不够就不开始备份。备份间隔从桶里最新一份备份算起，所以重启不会推迟备份；已经过期的会在启动几分钟后进行，失败的半小时后重试。每个安装要用自己的目录（`-s3-prefix`）：目录里最新一份备份属于别的安装时，备份会被拒绝。账号密钥从 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY` 读取（临时凭证再加 `AWS_SESSION_TOKEN`）。`-s3-keep N` 保留最新的 N 份，删除更早的，以及不再被任何保留备份用到的对象；不设则什么都不删。归档目录里的流明细文件不上传。备份里有数据目录里的一切，且不加密，其中包括密码哈希、授权、报警用的 SMTP 密码和 Webhook，以及 HTTPS 证书的私钥；请用只有这个安装能读的存储桶，开启静态加密，并使用 `https://` 地址（地址是另一台机器上的明文 `http://` 时，启动和 `traffic66 restore` 都会警告备份将以明文经过网络）。`traffic66 restore -s3-bucket 桶名 -s3-list` 列出备份；`traffic66 restore -s3-bucket 桶名` 把最新一份（`-s3-backup 名字` 指定别的）恢复到空的数据目录，每个文件都先按 SHA-256 校验，全部通过才放到位。
+**运行中备份到 S3。** 加上 `-s3-bucket` 和 `-s3-every`，traffic66 不用停就会把自己备份到 Amazon S3；用 `-s3-endpoint` 可以备份到兼容 S3 的存储（大多数自建存储还要加 `-s3-path-style`）。数据库按某一时刻的样子复制，复制期间照常收集流量，复制出的数据库和小文件（用户、授权、计费、证书）一起打成一个 `.tar.gz` 上传。每个流明细文件只传一次，之后的备份只记下已有的文件而不再重传，所以第一次之后每次只传数据库和新封存的小时。备份进行时，数据盘上要有约一个数据库大小的空余空间放复制品，而且是在磁盘保护保留的空间（`-min-free`）之外；空间不够就不开始备份。备份间隔从桶里最新一份备份算起，所以重启不会推迟备份；已经过期的会在启动几分钟后进行，失败的半小时后重试。每个安装要用自己的目录（`-s3-prefix`）：目录里最新一份备份属于别的安装时，备份会被拒绝。账号密钥从 `AWS_ACCESS_KEY_ID` 和 `AWS_SECRET_ACCESS_KEY` 读取（临时凭证再加 `AWS_SESSION_TOKEN`）。`-s3-keep N` 保留最新的 N 份，删除更早的，以及不再被任何保留备份用到的对象；不设则什么都不删。归档目录里的流明细文件不上传。备份里有数据目录里的一切，且不加密，其中包括密码哈希、授权、报警用的 SMTP 密码和 Webhook，以及 HTTPS 证书的私钥；请用只有这个安装能读的存储桶，开启静态加密，并使用 `https://` 地址（地址是另一台机器上的明文 `http://` 时，启动和 `traffic66 restore` 都会警告备份将以明文经过网络）。`-s3-sse AES256` 让存储用它自己管理的密钥加密每份备份，`-s3-sse aws:kms` 用 KMS 密钥加密（`-s3-sse-kms-key` 指定，不指定则用账户的默认密钥）；不设时按存储桶的默认设置，Amazon S3 上默认就是 AES256。自建存储没有配置加密时会拒绝这两个选项。`traffic66 restore -s3-bucket 桶名 -s3-list` 列出备份；`traffic66 restore -s3-bucket 桶名` 把最新一份（`-s3-backup 名字` 指定别的）恢复到空的数据目录，每个文件都先按 SHA-256 校验，全部通过才放到位。
 
 回退时，停止 traffic66，放回旧程序并恢复备份。旧版本不会去猜测新数据格式写入的数据：它会停止并提示是哪个版本写入的。可以用另一个 `-data` 目录启动它，或换回新版本。每次启动时，如果数据上次是由其他版本写入的，日志会记录下来。
 
@@ -600,7 +604,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 默认端口（https 的 `:443`、http 的 `:80`）写不写都可以。traffic66 必须位于主机名的根路径，不能放在 `/traffic66/` 这样的子路径下。因此被拒绝的请求，登录页和其他页面会明确说明原因，而不是显示“密码不对”。把 Web 界面限制在本机（`-addr 127.0.0.1:8066`），这样只能通过代理访问。
 
-登录失败按「账户 + 客户端地址」计数：一分钟内失败五次，只锁定该地址上的那一个账户一分钟，不影响其他账户。直连时，客户端地址就是连接的来源地址。放在代理后面时，所有连接都来自代理本身，需要用 `-trusted-proxies` 指明代理，并让代理传递 `X-Forwarded-For`；这时该头里的第一个地址就是客户端地址：
+登录失败按「账户 + 客户端地址」计数：一分钟内失败五次，只锁定该地址上的那一个账户一分钟，不影响其他账户。直连时，客户端地址就是连接的来源地址。放在代理后面时，所有连接都来自代理本身，需要用 `-trusted-proxies` 指明代理，并让代理传递 `X-Forwarded-For`。traffic66 从这个头的末尾往前读，每个代理都在末尾加上连到它的地址：最后一个不属于所列代理的地址就是客户端，所以客户端自己写进这个头的地址不会被采信：
 
 ```
 traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -trusted-proxies 127.0.0.1
@@ -608,7 +612,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -
 
 可以写单个地址，也可以写 CIDR 网段，逗号分隔（`-trusted-proxies 127.0.0.1,10.0.0.0/8`）。不配的话，traffic66 分不清代理后面的各个用户：针对某个账户的失败登录会全部记在代理地址名下累加，只读账户的限速也会被代理后面的所有人共享。只填写你自己控制的代理——受信任对端发来的这个头会被直接采信、不做核对，不是你的代理的对端一旦被信任，就能任意填报客户端地址。其他任何对端发来的这个头都会被忽略，这也是它默认关闭的原因。
 
-协议也按同样的方式传递。代理终止 HTTPS、再以明文 HTTP 转发时，用 `X-Forwarded-Proto: https` 说明这一点；traffic66 随后给会话 Cookie 加上 Secure，证书受信任时发送 HSTS，并在开启「严格 HTTPS」（设置 → SSL 证书）时放行该请求。这个头只采信同一台机器上的代理（`127.0.0.1` 这类回环地址）和 `-trusted-proxies` 里列出的代理，其他对端发来的一概不信。所以另一台机器上的代理要在那里列出。
+协议也按同样的方式传递。代理终止 HTTPS、再以明文 HTTP 转发时，用 `X-Forwarded-Proto: https` 说明这一点；traffic66 随后给会话 Cookie 加上 Secure，证书受信任时发送 HSTS，并在开启「严格 HTTPS」（设置 → SSL 证书）时放行该请求。这个头只采信同一台机器上的代理（`127.0.0.1` 这类回环地址）和 `-trusted-proxies` 里列出的代理，其他对端发来的一概不信。`X-Forwarded-Host` 和 `Forwarded` 也只采信这些代理发来的；一个头里列了多个值时，以最后一个为准，那是 traffic66 前面的代理加上的。所以另一台机器上的代理要在那里列出。
 
 **nginx**（默认的 `proxy_set_header Host $proxy_host;` 会发送内部地址，所以要设置）：
 

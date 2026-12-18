@@ -33,8 +33,9 @@ func TestParseTrustedProxies(t *testing.T) {
 }
 
 // TestClientIPForwardedFor: the client a request is accounted to is
-// the first X-Forwarded-For address only when the direct peer is a
-// trusted proxy; from anyone else the header is ignored.
+// read from X-Forwarded-For only when the direct peer is a trusted
+// proxy, from the end: the last address that is not a trusted proxy.
+// From anyone else the header is ignored.
 func TestClientIPForwardedFor(t *testing.T) {
 	tp, err := ParseTrustedProxies("10.0.0.0/8")
 	if err != nil {
@@ -44,10 +45,13 @@ func TestClientIPForwardedFor(t *testing.T) {
 	for _, tc := range []struct {
 		remote, xff, want string
 	}{
-		{"10.1.2.3:9000", "1.1.1.1, 10.9.9.9", "1.1.1.1"}, // trusted proxy: first in the chain
-		{"10.1.2.3:9000", "", "10.1.2.3"},                 // trusted, nothing forwarded
-		{"10.1.2.3:9000", "not-an-ip", "10.1.2.3"},        // trusted, unusable header
-		{"192.0.2.5:9000", "1.1.1.1", "192.0.2.5"},        // untrusted peer: header ignored
+		{"10.1.2.3:9000", "1.1.1.1, 10.9.9.9", "1.1.1.1"},   // trusted proxies skipped from the end
+		{"10.1.2.3:9000", "6.6.6.6, 1.1.1.1", "1.1.1.1"},    // what the client wrote before is not believed
+		{"10.1.2.3:9000", "1.1.1.1, junk", "10.1.2.3"},      // unreadable: the nearest known address
+		{"10.1.2.3:9000", "10.9.9.9, 10.8.8.8", "10.9.9.9"}, // trusted all the way: the furthest
+		{"10.1.2.3:9000", "", "10.1.2.3"},                   // trusted, nothing forwarded
+		{"10.1.2.3:9000", "not-an-ip", "10.1.2.3"},          // trusted, unusable header
+		{"192.0.2.5:9000", "1.1.1.1", "192.0.2.5"},          // untrusted peer: header ignored
 		{"192.0.2.5:9000", "", "192.0.2.5"},
 	} {
 		r := httptest.NewRequest("GET", "/api/status", nil)
@@ -58,6 +62,14 @@ func TestClientIPForwardedFor(t *testing.T) {
 		if got := s.clientIP(r); got != tc.want {
 			t.Errorf("remote %s xff %q: clientIP = %s, want %s", tc.remote, tc.xff, got, tc.want)
 		}
+	}
+	// A header on two lines is one list, in order.
+	r0 := httptest.NewRequest("GET", "/api/status", nil)
+	r0.RemoteAddr = "10.1.2.3:9000"
+	r0.Header.Add("X-Forwarded-For", "6.6.6.6")
+	r0.Header.Add("X-Forwarded-For", "1.1.1.1")
+	if got := s.clientIP(r0); got != "1.1.1.1" {
+		t.Errorf("two lines: clientIP = %s, want 1.1.1.1", got)
 	}
 	// Nobody trusted (the default): the header never counts.
 	s = &Server{}

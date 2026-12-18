@@ -41,9 +41,14 @@ type Client struct {
 	// PathStyle puts the bucket in the path (endpoint/bucket/key) instead of
 	// the host name (bucket.endpoint/key); most self-hosted stores need it.
 	PathStyle bool
-	HTTP      *http.Client // defaultHTTP when nil
-	now       func() time.Time
-	wait      func(context.Context, time.Duration) error // between tries; a test makes it instant
+	// SSE asks the store to encrypt what is written with its own keys:
+	// "AES256" (keys the store manages) or "aws:kms" (a KMS key, SSEKey
+	// or the account's default). Empty leaves it to the bucket's default.
+	SSE    string
+	SSEKey string
+	HTTP   *http.Client // defaultHTTP when nil
+	now    func() time.Time
+	wait   func(context.Context, time.Duration) error // between tries; a test makes it instant
 }
 
 // defaultHTTP gives up on a store that does not connect or answer, so one
@@ -99,6 +104,14 @@ func (c *Client) Check() error {
 		return errors.New("no region")
 	case c.AccessKey == "" || c.SecretKey == "":
 		return errors.New("no credentials: set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
+	}
+	switch c.SSE {
+	case "", "AES256", "aws:kms":
+	default:
+		return fmt.Errorf("server-side encryption %q is not AES256 or aws:kms", c.SSE)
+	}
+	if c.SSEKey != "" && c.SSE != "aws:kms" {
+		return errors.New("a KMS key is given with aws:kms encryption only")
 	}
 	if c.Endpoint != "" {
 		u, err := url.Parse(c.Endpoint)
@@ -214,6 +227,20 @@ func (c *Client) once(ctx context.Context, method, key string, q url.Values, bod
 	return resp, nil
 }
 
+// sseHeader is what a write that creates an object carries to ask for
+// server-side encryption: a single PUT, or the start of a multipart
+// upload (the parts follow the upload's setting).
+func (c *Client) sseHeader() http.Header {
+	if c.SSE == "" {
+		return nil
+	}
+	h := http.Header{"X-Amz-Server-Side-Encryption": {c.SSE}}
+	if c.SSEKey != "" {
+		h.Set("X-Amz-Server-Side-Encryption-Aws-Kms-Key-Id", c.SSEKey)
+	}
+	return h
+}
+
 // Put stores the bytes read from r under key. A body of up to PartSize is
 // sent in one request, a larger one in parts; nothing of a failed upload
 // is left behind as an object.
@@ -221,7 +248,7 @@ func (c *Client) Put(ctx context.Context, key string, r io.Reader) error {
 	buf := make([]byte, PartSize)
 	n, err := io.ReadFull(r, buf)
 	if err == io.EOF || err == io.ErrUnexpectedEOF {
-		resp, err := c.do(ctx, http.MethodPut, key, nil, buf[:n], nil)
+		resp, err := c.do(ctx, http.MethodPut, key, nil, buf[:n], c.sseHeader())
 		if err != nil {
 			return err
 		}
@@ -231,7 +258,7 @@ func (c *Client) Put(ctx context.Context, key string, r io.Reader) error {
 	if err != nil {
 		return err
 	}
-	resp, err := c.do(ctx, http.MethodPost, key, url.Values{"uploads": {""}}, nil, nil)
+	resp, err := c.do(ctx, http.MethodPost, key, url.Values{"uploads": {""}}, nil, c.sseHeader())
 	if err != nil {
 		return err
 	}
@@ -377,7 +404,7 @@ func (c *Client) sign(req *http.Request, u *url.URL, payload string) {
 	vals := map[string]string{"host": u.Host}
 	for k, v := range req.Header {
 		lk := strings.ToLower(k)
-		if lk == "x-amz-date" || lk == "x-amz-content-sha256" || lk == "x-amz-security-token" || lk == "content-type" {
+		if strings.HasPrefix(lk, "x-amz-") || lk == "content-type" {
 			names = append(names, lk)
 			vals[lk] = strings.TrimSpace(strings.Join(v, ","))
 		}

@@ -44,6 +44,7 @@ var (
 	procPostMessageW        = user32.NewProc("PostMessageW")
 	procPostQuitMessage     = user32.NewProc("PostQuitMessage")
 	procDestroyWindow       = user32.NewProc("DestroyWindow")
+	procDestroyIcon         = user32.NewProc("DestroyIcon")
 	procRegisterWindowMsgW  = user32.NewProc("RegisterWindowMessageW")
 	procCreatePopupMenu     = user32.NewProc("CreatePopupMenu")
 	procAppendMenuW         = user32.NewProc("AppendMenuW")
@@ -163,8 +164,9 @@ func runTray(serve func()) bool {
 		return false
 	}
 	t.icon = trayIcon()
-	if !t.notify(nimAdd, "traffic66 is starting") {
+	if !t.notify(nimAdd, t.tip()) {
 		procDestroyWindow.Call(t.hwnd)
+		t.destroyIcon()
 		cancel()
 		return false
 	}
@@ -188,14 +190,36 @@ func runTray(serve func()) bool {
 		procDispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
 	}
 	<-t.done
+	t.destroyIcon()
 	return true
 }
 
+// tip is what the icon says now: starting, running or stopping.
+func (t *tray) tip() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	switch {
+	case t.exiting:
+		return "traffic66 is stopping"
+	case t.url != "":
+		return "traffic66 is running"
+	}
+	return "traffic66 is starting"
+}
+
+func (t *tray) destroyIcon() {
+	if t.icon != 0 {
+		procDestroyIcon.Call(t.icon)
+		t.icon = 0
+	}
+}
+
 // trayLog sends the log, and what would have gone to the console, to
-// traffic66.log in the data directory, since the tray has no console.
+// traffic66.log in the data directory, since neither the tray nor a
+// service has a console.
 // The previous log is kept as traffic66.log.1 once it passes 10 MB.
 func trayLog(dir string) {
-	if theTray == nil {
+	if theTray == nil && !asService {
 		return
 	}
 	p := filepath.Join(dir, "traffic66.log")
@@ -208,9 +232,11 @@ func trayLog(dir string) {
 	}
 	log.SetOutput(f)
 	os.Stdout, os.Stderr = f, f
-	theTray.mu.Lock()
-	theTray.logPath = p
-	theTray.mu.Unlock()
+	if t := theTray; t != nil {
+		t.mu.Lock()
+		t.logPath = p
+		t.mu.Unlock()
+	}
 }
 
 // trayReady is told the web UI's address once it answers: the icon
@@ -223,7 +249,7 @@ func trayReady(url string) bool {
 	t.mu.Lock()
 	t.url = url
 	t.mu.Unlock()
-	t.notify(nimModify, "traffic66 is running")
+	t.notify(nimModify, t.tip())
 	shellOpen(url)
 	return true
 }
@@ -308,9 +334,12 @@ func (t *tray) wndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr
 		procPostQuitMessage.Call(0)
 		return 0
 	}
-	if msg == taskbarCreated() {
-		// Explorer restarted and lost the icon.
-		t.notify(nimAdd, "traffic66 is running")
+	// (0, when the message could not be registered, is WM_NULL, which
+	// the menu posts itself.)
+	if tm := taskbarCreated(); tm != 0 && msg == tm {
+		// Explorer restarted and lost the icon: it comes back saying
+		// what it said before.
+		t.notify(nimAdd, t.tip())
 		return 0
 	}
 	r, _, _ := procDefWindowProcW.Call(hwnd, uintptr(msg), wParam, lParam)
@@ -324,7 +353,7 @@ func (t *tray) exit() {
 	t.exiting = true
 	t.mu.Unlock()
 	if !again {
-		t.notify(nimModify, "traffic66 is stopping")
+		t.notify(nimModify, t.tip())
 		t.cancel()
 	}
 }

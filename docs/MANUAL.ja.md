@@ -234,11 +234,13 @@ journalctl -u traffic66 -f
 ### サービスとして実行：Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 は Windows サービスとして動きます。`Stop-Service traffic66` でも Windows のシャットダウンでもきれいに止まり、ログはデータディレクトリーの `traffic66.log` に書かれます。以前にスケジュールされたタスクとして設定したインストールもそのまま動きますが、タスクを止めるとプログラムは即座に終了します。切り替えるには `Unregister-ScheduledTask -TaskName traffic66` を実行してから上の行を実行してください。
 
 ### サービスとして実行：macOS
 
@@ -576,7 +578,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 既定のポート（https の `:443`、http の `:80`）は書いても省いてもかまいません。traffic66 はホスト名のルートに置く必要があり、`/traffic66/` のようなパスの下には置けません。この理由で拒否された場合、サインイン画面や他のページは「パスワードが違います」ではなく、その理由を表示します。Web UI はこのマシンだけ（`-addr 127.0.0.1:8066`）にして、プロキシ経由でのみ届くようにしてください。
 
-スキームも同じ方法で渡されます。HTTPS を終端して平文の HTTP で転送するプロキシーは、`X-Forwarded-Proto: https` でそれを伝えます。すると traffic66 はセッション Cookie に Secure を付け、証明書が信頼されたものなら HSTS を送り、「厳格な HTTPS」（設定 → SSL 証明書）がオンでもそのリクエストを通します。このヘッダーを信じるのは、同じマシン上のプロキシー（`127.0.0.1` などのループバックアドレス）と `-trusted-proxies` に挙げたプロキシーだけで、ほかの相手からのものは信じません。別のマシンのプロキシーはそこに挙げてください。
+スキームも同じ方法で渡されます。HTTPS を終端して平文の HTTP で転送するプロキシーは、`X-Forwarded-Proto: https` でそれを伝えます。すると traffic66 はセッション Cookie に Secure を付け、証明書が信頼されたものなら HSTS を送り、「厳格な HTTPS」（設定 → SSL 証明書）がオンでもそのリクエストを通します。このヘッダーを信じるのは、同じマシン上のプロキシー（`127.0.0.1` などのループバックアドレス）と `-trusted-proxies` に挙げたプロキシーだけで、ほかの相手からのものは信じません。別のマシンのプロキシーはそこに挙げてください。 `X-Forwarded-Host` と `Forwarded` も同じプロキシーからのものだけを信じます。値が複数並ぶヘッダーでは最後の値を使います。traffic66 の前にいるプロキシーが加えた値だからです。
 
 **nginx**（既定の `proxy_set_header Host $proxy_host;` は内部アドレスを送るため、設定が必要です）：
 

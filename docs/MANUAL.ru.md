@@ -241,11 +241,13 @@ journalctl -u traffic66 -f
 ### Как служба: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 работает как служба Windows: `Stop-Service traffic66` и завершение работы Windows останавливают его штатно, а журнал пишется в `traffic66.log` в каталоге данных. Установка, настроенная раньше как задача планировщика, продолжает работать, но остановка задачи сразу завершает программу; чтобы перейти на службу, выполните `Unregister-ScheduledTask -TaskName traffic66`, а затем строки выше.
 
 ### Как служба: macOS
 
@@ -673,7 +675,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 Порт по умолчанию (`:443` для https, `:80` для http) можно указывать или опускать. traffic66 должен находиться в корне своего имени хоста, а не под путём вроде `/traffic66/`. Если запрос отклонён по этой причине, страница входа и другие страницы так и говорят, а не «неверный пароль». Оставьте веб-интерфейс только на этой машине (`-addr 127.0.0.1:8066`), чтобы к нему можно было попасть только через прокси.
 
-Схема передаётся так же. Прокси, который завершает HTTPS и пересылает запросы по открытому HTTP, сообщает об этом заголовком `X-Forwarded-Proto: https`; тогда traffic66 помечает cookie сеанса как Secure, отправляет HSTS, если сертификат доверенный, и пропускает запрос при включённом «Строгом HTTPS» (Настройки → SSL-сертификат). Этому заголовку верят только от прокси на той же машине (адрес loopback, например `127.0.0.1`) и от перечисленных в `-trusted-proxies`, и ни от кого больше. Поэтому прокси на другой машине нужно указать там.
+Схема передаётся так же. Прокси, который завершает HTTPS и пересылает запросы по открытому HTTP, сообщает об этом заголовком `X-Forwarded-Proto: https`; тогда traffic66 помечает cookie сеанса как Secure, отправляет HSTS, если сертификат доверенный, и пропускает запрос при включённом «Строгом HTTPS» (Настройки → SSL-сертификат). Этому заголовку верят только от прокси на той же машине (адрес loopback, например `127.0.0.1`) и от перечисленных в `-trusted-proxies`, и ни от кого больше. Поэтому прокси на другой машине нужно указать там. `X-Forwarded-Host` и `Forwarded` тоже принимаются только от этих прокси, а если в заголовке несколько значений, берётся последнее: его добавил прокси, стоящий перед traffic66.
 
 **nginx** (по умолчанию `proxy_set_header Host $proxy_host;` передаёт внутренний адрес, поэтому задайте его):
 

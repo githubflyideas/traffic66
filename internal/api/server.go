@@ -634,20 +634,28 @@ const (
 // clientIP names the client a request is accounted to: the address
 // its failed logins are charged to and a read-only account is
 // rate-limited by. Normally that is the direct peer. When the peer is
-// a trusted proxy (-trusted-proxies), it is the first address in
-// X-Forwarded-For — the one the first proxy in the chain recorded.
-// Any other peer's X-Forwarded-For is ignored: it could say anything.
+// a trusted proxy (-trusted-proxies), X-Forwarded-For is read from the
+// end: each proxy appends the address it was reached from, so the last
+// address not itself a trusted proxy is the client. Addresses before it
+// were written by the client or by proxies we do not know, and could
+// say anything. Any other peer's X-Forwarded-For is ignored.
 func (s *Server) clientIP(r *http.Request) string {
-	peer := remoteHost(r)
-	if s.TrustedProxies.trusted(peer) {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			first, _, _ := strings.Cut(xff, ",")
-			if ip := net.ParseIP(strings.TrimSpace(first)); ip != nil {
-				return ip.String()
-			}
+	client := remoteHost(r)
+	if !s.TrustedProxies.trusted(client) {
+		return client
+	}
+	hops := strings.Split(strings.Join(r.Header.Values("X-Forwarded-For"), ","), ",")
+	for i := len(hops) - 1; i >= 0; i-- {
+		ip := net.ParseIP(strings.TrimSpace(hops[i]))
+		if ip == nil {
+			break
+		}
+		client = ip.String()
+		if !s.TrustedProxies.trusted(client) {
+			break
 		}
 	}
-	return peer
+	return client
 }
 
 // remoteHost is the host part of the request's direct peer address.
@@ -1051,13 +1059,27 @@ func (s *Server) ViaHTTPS(r *http.Request) bool {
 	if !s.fromProxy(r) {
 		return false
 	}
-	// Only the first value counts; a proxy appends and the one it added is
-	// the one describing the hop we can see.
-	return strings.EqualFold(firstValue(r.Header.Get("X-Forwarded-Proto")), "https")
+	// Only the last value counts: a proxy that appends puts the scheme it
+	// was reached by at the end, after whatever the client wrote.
+	return strings.EqualFold(lastValue(r.Header.Values("X-Forwarded-Proto")), "https")
+}
+
+// lastValue is the last non-empty element of a header that may be sent
+// on several lines, each a comma-separated list.
+func lastValue(lines []string) string {
+	for i := len(lines) - 1; i >= 0; i-- {
+		parts := strings.Split(lines[i], ",")
+		for j := len(parts) - 1; j >= 0; j-- {
+			if v := strings.TrimSpace(parts[j]); v != "" {
+				return v
+			}
+		}
+	}
+	return ""
 }
 
 // fromProxy reports whether the direct peer is a reverse proxy whose
-// X-Forwarded-Proto is believed: one named in -trusted-proxies, or one
+// X-Forwarded-Proto, X-Forwarded-Host and Forwarded are believed: one named in -trusted-proxies, or one
 // on this machine (a loopback address), the usual place for a proxy in
 // front of a single service.
 func (s *Server) fromProxy(r *http.Request) bool {
@@ -1407,12 +1429,12 @@ func (s *Server) methodNotAllowedGET(w http.ResponseWriter, r *http.Request) {
 // send neither header (the terminal UI, scripts), are not affected.
 //
 // The origin must name the host the browser asked for: the request's Host,
-// the one a reverse proxy passes on in X-Forwarded-Host or Forwarded
-// (host=), or the address given with -public-url. A port is compared as
-// well, the scheme's default port (443, 80) being the same as none. A page
-// on another site cannot set those headers on the browser's request (that
-// needs a cross-origin preflight, which is never allowed), so accepting
-// them does not let it through.
+// the address given with -public-url, or the one a reverse proxy passes on
+// in X-Forwarded-Host or Forwarded (host=). Those two headers are read only
+// from a proxy whose X-Forwarded-Proto is believed (fromProxy), the same
+// boundary for every forwarded header; from anyone else they are ignored.
+// A port is compared as well, the scheme's default port (443, 80) being
+// the same as none.
 func (s *Server) sameOrigin(r *http.Request) bool {
 	if r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions {
 		return true
@@ -1432,7 +1454,11 @@ func (s *Server) sameOrigin(r *http.Request) bool {
 	if p := s.PublicURL; p != nil && u.Scheme == p.Scheme && want == hostKey(p.Host, p.Scheme) {
 		return true
 	}
-	for _, h := range [...]string{r.Host, firstValue(r.Header.Get("X-Forwarded-Host")), forwardedHost(r.Header.Get("Forwarded"))} {
+	hosts := []string{r.Host}
+	if s.fromProxy(r) {
+		hosts = append(hosts, lastValue(r.Header.Values("X-Forwarded-Host")), forwardedHost(r.Header.Values("Forwarded")))
+	}
+	for _, h := range hosts {
 		if h != "" && hostKey(h, u.Scheme) == want {
 			return true
 		}
@@ -1461,14 +1487,10 @@ func hostKey(h, scheme string) string {
 	return host
 }
 
-func firstValue(v string) string {
-	return strings.TrimSpace(strings.Split(v, ",")[0])
-}
-
-// forwardedHost reads host= from the first element of a Forwarded header
-// (RFC 7239), the one the proxy nearest the browser wrote.
-func forwardedHost(v string) string {
-	for _, pair := range strings.Split(firstValue(v), ";") {
+// forwardedHost reads host= from the last element of a Forwarded header
+// (RFC 7239), the one the proxy in front of us wrote.
+func forwardedHost(lines []string) string {
+	for _, pair := range strings.Split(lastValue(lines), ";") {
 		k, val, ok := strings.Cut(strings.TrimSpace(pair), "=")
 		if ok && strings.EqualFold(k, "host") {
 			return strings.Trim(val, `"`)

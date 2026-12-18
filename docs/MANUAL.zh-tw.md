@@ -236,11 +236,13 @@ journalctl -u traffic66 -f
 ### 以服務方式執行：Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 以 Windows 服務執行：`Stop-Service traffic66` 和 Windows 關機都會讓它平穩停止，記錄寫到資料目錄的 `traffic66.log`。以前依排程工作設定的安裝照樣能用，但停止工作會立即結束程式；要換成服務，先 `Unregister-ScheduledTask -TaskName traffic66`，再執行上面幾行。
 
 ### 以服務方式執行：macOS
 
@@ -588,7 +590,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 預設連接埠（https 的 `:443`、http 的 `:80`）寫不寫都可以。traffic66 必須位於主機名稱的根路徑，不能放在 `/traffic66/` 這樣的子路徑下。因此被拒絕的請求，登入頁和其他頁面會明確說明原因，而不是顯示「密碼不對」。把 Web 介面限制在本機（`-addr 127.0.0.1:8066`），這樣只能透過代理存取。
 
-登入失敗按「帳戶 + 用戶端位址」計數：一分鐘內失敗五次，只鎖定該位址上的那一個帳戶一分鐘，不影響其他帳戶。直連時，用戶端位址就是連線的來源位址。放在代理後面時，所有連線都來自代理本身，需要用 `-trusted-proxies` 指明代理，並讓代理傳遞 `X-Forwarded-For`；這時該標頭裡的第一個位址就是用戶端位址：
+登入失敗按「帳戶 + 用戶端位址」計數：一分鐘內失敗五次，只鎖定該位址上的那一個帳戶一分鐘，不影響其他帳戶。直連時，用戶端位址就是連線的來源位址。放在代理後面時，所有連線都來自代理本身，需要用 `-trusted-proxies` 指明代理，並讓代理傳遞 `X-Forwarded-For`。traffic66 從這個標頭的末尾往前讀，每個代理都在末尾加上連到它的位址：最後一個不屬於所列代理的位址就是用戶端，所以用戶端自己寫進這個標頭的位址不會被採信：
 
 ```
 traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -trusted-proxies 127.0.0.1
@@ -602,7 +604,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -
 
 可以寫單個位址，也可以寫 CIDR 網段，逗號分隔（`-trusted-proxies 127.0.0.1,10.0.0.0/8`）。不設定的話，traffic66 分不清代理後面的各個使用者：針對某個帳戶的失敗登入會全部記在代理位址名下累加，唯讀帳戶的限速也會被代理後面的所有人共享。只填寫你自己控制的代理——受信任對端傳來的這個標頭會被直接採信、不做核對，不是你的代理的對端一旦被信任，就能任意填報用戶端位址。其他任何對端傳來的這個標頭都會被忽略，這也是它預設關閉的原因。
 
-協定也以同樣的方式傳遞。代理終止 HTTPS、再以明文 HTTP 轉送時，用 `X-Forwarded-Proto: https` 說明這一點；traffic66 隨後為工作階段 Cookie 加上 Secure，憑證受信任時送出 HSTS，並在開啟「嚴格 HTTPS」（設定 → SSL 憑證）時放行該請求。這個標頭只採信同一台機器上的代理（`127.0.0.1` 這類迴環位址）和 `-trusted-proxies` 裡列出的代理，其他對端送來的一概不信。所以另一台機器上的代理要在那裡列出。
+協定也以同樣的方式傳遞。代理終止 HTTPS、再以明文 HTTP 轉送時，用 `X-Forwarded-Proto: https` 說明這一點；traffic66 隨後為工作階段 Cookie 加上 Secure，憑證受信任時送出 HSTS，並在開啟「嚴格 HTTPS」（設定 → SSL 憑證）時放行該請求。這個標頭只採信同一台機器上的代理（`127.0.0.1` 這類迴環位址）和 `-trusted-proxies` 裡列出的代理，其他對端送來的一概不信。所以另一台機器上的代理要在那裡列出。`X-Forwarded-Host` 和 `Forwarded` 也只採信這些代理送來的；一個標頭列了多個值時，以最後一個為準，那是 traffic66 前面的代理加上的。
 
 **nginx**（預設的 `proxy_set_header Host $proxy_host;` 會傳送內部位址，所以要設定）：
 
