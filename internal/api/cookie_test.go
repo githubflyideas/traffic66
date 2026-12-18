@@ -50,7 +50,7 @@ func TestSessionCookieSecureOverTLS(t *testing.T) {
 // Behind a proxy that terminates TLS the connection here is plain, and the
 // header is the only way to know.
 func TestSessionCookieSecureBehindProxy(t *testing.T) {
-	for _, fwd := range []string{"https", "HTTPS", " https ", "https, http"} {
+	for _, fwd := range []string{"https", "HTTPS", " https ", "http, https", "https,"} {
 		if c := cookieFrom(t, false, fwd); !c.Secure {
 			t.Errorf("X-Forwarded-Proto %q: cookie is not Secure", fwd)
 		}
@@ -85,10 +85,36 @@ func TestSessionCookieSecureOnlyFromAProxy(t *testing.T) {
 	}
 }
 
+// A proxy that appends writes the scheme it was reached by last, and
+// on a line of its own when it adds one: the last value is the one.
+func TestForwardedProtoLastValue(t *testing.T) {
+	for _, c := range []struct {
+		lines []string
+		want  bool
+	}{
+		{[]string{"https"}, true},
+		{[]string{"https, http"}, false},
+		{[]string{"http, https"}, true},
+		{[]string{"https", "http"}, false},
+		{[]string{"http", "https"}, true},
+		{[]string{"https", " "}, true},
+		{nil, false},
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = "127.0.0.1:40000"
+		for _, l := range c.lines {
+			r.Header.Add("X-Forwarded-Proto", l)
+		}
+		if got := (&Server{}).ViaHTTPS(r); got != c.want {
+			t.Errorf("%q: ViaHTTPS %v, want %v", c.lines, got, c.want)
+		}
+	}
+}
+
 // On a plain HTTP installation the cookie must NOT be Secure: the browser
 // would drop it and nobody could sign in. traffic66 is run both ways.
 func TestSessionCookieNotSecureOnPlainHTTP(t *testing.T) {
-	for _, fwd := range []string{"", "http", "http, https"} {
+	for _, fwd := range []string{"", "http", "https, http"} {
 		if c := cookieFrom(t, false, fwd); c.Secure {
 			t.Errorf("X-Forwarded-Proto %q: cookie is Secure on a plain connection", fwd)
 		}

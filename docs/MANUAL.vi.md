@@ -241,11 +241,13 @@ journalctl -u traffic66 -f
 ### Chạy như dịch vụ: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 chạy như một dịch vụ Windows: `Stop-Service traffic66` và việc tắt Windows đều dừng nó một cách gọn gàng, còn nhật ký được ghi vào `traffic66.log` trong thư mục dữ liệu. Bản cài đặt trước đây thiết lập dưới dạng tác vụ theo lịch vẫn chạy được, nhưng dừng tác vụ sẽ kết thúc chương trình ngay; để chuyển sang dịch vụ, chạy `Unregister-ScheduledTask -TaskName traffic66` rồi chạy các dòng ở trên.
 
 ### Chạy như dịch vụ: macOS
 
@@ -667,7 +669,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 Cổng mặc định (`:443` cho https, `:80` cho http) có thể ghi hoặc bỏ. traffic66 phải ở gốc của tên máy chủ, không nằm dưới đường dẫn như `/traffic66/`. Khi yêu cầu bị từ chối vì lý do này, trang đăng nhập và các trang khác nói rõ, thay vì "sai mật khẩu". Hãy để giao diện web chỉ trên máy này (`-addr 127.0.0.1:8066`) để chỉ truy cập được qua proxy.
 
-Giao thức cũng được chuyển tiếp theo cùng cách. Proxy kết thúc HTTPS rồi chuyển tiếp bằng HTTP thường sẽ báo điều đó bằng `X-Forwarded-Proto: https`; khi đó traffic66 gắn Secure cho cookie phiên, gửi HSTS khi chứng chỉ được tin cậy và cho yêu cầu đi qua khi bật “HTTPS nghiêm ngặt” (Cài đặt → Chứng chỉ SSL). Header này chỉ được tin từ proxy trên cùng máy (địa chỉ loopback như `127.0.0.1`) và từ các proxy ghi trong `-trusted-proxies`, không tin từ bất kỳ đối tác nào khác. Vì vậy proxy trên máy khác cần được ghi vào đó.
+Giao thức cũng được chuyển tiếp theo cùng cách. Proxy kết thúc HTTPS rồi chuyển tiếp bằng HTTP thường sẽ báo điều đó bằng `X-Forwarded-Proto: https`; khi đó traffic66 gắn Secure cho cookie phiên, gửi HSTS khi chứng chỉ được tin cậy và cho yêu cầu đi qua khi bật “HTTPS nghiêm ngặt” (Cài đặt → Chứng chỉ SSL). Header này chỉ được tin từ proxy trên cùng máy (địa chỉ loopback như `127.0.0.1`) và từ các proxy ghi trong `-trusted-proxies`, không tin từ bất kỳ đối tác nào khác. Vì vậy proxy trên máy khác cần được ghi vào đó. `X-Forwarded-Host` và `Forwarded` cũng chỉ được tin từ chính các proxy đó, và khi một header liệt kê nhiều giá trị thì lấy giá trị cuối cùng: đó là giá trị proxy đứng trước traffic66 thêm vào.
 
 **nginx** (mặc định `proxy_set_header Host $proxy_host;` gửi địa chỉ nội bộ, nên hãy đặt nó):
 

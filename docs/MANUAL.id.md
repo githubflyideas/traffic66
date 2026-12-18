@@ -241,11 +241,13 @@ journalctl -u traffic66 -f
 ### Sebagai layanan: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 berjalan sebagai layanan Windows: `Stop-Service traffic66` dan saat Windows dimatikan, traffic66 berhenti dengan rapi, dan log ditulis ke `traffic66.log` di direktori data. Instalasi yang dulu disiapkan sebagai tugas terjadwal tetap berjalan, tetapi menghentikan tugas itu langsung mengakhiri program; untuk beralih, jalankan `Unregister-ScheduledTask -TaskName traffic66` lalu baris-baris di atas.
 
 ### Sebagai layanan: macOS
 
@@ -675,7 +677,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 Port bawaan (`:443` untuk https, `:80` untuk http) boleh ditulis atau dihilangkan. traffic66 harus berada di akar nama host-nya, bukan di bawah jalur seperti `/traffic66/`. Bila permintaan ditolak karena alasan ini, halaman masuk dan halaman lain menyebutkannya, bukan "kata sandi salah". Biarkan UI web hanya di mesin ini (`-addr 127.0.0.1:8066`) agar hanya bisa dicapai lewat proxy.
 
-Skema diteruskan dengan cara yang sama. Proxy yang mengakhiri HTTPS dan meneruskan dengan HTTP biasa menyatakannya dengan `X-Forwarded-Proto: https`; traffic66 lalu menandai cookie sesi sebagai Secure, mengirim HSTS bila sertifikatnya tepercaya, dan meloloskan permintaan itu ketika “HTTPS ketat” (Pengaturan → Sertifikat SSL) aktif. Header ini hanya dipercaya dari proxy di mesin yang sama (alamat loopback seperti `127.0.0.1`) dan dari yang disebut di `-trusted-proxies`, tidak dari pihak lain. Karena itu, proxy di mesin lain disebutkan di sana.
+Skema diteruskan dengan cara yang sama. Proxy yang mengakhiri HTTPS dan meneruskan dengan HTTP biasa menyatakannya dengan `X-Forwarded-Proto: https`; traffic66 lalu menandai cookie sesi sebagai Secure, mengirim HSTS bila sertifikatnya tepercaya, dan meloloskan permintaan itu ketika “HTTPS ketat” (Pengaturan → Sertifikat SSL) aktif. Header ini hanya dipercaya dari proxy di mesin yang sama (alamat loopback seperti `127.0.0.1`) dan dari yang disebut di `-trusted-proxies`, tidak dari pihak lain. Karena itu, proxy di mesin lain disebutkan di sana. `X-Forwarded-Host` dan `Forwarded` juga hanya dipercaya dari proxy yang sama, dan pada header yang memuat beberapa nilai, yang dipakai adalah nilai terakhir: itulah yang ditambahkan proxy di depan traffic66.
 
 **nginx** (bawaan `proxy_set_header Host $proxy_host;` mengirim alamat internal, jadi aturlah):
 

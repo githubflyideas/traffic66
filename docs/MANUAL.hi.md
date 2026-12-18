@@ -240,11 +240,13 @@ journalctl -u traffic66 -f
 ### सर्विस के रूप में: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 Windows सर्विस के रूप में चलता है: `Stop-Service traffic66` और Windows बंद होने पर यह ठीक से रुकता है, और लॉग डेटा डायरेक्टरी की `traffic66.log` में जाता है। पहले शेड्यूल्ड टास्क के रूप में सेट किया गया इंस्टॉलेशन चलता रहता है, पर टास्क रोकने पर प्रोग्राम तुरंत बंद हो जाता है; बदलने के लिए `Unregister-ScheduledTask -TaskName traffic66` चलाएँ और फिर ऊपर की पंक्तियाँ।
 
 ### सर्विस के रूप में: macOS
 
@@ -664,7 +666,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 डिफ़ॉल्ट पोर्ट (https के लिए `:443`, http के लिए `:80`) लिखें या छोड़ दें, दोनों चलेगा। traffic66 अपने होस्ट नाम की जड़ पर होना चाहिए, `/traffic66/` जैसे पाथ के नीचे नहीं। इस कारण कोई अनुरोध अस्वीकार हो तो साइन-इन पेज और बाकी पेज "पासवर्ड ग़लत" कहने के बजाय यही कारण बताते हैं। वेब UI को इसी मशीन तक रखें (`-addr 127.0.0.1:8066`), ताकि उस तक सिर्फ़ प्रॉक्सी से पहुँचा जा सके।
 
-स्कीम भी इसी तरह आगे दी जाती है। जो प्रॉक्सी HTTPS समाप्त करके सादे HTTP में आगे भेजता है, वह यह `X-Forwarded-Proto: https` से बताता है; तब traffic66 सेशन कुकी को Secure चिह्नित करता है, सर्टिफ़िकेट भरोसेमंद हो तो HSTS भेजता है, और “सख़्त HTTPS” (सेटिंग्स → SSL सर्टिफ़िकेट) चालू होने पर अनुरोध को जाने देता है। यह हेडर केवल उसी मशीन के प्रॉक्सी (`127.0.0.1` जैसा लूपबैक पता) और `-trusted-proxies` में दिए प्रॉक्सी से माना जाता है, किसी और से नहीं। इसलिए दूसरी मशीन का प्रॉक्सी वहाँ लिखा जाता है।
+स्कीम भी इसी तरह आगे दी जाती है। जो प्रॉक्सी HTTPS समाप्त करके सादे HTTP में आगे भेजता है, वह यह `X-Forwarded-Proto: https` से बताता है; तब traffic66 सेशन कुकी को Secure चिह्नित करता है, सर्टिफ़िकेट भरोसेमंद हो तो HSTS भेजता है, और “सख़्त HTTPS” (सेटिंग्स → SSL सर्टिफ़िकेट) चालू होने पर अनुरोध को जाने देता है। यह हेडर केवल उसी मशीन के प्रॉक्सी (`127.0.0.1` जैसा लूपबैक पता) और `-trusted-proxies` में दिए प्रॉक्सी से माना जाता है, किसी और से नहीं। इसलिए दूसरी मशीन का प्रॉक्सी वहाँ लिखा जाता है। `X-Forwarded-Host` और `Forwarded` भी केवल इन्हीं प्रॉक्सी से माने जाते हैं, और जिस हेडर में कई मान हों उसमें आख़िरी मान गिना जाता है: उसे traffic66 के सामने वाले प्रॉक्सी ने जोड़ा है।
 
 **nginx** (डिफ़ॉल्ट `proxy_set_header Host $proxy_host;` अंदरूनी पता भेजता है, इसलिए इसे सेट करें):
 

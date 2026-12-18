@@ -24,6 +24,7 @@ import (
 // so not in the backups themselves).
 type s3Flags struct {
 	bucket, prefix, region, endpoint string
+	sse, sseKey                      string
 	pathStyle                        bool
 }
 
@@ -34,11 +35,13 @@ func addS3Flags(fs *flag.FlagSet) *s3Flags {
 	fs.StringVar(&f.region, "s3-region", "us-east-1", "region of the bucket")
 	fs.StringVar(&f.endpoint, "s3-endpoint", "", "address of an S3-compatible store, such as https://minio.example.org:9000; empty is Amazon S3")
 	fs.BoolVar(&f.pathStyle, "s3-path-style", false, "put the bucket in the path instead of the host name, as most self-hosted stores want")
+	fs.StringVar(&f.sse, "s3-sse", "", "have the store encrypt the backups: AES256 or aws:kms; empty leaves it to the bucket's default")
+	fs.StringVar(&f.sseKey, "s3-sse-kms-key", "", "the KMS key for -s3-sse aws:kms; empty is the account's default key")
 	return f
 }
 
 func (f *s3Flags) client() (*s3.Client, error) {
-	c := &s3.Client{Endpoint: f.endpoint, Region: f.region, Bucket: f.bucket, PathStyle: f.pathStyle,
+	c := &s3.Client{Endpoint: f.endpoint, Region: f.region, Bucket: f.bucket, PathStyle: f.pathStyle, SSE: f.sse, SSEKey: f.sseKey,
 		AccessKey: os.Getenv("AWS_ACCESS_KEY_ID"), SecretKey: os.Getenv("AWS_SECRET_ACCESS_KEY"), Token: os.Getenv("AWS_SESSION_TOKEN")}
 	if err := c.Check(); err != nil {
 		return nil, fmt.Errorf("S3 backup: %w", err)

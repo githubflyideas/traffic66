@@ -3,6 +3,14 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.30.0
+
+- **Windows service.** Registered with `New-Service`, traffic66 runs under the Windows service manager: `Stop-Service` and a Windows shutdown stop it cleanly, and the log goes to `traffic66.log` in the data directory. The manual's Windows service section uses it; an installation set up as a scheduled task keeps working.
+- **S3 server-side encryption.** `-s3-sse AES256` or `-s3-sse aws:kms` (with `-s3-sse-kms-key`) has the store encrypt each backup; without it the bucket's default applies.
+- **Forwarded headers, last value first.** Of `X-Forwarded-Proto`, `X-Forwarded-Host` and `Forwarded`, the last value counts, the one the proxy in front of traffic66 added. `X-Forwarded-For` is read from the end: the client is the last address that is not one of the `-trusted-proxies`.
+- **The forwarded host.** `X-Forwarded-Host` and `Forwarded` are taken from a proxy on the same machine and from the `-trusted-proxies`, as `X-Forwarded-Proto` is. A proxy on another machine that passes the host name only in those headers (Apache's default) is named in `-trusted-proxies`, or `-public-url` is set.
+- **Tray icon.** After Explorer restarts, the icon comes back with what it said before (starting, running or stopping).
+
 ## 2.29.0
 
 - **The forwarded scheme.** `X-Forwarded-Proto` is taken from a proxy on the same machine and from the proxies named in `-trusted-proxies`, the same list that `X-Forwarded-For` is taken from. A proxy on another machine that ends HTTPS is named there, so that the session cookie is marked Secure, HSTS is sent and Strict HTTPS lets its requests through.

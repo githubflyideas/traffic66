@@ -58,7 +58,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.29.0"
+const devVersion = "2.30.0"
 
 func init() {
 	if version == "" {
@@ -152,9 +152,12 @@ func main() {
 	switch cmd {
 	case "serve", "demo":
 		demo := cmd == "demo"
-		// started from Explorer on Windows: behind a tray icon
-		if !startedByDoubleClick() || !runTray(func() { serve(args, demo) }) {
-			serve(args, demo)
+		run := func() { serve(args, demo) }
+		switch {
+		case runService(run): // started by the Windows service manager
+		case startedByDoubleClick() && runTray(run): // from Explorer: behind a tray icon
+		default:
+			run()
 		}
 	case "tui":
 		runTUI(args)
@@ -334,7 +337,7 @@ func serve(args []string, demo bool) {
 	fs.StringVar(&f.tlsCert, "tls-cert", "", "serve the web UI over HTTPS with this certificate")
 	fs.StringVar(&f.tlsKey, "tls-key", "", "the private key for -tls-cert")
 	fs.StringVar(&f.publicURL, "public-url", "", "the address browsers use behind a reverse proxy, e.g. https://traffic66.example.org (see the manual)")
-	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For (the client) and X-Forwarded-Proto (the scheme) are believed, IP addresses or CIDR ranges, comma separated; the scheme is also believed from a proxy on this machine (see the manual)")
+	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "reverse proxies whose X-Forwarded-For (the client), X-Forwarded-Proto (the scheme) and X-Forwarded-Host are believed, IP addresses or CIDR ranges, comma separated; the scheme and host are also believed from a proxy on this machine (see the manual)")
 	before := map[string]bool{}
 	fs.VisitAll(func(fl *flag.Flag) { before[fl.Name] = true })
 	for _, x := range extFlags {

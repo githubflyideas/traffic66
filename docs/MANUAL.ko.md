@@ -234,11 +234,13 @@ journalctl -u traffic66 -f
 ### 서비스로 실행: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66은 Windows 서비스로 실행됩니다. `Stop-Service traffic66`이나 Windows 종료 때 깔끔하게 멈추며, 로그는 데이터 디렉터리의 `traffic66.log`에 기록됩니다. 예전에 예약 작업으로 설정한 설치도 그대로 동작하지만, 작업을 멈추면 프로그램이 즉시 끝납니다. 바꾸려면 `Unregister-ScheduledTask -TaskName traffic66`을 실행한 뒤 위의 줄을 실행하십시오.
 
 ### 서비스로 실행: macOS
 
@@ -576,7 +578,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 기본 포트(https는 `:443`, http는 `:80`)는 써도 되고 생략해도 됩니다. traffic66은 호스트 이름의 루트에 있어야 하며 `/traffic66/` 같은 경로 아래에 둘 수 없습니다. 이 이유로 요청이 거부되면 로그인 화면과 다른 페이지는 "비밀번호가 틀립니다" 대신 그 이유를 알려 줍니다. 웹 UI는 이 컴퓨터에서만 열어(`-addr 127.0.0.1:8066`) 프록시를 통해서만 접속되게 하세요.
 
-스킴도 같은 방식으로 전달됩니다. HTTPS를 종료하고 평문 HTTP로 전달하는 프록시는 `X-Forwarded-Proto: https`로 이를 알립니다. 그러면 traffic66은 세션 쿠키에 Secure를 붙이고, 인증서가 신뢰된 것이면 HSTS를 보내며, “엄격한 HTTPS”(설정 → SSL 인증서)가 켜져 있어도 그 요청을 통과시킵니다. 이 헤더는 같은 머신의 프록시(`127.0.0.1` 같은 루프백 주소)와 `-trusted-proxies`에 적은 프록시에게서만 믿고, 다른 상대에게서 온 것은 믿지 않습니다. 다른 머신의 프록시는 그곳에 적어야 합니다.
+스킴도 같은 방식으로 전달됩니다. HTTPS를 종료하고 평문 HTTP로 전달하는 프록시는 `X-Forwarded-Proto: https`로 이를 알립니다. 그러면 traffic66은 세션 쿠키에 Secure를 붙이고, 인증서가 신뢰된 것이면 HSTS를 보내며, “엄격한 HTTPS”(설정 → SSL 인증서)가 켜져 있어도 그 요청을 통과시킵니다. 이 헤더는 같은 머신의 프록시(`127.0.0.1` 같은 루프백 주소)와 `-trusted-proxies`에 적은 프록시에게서만 믿고, 다른 상대에게서 온 것은 믿지 않습니다. 다른 머신의 프록시는 그곳에 적어야 합니다. `X-Forwarded-Host`와 `Forwarded`도 같은 프록시에게서 온 것만 믿습니다. 값이 여러 개 나열된 헤더에서는 마지막 값을 씁니다. traffic66 바로 앞의 프록시가 덧붙인 값이기 때문입니다.
 
 **nginx**(기본값 `proxy_set_header Host $proxy_host;`는 내부 주소를 보내므로 설정해야 합니다):
 

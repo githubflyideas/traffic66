@@ -242,11 +242,13 @@ journalctl -u traffic66 -f
 ### كخدمة: ويندوز
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+يعمل traffic66 خدمةً في Windows: يوقفه `Stop-Service traffic66` وإيقاف تشغيل Windows إيقافًا سليمًا، ويُكتب السجل في `traffic66.log` داخل مجلد البيانات. يظل التثبيت المُعَدّ سابقًا مهمةً مجدولة يعمل، لكن إيقاف المهمة ينهي البرنامج فورًا؛ وللتحويل نفّذ `Unregister-ScheduledTask -TaskName traffic66` ثم الأسطر أعلاه.
 
 ### كخدمة: macOS
 
@@ -655,7 +657,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 يمكن كتابة المنفذ الافتراضي (`:443` لـ https و`:80` لـ http) أو حذفه. يجب أن يكون traffic66 في جذر اسم المضيف، لا تحت مسار مثل `/traffic66/`. عندما يُرفض طلب لهذا السبب، تقول صفحة الدخول والصفحات الأخرى ذلك بدلًا من «كلمة المرور غير صحيحة». أبقِ واجهة الويب على هذا الجهاز فقط (`-addr 127.0.0.1:8066`) كي لا يُوصل إليها إلا عبر الوكيل.
 
-ويُمرَّر المخطط بالطريقة نفسها. الوكيل الذي ينهي HTTPS ويمرّر الطلبات بـ HTTP غير مشفّر يذكر ذلك بـ `X-Forwarded-Proto: https`؛ فيضع traffic66 عندئذٍ السمة Secure على ملف تعريف الجلسة، ويرسل HSTS إن كانت شهادته موثوقة، ويُمرّر الطلب حين يكون «HTTPS الصارم» (الإعدادات ← شهادة SSL) مفعّلًا. لا يُصدَّق هذا الترويسة إلا من وكيل على الجهاز نفسه (عنوان استرجاع مثل `127.0.0.1`) ومن الوكلاء المذكورين في `-trusted-proxies`، ولا من أي طرف آخر. لذا يُذكر الوكيل الموجود على جهاز آخر هناك.
+ويُمرَّر المخطط بالطريقة نفسها. الوكيل الذي ينهي HTTPS ويمرّر الطلبات بـ HTTP غير مشفّر يذكر ذلك بـ `X-Forwarded-Proto: https`؛ فيضع traffic66 عندئذٍ السمة Secure على ملف تعريف الجلسة، ويرسل HSTS إن كانت شهادته موثوقة، ويُمرّر الطلب حين يكون «HTTPS الصارم» (الإعدادات ← شهادة SSL) مفعّلًا. لا يُصدَّق هذا الترويسة إلا من وكيل على الجهاز نفسه (عنوان استرجاع مثل `127.0.0.1`) ومن الوكلاء المذكورين في `-trusted-proxies`، ولا من أي طرف آخر. لذا يُذكر الوكيل الموجود على جهاز آخر هناك. ولا تُصدَّق `X-Forwarded-Host` و`Forwarded` أيضًا إلا من هؤلاء الوكلاء أنفسهم، وفي الترويسة التي تسرد عدة قيم تُعتمد القيمة الأخيرة: فهي التي أضافها الوكيل الواقع أمام traffic66.
 
 **nginx** (الإعداد الافتراضي `proxy_set_header Host $proxy_host;` يرسل العنوان الداخلي، لذا اضبطه):
 

@@ -242,11 +242,13 @@ journalctl -u traffic66 -f
 ### سروس کے طور پر: Windows
 
 ```
-$a = New-ScheduledTaskAction -Execute 'C:\traffic66\traffic66.exe' -Argument '-data C:\traffic66\traffic66-data'
-$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName traffic66 -Action $a -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $s -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest
-Start-ScheduledTask -TaskName traffic66
+New-Service -Name traffic66 -DisplayName traffic66 -StartupType Automatic `
+  -BinaryPathName '"C:\traffic66\traffic66.exe" -data C:\traffic66\traffic66-data'
+sc.exe failure traffic66 reset= 86400 actions= restart/60000/restart/60000/restart/60000
+Start-Service traffic66
 ```
+
+traffic66 Windows سروس کے طور پر چلتا ہے: `Stop-Service traffic66` اور Windows بند ہونے پر یہ ٹھیک طرح رکتا ہے، اور لاگ ڈیٹا ڈائریکٹری کی `traffic66.log` میں جاتا ہے۔ پہلے شیڈولڈ ٹاسک کے طور پر سیٹ کی گئی انسٹالیشن چلتی رہتی ہے، لیکن ٹاسک روکنے سے پروگرام فوراً بند ہو جاتا ہے؛ بدلنے کے لیے `Unregister-ScheduledTask -TaskName traffic66` چلائیں اور پھر اوپر کی سطریں۔
 
 ### سروس کے طور پر: macOS
 
@@ -667,7 +669,7 @@ traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 
 ڈیفالٹ پورٹ (https کے لیے `:443`، http کے لیے `:80`) لکھیں یا چھوڑ دیں، دونوں چلتا ہے۔ traffic66 کو اپنے ہوسٹ نام کی جڑ پر ہونا چاہیے، `/traffic66/` جیسے پاتھ کے نیچے نہیں۔ اس وجہ سے کوئی درخواست رد ہو تو سائن اِن صفحہ اور باقی صفحات "پاس ورڈ غلط" کے بجائے یہی وجہ بتاتے ہیں۔ ویب UI کو اسی مشین تک رکھیں (`-addr 127.0.0.1:8066`)، تاکہ اس تک صرف پراکسی سے پہنچا جا سکے۔
 
-اسکیم بھی اسی طرح آگے دی جاتی ہے۔ جو پراکسی HTTPS ختم کر کے سادہ HTTP میں آگے بھیجتی ہے، وہ یہ بات `X-Forwarded-Proto: https` سے بتاتی ہے؛ تب traffic66 سیشن کوکی پر Secure لگاتا ہے، سرٹیفکیٹ قابلِ اعتماد ہو تو HSTS بھیجتا ہے، اور “سخت HTTPS” (ترتیبات ← SSL سرٹیفکیٹ) آن ہونے پر درخواست کو گزرنے دیتا ہے۔ یہ ہیڈر صرف اسی مشین کی پراکسی (`127.0.0.1` جیسا لوپ بیک پتا) اور `-trusted-proxies` میں درج پراکسیوں سے مانا جاتا ہے، کسی اور سے نہیں۔ اس لیے دوسری مشین کی پراکسی وہاں درج کی جاتی ہے۔
+اسکیم بھی اسی طرح آگے دی جاتی ہے۔ جو پراکسی HTTPS ختم کر کے سادہ HTTP میں آگے بھیجتی ہے، وہ یہ بات `X-Forwarded-Proto: https` سے بتاتی ہے؛ تب traffic66 سیشن کوکی پر Secure لگاتا ہے، سرٹیفکیٹ قابلِ اعتماد ہو تو HSTS بھیجتا ہے، اور “سخت HTTPS” (ترتیبات ← SSL سرٹیفکیٹ) آن ہونے پر درخواست کو گزرنے دیتا ہے۔ یہ ہیڈر صرف اسی مشین کی پراکسی (`127.0.0.1` جیسا لوپ بیک پتا) اور `-trusted-proxies` میں درج پراکسیوں سے مانا جاتا ہے، کسی اور سے نہیں۔ اس لیے دوسری مشین کی پراکسی وہاں درج کی جاتی ہے۔ `X-Forwarded-Host` اور `Forwarded` بھی صرف انہی پراکسیوں سے مانے جاتے ہیں، اور جس ہیڈر میں کئی قدریں ہوں اس میں آخری قدر لی جاتی ہے: اسے traffic66 کے سامنے والی پراکسی نے جوڑا ہے۔
 
 **nginx** (ڈیفالٹ `proxy_set_header Host $proxy_host;` اندرونی پتہ بھیجتا ہے، اس لیے اسے سیٹ کریں):
 
