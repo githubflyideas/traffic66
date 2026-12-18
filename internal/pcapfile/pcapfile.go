@@ -208,7 +208,7 @@ func (rd *Reader) nextNG(p *Packet) error {
 			}
 			ts := uint64(rd.bo.Uint32(body[4:]))<<32 | uint64(rd.bo.Uint32(body[8:]))
 			incl, orig := rd.bo.Uint32(body[12:]), rd.bo.Uint32(body[16:])
-			if int(id) >= len(rd.ifaces) || 20+int(incl) > len(body) {
+			if uint64(id) >= uint64(len(rd.ifaces)) || uint64(incl) > uint64(len(body)-20) {
 				continue
 			}
 			ifc := rd.ifaces[id]
@@ -223,7 +223,7 @@ func (rd *Reader) nextNG(p *Packet) error {
 			}
 			orig := rd.bo.Uint32(body)
 			data := body[4:]
-			if int(orig) < len(data) {
+			if uint64(orig) < uint64(len(data)) {
 				data = data[:orig]
 			}
 			rd.Count++
@@ -261,11 +261,12 @@ func (rd *Reader) section(h []byte) error {
 func (rd *Reader) options(b []byte, fn func(code uint16, v []byte)) {
 	for len(b) >= 4 {
 		code, n := rd.bo.Uint16(b), int(rd.bo.Uint16(b[2:]))
-		if code == 0 || 4+n > len(b) {
+		padded := 4 + ((n + 3) &^ 3)
+		if code == 0 || padded > len(b) {
 			return
 		}
 		fn(code, b[4:4+n])
-		b = b[4+(n+3)&^3:]
+		b = b[padded:]
 	}
 }
 

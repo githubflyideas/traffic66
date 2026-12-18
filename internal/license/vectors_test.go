@@ -1,7 +1,6 @@
 package license
 
 import (
-	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/sha512"
@@ -57,19 +56,12 @@ func testKey(t *testing.T) (*ecdsa.PrivateKey, *ecdsa.PublicKey) {
 	n := elliptic.P521().Params().N
 	d := new(big.Int).SetBytes(sum[:])
 	d.Mod(d, new(big.Int).Sub(n, big.NewInt(1))).Add(d, big.NewInt(1))
-	// The public point comes out of crypto/ecdh: the elliptic package's
-	// scalar multiplication is deprecated, and this route yields the
-	// same point for the same scalar.
 	dBytes := make([]byte, 66)
 	d.FillBytes(dBytes)
-	ekey, err := ecdh.P521().NewPrivateKey(dBytes)
+	priv, err := ecdsa.ParseRawPrivateKey(elliptic.P521(), dBytes)
 	if err != nil {
 		t.Fatal(err)
 	}
-	point := ekey.PublicKey().Bytes() // 0x04, then X and Y, 66 bytes each
-	x := new(big.Int).SetBytes(point[1:67])
-	y := new(big.Int).SetBytes(point[67:133])
-	priv := &ecdsa.PrivateKey{PublicKey: ecdsa.PublicKey{Curve: elliptic.P521(), X: x, Y: y}, D: d}
 	pub, err := ParsePublicKey(testPub)
 	if err != nil {
 		t.Fatal(err)

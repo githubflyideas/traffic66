@@ -105,3 +105,14 @@ func TestGeoUploadGzipLimits(t *testing.T) {
 		t.Fatalf("sound upload: %d %s", w.Code, w.Body)
 	}
 }
+
+// A table with a line too long to read is refused in words, not with the
+// reader's own message.
+func TestGeoUploadLongLine(t *testing.T) {
+	s := &Server{ASN: enrich.NewASNDB(), DataDir: t.TempDir()}
+	w := httptest.NewRecorder()
+	s.putGeo(w, httptest.NewRequest("POST", "/api/geo", strings.NewReader(strings.Repeat("x", 2<<20))))
+	if w.Code != 400 || !strings.Contains(w.Body.String(), "longer than 1 MiB") || strings.Contains(w.Body.String(), "bufio") {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}

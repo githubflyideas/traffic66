@@ -103,12 +103,19 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "directory_account", nil)
 		return
 	}
-	u := userOf(r)
+	u, ip := userOf(r), s.clientIP(r)
+	// a wrong old password counts as a failed sign-in does
+	if s.fails.blocked(ip, u) {
+		tooMany(w)
+		return
+	}
 	if u == "" || !s.checkPassword(u, in.Old) {
-		s.audit("password change failed user=%s from=%s", u, s.clientIP(r))
+		s.fails.fail(ip, u)
+		s.audit("password change failed user=%s from=%s", u, ip)
 		writeErr(w, http.StatusForbidden, "wrong_old", nil)
 		return
 	}
+	s.fails.ok(ip, u)
 	if err := checkNew(in.New); err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error(), nil)
 		return

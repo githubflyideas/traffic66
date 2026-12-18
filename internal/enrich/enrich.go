@@ -1182,7 +1182,9 @@ func (db *ASNDB) Load(r io.Reader) error {
 	var v4, v6 []asRange
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 64*1024), 1<<20)
+	line := 0
 	for sc.Scan() {
+		line++
 		f := strings.Split(sc.Text(), "\t")
 		if len(f) < 5 {
 			continue
@@ -1205,6 +1207,9 @@ func (db *ASNDB) Load(r io.Reader) error {
 		}
 	}
 	if err := sc.Err(); err != nil {
+		if errors.Is(err, bufio.ErrTooLong) {
+			return fmt.Errorf("line %d is longer than 1 MiB", line+1)
+		}
 		return err
 	}
 	byLo := func(s []asRange) { sort.Slice(s, func(i, j int) bool { return s[i].lo.Less(s[j].lo) }) }

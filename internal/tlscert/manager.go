@@ -992,18 +992,20 @@ func certFingerprint(c *x509.Certificate) string {
 // SniffListener serves TLS and plain HTTP connections on one port, so
 // HTTPS can be switched on and off in the page without a restart or a
 // second port: the first byte decides (0x16 opens a TLS handshake).
-// Classification is bounded twice over — at most maxSniffing
-// connections are being classified at once, further ones are refused
-// at once rather than queued without limit, and each classification
-// and each TLS handshake carries a deadline, so a silent or slow
-// sender cannot hold a place.
+// Classification is bounded three times over: at most maxSniffing
+// connections are being classified at once, at most maxSniffingPerSource
+// of them from one source (one IPv4 address, or one IPv6 /64), and each
+// classification and each TLS handshake carries a deadline. A connection
+// past a bound is refused at once rather than queued, so one source of
+// silent or slow connections cannot take the places of everyone else.
 func SniffListener(l net.Listener, conf *tls.Config, timeout time.Duration) net.Listener {
 	s := &sniffListener{
 		Listener:         l,
 		conf:             conf,
 		timeout:          timeout,
-		handshakeTimeout: 30 * time.Second,
+		handshakeTimeout: 10 * time.Second,
 		slots:            make(chan struct{}, maxSniffing),
+		perSource:        maxSniffingPerSource,
 		conns:            make(chan net.Conn),
 		errs:             make(chan error),
 		done:             make(chan struct{}),
@@ -1012,8 +1014,14 @@ func SniffListener(l net.Listener, conf *tls.Config, timeout time.Duration) net.
 	return s
 }
 
-// maxSniffing bounds the connections being classified at once.
-const maxSniffing = 256
+// maxSniffing bounds the connections being classified at once, and
+// maxSniffingPerSource those of one source. A browser opens a few
+// connections at a time and each is classified within milliseconds, so
+// even many users behind one address stay far below the second.
+const (
+	maxSniffing          = 4096
+	maxSniffingPerSource = 64
+)
 
 type sniffListener struct {
 	net.Listener
@@ -1021,6 +1029,9 @@ type sniffListener struct {
 	timeout          time.Duration
 	handshakeTimeout time.Duration
 	slots            chan struct{}
+	perSource        int // 0: no bound per source
+	srcMu            sync.Mutex
+	sources          map[string]int // connections being classified, by source
 	conns            chan net.Conn
 	errs             chan error
 	done             chan struct{}
@@ -1054,13 +1065,21 @@ func (s *sniffListener) loop() {
 			return
 		}
 		delay = 0
+		src := sourceOf(c.RemoteAddr())
+		if !s.take(src) {
+			// this source holds all the places it may: refuse it
+			// now, and leave the others to everyone else
+			_ = c.Close()
+			continue
+		}
 		select {
 		case s.slots <- struct{}{}:
-			go s.classify(c)
+			go s.classify(c, src)
 		default:
 			// Every classification place is taken: refuse this
 			// connection now instead of piling up goroutines
 			// behind silent senders.
+			s.give(src)
 			_ = c.Close()
 		}
 	}
@@ -1080,8 +1099,50 @@ func acceptRetryable(err error) bool {
 	return errors.As(err, &ne) && ne.Temporary()
 }
 
-func (s *sniffListener) classify(c net.Conn) {
-	defer func() { <-s.slots }()
+// sourceOf is the source a connection is counted under: its address,
+// or the /64 an IPv6 address is in, since one host can hold a whole /64.
+func sourceOf(a net.Addr) string {
+	ta, ok := a.(*net.TCPAddr)
+	if !ok {
+		return a.String()
+	}
+	if ip4 := ta.IP.To4(); ip4 != nil {
+		return ip4.String()
+	}
+	return ta.IP.Mask(net.CIDRMask(64, 128)).String()
+}
+
+// take counts one more connection of src being classified, unless src
+// already has perSource of them.
+func (s *sniffListener) take(src string) bool {
+	if s.perSource <= 0 {
+		return true
+	}
+	s.srcMu.Lock()
+	defer s.srcMu.Unlock()
+	if s.sources == nil {
+		s.sources = map[string]int{}
+	}
+	if s.sources[src] >= s.perSource {
+		return false
+	}
+	s.sources[src]++
+	return true
+}
+
+func (s *sniffListener) give(src string) {
+	if s.perSource <= 0 {
+		return
+	}
+	s.srcMu.Lock()
+	defer s.srcMu.Unlock()
+	if s.sources[src]--; s.sources[src] <= 0 {
+		delete(s.sources, src)
+	}
+}
+
+func (s *sniffListener) classify(c net.Conn, src string) {
+	defer func() { <-s.slots; s.give(src) }()
 	if s.timeout > 0 {
 		_ = c.SetReadDeadline(time.Now().Add(s.timeout))
 	}

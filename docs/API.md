@@ -60,7 +60,7 @@ whose problem it is:
 | 413 | the body or upload is over its size limit | `too_big`, `file_limit`, `too_many_files` |
 | 429 | too many attempts | `too_many_logins`, `rate_limited`, `busy` |
 | 500 | the server failed; the reason is in its log, not in the answer | `internal`, `file` |
-| 502 | a service the request depends on failed (a download) | `upstream` |
+| 502 | a service the request depends on failed (a download, a mail server, a webhook) | `upstream`, `send_failed` |
 | 503 | the database could not answer, or sign-in is busy | `database` (with `kind`), `storage_unhealthy`, `login_busy` |
 
 Paths outside the API (the web UI's files) answer a wrong method with `405`

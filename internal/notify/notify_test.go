@@ -257,3 +257,47 @@ func TestMail(t *testing.T) {
 		t.Errorf("no STARTTLS: %v", err)
 	}
 }
+
+// The key in a webhook's address is not in the errors, which are shown
+// and logged, and a refusal's body is not passed on.
+func TestWebhookErrorsKeepTheKey(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		io.WriteString(w, "inner page text")
+	}))
+	defer srv.Close()
+	m := Compose([]store.Finding{alertFinding(1, "surge")}, 0)
+	c := Defaults()
+	c.Webhook = srv.URL + "/send?key=SECRET-1"
+	err := sendWebhook(context.Background(), c, m)
+	if err == nil || strings.Contains(err.Error(), "SECRET-1") || strings.Contains(err.Error(), "inner page") || !strings.Contains(err.Error(), "403") {
+		t.Errorf("refused: %v", err)
+	}
+	c.Webhook = "http://127.0.0.1:1/send?key=SECRET-2"
+	err = sendWebhook(context.Background(), c, m)
+	if err == nil || strings.Contains(err.Error(), "SECRET-2") || !strings.Contains(err.Error(), "127.0.0.1:1") {
+		t.Errorf("unreachable: %v", err)
+	}
+	if got := RedactURL("https://hooks.example.com/services/T/B/X?y=1"); got != "https://hooks.example.com/…" {
+		t.Errorf("redacted %q", got)
+	}
+}
+func TestConfigValidateIPv6SMTP(t *testing.T) {
+	c := Defaults()
+	c.Enabled = true
+	c.SMTP = "[::1]:587"
+	c.From = "alerts@example.org"
+	c.To = []string{"noc@example.org"}
+	if err := c.Check(); err != nil {
+		t.Fatalf("expected IPv6 SMTP address to validate, got: %v", err)
+	}
+	c.SMTP = "[2001:db8::1]:465"
+	c.SMTPTLS = "tls"
+	if err := c.Check(); err != nil {
+		t.Fatalf("expected IPv6 TLS SMTP address to validate, got: %v", err)
+	}
+	c.SMTP = "::1:587"
+	if err := c.Check(); err == nil {
+		t.Fatal("expected unbracketed IPv6 SMTP address to fail validation")
+	}
+}
