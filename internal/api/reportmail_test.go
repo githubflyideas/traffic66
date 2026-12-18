@@ -273,3 +273,80 @@ func TestReportTickDoesNotHoldLockDuringSend(t *testing.T) {
 	close(release)
 	<-done
 }
+
+// Settings saved while the scheduled report is being sent are kept, and
+// the period sent is still recorded.
+func TestReportTickKeepsSettingsSavedDuringSend(t *testing.T) {
+	st, err := store.Open(store.Options{Dir: t.TempDir(), Threads: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	dir := t.TempDir()
+	n, err := notify.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := notify.Defaults()
+	c.SMTP, c.From, c.To = "smtp.example.com:587", "t66@example.com", []string{"noc@example.com"}
+	if err := n.Save(c); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{Demo: true, Store: st, Notify: n, DataDir: dir}
+	s.repMu.Lock()
+	if err := s.saveReportMail(reportMailFile{
+		Config: reportMailConfig{Enabled: true, Period: "day", Hour: 7, To: []string{"boss@example.com"}},
+		State:  reportMailState{Sent: "day", SentFrom: "2026-12-10"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s.repMu.Unlock()
+
+	sending := make(chan struct{})
+	release := make(chan struct{})
+	old := sendReportMail
+	sendReportMail = func(_ context.Context, _ notify.Config, _ []string, _, _ string) error {
+		close(sending)
+		<-release
+		return nil
+	}
+	t.Cleanup(func() { sendReportMail = old })
+
+	done := make(chan struct{})
+	go func() {
+		var retry time.Time
+		s.reportTick(context.Background(), time.Date(2026, 12, 12, 8, 0, 0, 0, time.Local), &retry)
+		close(done)
+	}()
+	<-sending
+
+	saved := make(chan int, 1)
+	go func() {
+		w := httptest.NewRecorder()
+		s.putReportMail(w, httptest.NewRequest(http.MethodPost, "/api/report/mail",
+			strings.NewReader(`{"enabled":true,"period":"day","hour":9,"to":["boss@example.com"]}`)))
+		saved <- w.Code
+	}()
+	select {
+	case code := <-saved:
+		if code != http.StatusOK {
+			close(release)
+			t.Fatalf("saving the settings during a send: %d", code)
+		}
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("saving the settings waited for the send")
+	}
+	close(release)
+	<-done
+
+	s.repMu.Lock()
+	got := s.loadReportMail()
+	s.repMu.Unlock()
+	if got.Config.Hour != 9 {
+		t.Errorf("hour = %d after the send, want the 9 saved during it", got.Config.Hour)
+	}
+	if got.State.SentFrom != "2026-12-11" || got.State.LastSent.IsZero() {
+		t.Errorf("state after the send: %+v", got.State)
+	}
+}
