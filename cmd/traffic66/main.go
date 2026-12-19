@@ -58,7 +58,7 @@ var version = ""
 
 // devVersion is the series being developed, the newest heading in
 // CHANGELOG.md. TestDevVersionMatchesChangelog keeps the two in step.
-const devVersion = "2.31.0"
+const devVersion = "2.31.1"
 
 func init() {
 	if version == "" {
