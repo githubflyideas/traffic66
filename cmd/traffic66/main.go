@@ -301,6 +301,7 @@ type serveFlags struct {
 	s3                                                 *s3Flags
 	s3Every                                            time.Duration
 	s3Keep                                             int
+	s3Archive                                          bool
 }
 
 // Parts compiled in separately add their flags and start with the
@@ -361,8 +362,9 @@ func serve(args []string, demo bool) {
 	fs.StringVar(&f.dnsUpstream, "dns-upstream", "", "DNS server for reverse lookups (registered installations)")
 	fs.BoolVar(&f.noDNS, "no-dns", false, "disable reverse lookups")
 	f.s3 = addS3Flags(fs)
-	fs.DurationVar(&f.s3Every, "s3-every", 0, "take an S3 backup this often, such as 24h; not set takes none")
-	fs.IntVar(&f.s3Keep, "s3-keep", 0, "S3 backups to keep; older ones are deleted after each backup; not set keeps all")
+	fs.DurationVar(&f.s3Every, "s3-every", defaultS3Every, "with -s3-bucket, take an S3 backup this often; 0 takes none")
+	fs.BoolVar(&f.s3Archive, "s3-archive", false, "send the flow files of -archive-dir in S3 backups too; a restore puts them in the folder archive of the data directory")
+	fs.IntVar(&f.s3Keep, "s3-keep", defaultS3Keep, "S3 backups to keep; older ones are deleted after each backup; 0 keeps all")
 	withHelp(fs, cmdName, groups)
 	fs.Parse(args)
 	if f.password != "" && offline == nil {
@@ -578,7 +580,7 @@ func serve(args []string, demo bool) {
 		if lic != nil {
 			install = lic.Install
 		}
-		if stop := startS3Backups(f.s3, f.s3Every, f.s3Keep, st, f.data, guard.MinFree, install); stop != nil {
+		if stop := startS3Backups(f.s3, f.s3Every, f.s3Keep, f.s3Archive, st, f.data, guard.MinFree, install); stop != nil {
 			defer stop() // before the store closes: a backup in progress ends first
 		}
 	}

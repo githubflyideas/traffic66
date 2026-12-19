@@ -15,6 +15,11 @@ import (
 // webhook or mail server set to it would send a request no alert needs.
 var errMetadata = errors.New("a cloud metadata address cannot receive alerts")
 
+// errUnchecked is the answer behind a proxy for a webhook host that
+// this machine cannot resolve: the proxy would connect to an address
+// nobody checked, so nothing is sent.
+var errUnchecked = errors.New("behind a proxy the webhook's host name must resolve on this machine too, so that its address can be checked; nothing was sent")
+
 // metadataNets are the addresses cloud platforms serve instance
 // metadata on: the IPv4 link-local range (AWS, Google Cloud, Azure,
 // Oracle and others use 169.254.169.254; ECS 169.254.170.2), AWS's
@@ -86,7 +91,8 @@ var (
 
 // webhookProxy is the transport's proxy choice. Behind a proxy the
 // dial guard only sees the proxy's own address, so the name is judged
-// here, by what it resolves to, before the request is handed over.
+// here, by what it resolves to, before the request is handed over. A
+// name that does not resolve here is refused: it cannot be checked.
 // With no proxy the dial guard judges the address actually connected.
 func webhookProxy(req *http.Request) (*url.URL, error) {
 	proxy, err := proxyFromEnv(req)
@@ -99,11 +105,12 @@ func webhookProxy(req *http.Request) (*url.URL, error) {
 	}
 	if net.ParseIP(host) == nil {
 		ips, err := resolveHost(req.Context(), host)
-		if err == nil {
-			for _, ip := range ips {
-				if isMetadata(ip) {
-					return nil, errMetadata
-				}
+		if err != nil || len(ips) == 0 {
+			return nil, errUnchecked
+		}
+		for _, ip := range ips {
+			if isMetadata(ip) {
+				return nil, errMetadata
 			}
 		}
 	}

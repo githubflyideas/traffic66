@@ -65,6 +65,15 @@ const LANGS = ['en', 'zh', 'hi', 'es', 'ar', 'fr', 'bn', 'pt', 'ru', 'id', 'ur',
     await p.goto(`${base}/#v=${v}&r=24h`);
     await settle(); await look();
   }
+  // an Integrations panel whose request fails says so, and is not taken
+  // for a missing licence
+  where = 'integrations, failed request';
+  await p.route('**/api/readonly', r => r.abort());
+  await p.goto(`${base}/#v=integrations&it=ro&r=24h`);
+  await settle();
+  if (await p.locator('.view.on .paywall').count()) bad.push(`${where}: shows the licence notice`);
+  if (!(await p.locator('.view.on .empty', { hasText: 'Could not load' }).count())) bad.push(`${where}: no error shown`);
+  await p.unroute('**/api/readonly');
   // every range on the pages that follow it
   for (const v of ['overview', 'traffic', 'topn', 'ifaces']) for (const r of RANGES) {
     where = `${v} ${r}`;

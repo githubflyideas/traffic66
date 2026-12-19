@@ -63,10 +63,28 @@ func (f *s3Flags) plainNote() string {
 	return fmt.Sprintf("the S3 endpoint %s is plain http://: the backups cross the network unencrypted; give an https:// address", u.Host)
 }
 
+// The S3 schedule when -s3-bucket is given alone: one backup a day, the
+// newest 30 kept.
+const (
+	defaultS3Every = 24 * time.Hour
+	defaultS3Keep  = 30
+)
+
+// nextS3Backup is when the first backup after a start is taken: a whole
+// interval after the newest one in the bucket while that is still ahead,
+// and otherwise a whole interval after the start, so a start or a
+// restart never takes a backup by itself.
+func nextS3Backup(now, last time.Time, every time.Duration) time.Time {
+	if next := last.Add(every); !last.IsZero() && next.After(now) {
+		return next
+	}
+	return now.Add(every)
+}
+
 // checkS3 checks the S3 backup options of serve before anything starts.
 func checkS3(f *s3Flags, every time.Duration, keep int) error {
 	switch {
-	case f.bucket == "" && (every != 0 || keep != 0):
+	case f.bucket == "" && (every != defaultS3Every || keep != defaultS3Keep):
 		return errors.New("-s3-every and -s3-keep need -s3-bucket")
 	case every < 0:
 		return errors.New("-s3-every cannot be negative")
@@ -82,10 +100,10 @@ func checkS3(f *s3Flags, every time.Duration, keep int) error {
 // startS3Backups takes an S3 backup every -s3-every while traffic66 runs,
 // one at a time; stop ends the one in progress and waits for it. The
 // time is counted from the newest backup in the bucket, so restarts do
-// not put a backup off, and one that is overdue is taken a few minutes
-// after the start. A backup that failed is tried again after half an hour
+// not put a backup off; a start never takes one by itself, so one that
+// is overdue waits a whole -s3-every from the start. A backup that failed is tried again after half an hour
 // (or -s3-every, when that is shorter).
-func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, data string, keepFree uint64, installation string) (stop func()) {
+func startS3Backups(f *s3Flags, every time.Duration, keep int, archive bool, st *store.Store, data string, keepFree uint64, installation string) (stop func()) {
 	if f.bucket == "" {
 		return nil
 	}
@@ -112,17 +130,12 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		const settle = 5 * time.Minute // after a start, before an overdue backup
 		retry := min(30*time.Minute, every)
-		now := time.Now()
-		next := now.Add(settle)
 		last, err := backup.LatestS3(ctx, c, f.prefix)
-		switch {
-		case err != nil:
+		if err != nil {
 			log.Printf("backup: cannot list the S3 backups yet: %v", err)
-		case !last.IsZero() && last.Add(every).After(next):
-			next = last.Add(every)
 		}
+		next := nextS3Backup(time.Now(), last, every)
 		log.Printf("backup: to S3 bucket %s, folder %s, every %s, the next at %s; %s",
 			f.bucket, f.prefix, every, next.Format("2006-01-02 15:04"), keepNote)
 		for {
@@ -135,7 +148,7 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 			}
 			start := time.Now()
 			r, err := backup.BackupS3(ctx, st, data, backup.S3Options{Client: c, Prefix: f.prefix, Keep: keep, Version: version,
-				KeepFree: keepFree, Installation: installation, Passphrase: os.Getenv(backup.PassphraseEnv)})
+				KeepFree: keepFree, Installation: installation, Passphrase: os.Getenv(backup.PassphraseEnv), Archive: archive})
 			if err != nil {
 				if ctx.Err() != nil {
 					return
@@ -152,7 +165,7 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 				log.Printf("backup: %d flow files were removed before they could be copied (disk space); the backup holds the rest", len(m.Missing))
 			}
 			if m.Outside > 0 {
-				log.Printf("backup: %d flow files in the archive directory are not in S3 backups", m.Outside)
+				log.Printf("backup: %d flow files in the archive directory are not in S3 backups (-s3-archive sends them)", m.Outside)
 			}
 			if len(r.Pruned) > 0 {
 				log.Printf("backup: deleted %d old S3 backups (%d objects)", len(r.Pruned), r.PrunedObjects)

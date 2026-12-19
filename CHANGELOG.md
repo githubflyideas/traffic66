@@ -11,6 +11,9 @@ heading is the version number.
   what each locked tab does, and a capture interface that cannot be used
   says so plainly and names the command that lists the usable ones.
 
+- **Webhooks behind a proxy.** With a proxy set (`HTTPS_PROXY`), a webhook whose host name does not resolve on this machine is refused with a message that says so, instead of being handed to the proxy unchecked. Such a name is made resolvable here (DNS or the hosts file).
+- **Integrations tabs.** Syslog, links for other platforms and read-only accounts show the licence notice only when the server says this build or licence does not offer them; a request that fails shows the error instead. Going back or forward to the page no longer lets the first of its two drawings put the licence notice over the second.
+
 - **Error codes renamed to one pattern.** A missing object answers `<thing>_not_found`, a wrong request `bad_<thing>`, and the licence codes spell out `licence_`. A program that reads `code` changes these names; the status of each answer is unchanged:
 
   | Old | New |
@@ -31,6 +34,9 @@ heading is the version number.
   | `brand_invalid`, `ldap_config`, `not_capture` | `bad_brand`, `bad_ldap_config`, `bad_capture_file` |
   | `lic_…` (`lic_expired`, `lic_unsigned` and the rest) | `licence_…` (`licence_expired`, `licence_unsigned` and the rest) |
 
+- **Fixed: after an S3 backup, flow files no longer expired until traffic66 was restarted.** A backup released its hold on retention twice, the count went below zero, and every later retention pass took the files as still being copied: `raw/` only grew until the disk guard stepped in. A hold released twice now counts once.
+- **S3 defaults.** `-s3-bucket` alone now takes a backup once a day and keeps the newest 30; `-s3-every 0` takes none and `-s3-keep 0` keeps all. A start no longer takes an overdue backup a few minutes in: it waits a whole `-s3-every` from the start.
+- **`-s3-archive` sends the flow files of `-archive-dir` in S3 backups too.** Off by default, since the archive can be large. A file sent from `raw/` before it moved to the archive is named again, not sent twice. A restore puts them in the folder `archive` of the data directory, and traffic66 reads them from there.
 - **S3 backups can be encrypted before they leave the machine.** Set `TRAFFIC66_S3_PASSPHRASE` and every object traffic66 sends is encrypted with AES-256-GCM, under a key made from the passphrase (scrypt, with a salt kept in `encryption.json` in the folder); the store holds nothing it can read, and only the list of a backup's files stays plain. A folder that holds encrypted backups refuses a backup with no passphrase or another one, and `traffic66 restore` needs the same variable. Size and SHA-256 are still checked on restore, after decrypting, and a changed, cut or reordered object is refused. Turning encryption on sends every flow file once more; `-s3-list` marks encrypted backups.
 - **`docs/API.md` lists every route**, with what it does and whether it needs a sign-in. The list is made from the same route table as `/api/openapi.json`, and a test fails when the two differ.
 - **Manuals.** The 14 translations that lacked them now carry the sections the English manual has: signing in with LDAP / Active Directory, S3 backup and restore (with `-s3-sse`), the mail and webhook alerts and the scheduled report, HTTPS with `-tls`, the reverse proxy and `-trusted-proxies`, and the command-line help; Hindi and Bengali also gained pricing, customer billing and upstream cost. The Chinese manual no longer repeats the scheduled-report paragraph.
