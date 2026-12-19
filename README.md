@@ -14,6 +14,10 @@ One binary, nothing else to install: no database server, no Docker. It runs on a
 
 Your traffic data stays on your own server: no telemetry, nothing is uploaded anywhere.
 
+- **Traffic alerts (Enterprise, MSP):** a mail and a webhook (JSON, WeCom, DingTalk, Feishu or Slack) when one of the busiest addresses surges or drops sharply.
+- **Scheduled reports (Enterprise, MSP):** the previous day's, week's or month's report by email, at a chosen hour.
+- **S3 backup:** traffic66 backs itself up to Amazon S3 or an S3-compatible store while it keeps running; set a passphrase and each backup is encrypted before it leaves the machine.
+
 <img src="docs/images/overview.png" alt="Overview" width="100%">
 
 Just download and run
@@ -26,7 +30,7 @@ sha256sum -c SHA256SUMS --ignore-missing
 tar -zxvf traffic66-linux-amd64.tar.gz
 cd traffic66-linux-amd64
 
-# run, then open http://localhost:8066  (admin / traffic66, change at first login)
+# run, then open https://localhost:8066  (admin / traffic66, change at first login)
 ./traffic66
 
 # capture this machine's traffic (names from: ./traffic66 interfaces)
@@ -45,7 +49,7 @@ Upgrade, roll back and reverse proxy: [manual](docs/MANUAL.md#12-install-upgrade
 
 Devices: send sFlow to UDP 6343, NetFlow v5/v9 to UDP 2055, IPFIX to UDP 4739 on this host.
 
-Nothing to install. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet. HTTPS can be switched on in the page itself (Settings → SSL Certificate): self-signed and uploaded certificates are free; automatic Let's Encrypt certificates are a registered feature and need the domain resolving to this server with ports 80 and 443 reaching it. A fresh installation starts on HTTPS with a self-signed certificate; switch to plain HTTP in Settings → SSL Certificate, or start with `-http` to force plain HTTP for that run. An existing installation keeps its current scheme when it upgrades.
+Nothing to install. Keep the web UI on an internal network or behind a reverse proxy with HTTPS; don't expose it directly to the internet. HTTPS can be switched on in the page itself (Settings → SSL Certificate): self-signed and uploaded certificates are free; automatic Let's Encrypt certificates are a registered feature and need the domain resolving to this server with ports 80 and 443 reaching it. A fresh installation starts on HTTPS with a self-signed certificate; switch to plain HTTP in Settings → SSL Certificate, or start with `-http` to force plain HTTP for that run. An existing installation keeps its current scheme when it upgrades. On first opening the page, the browser warns about the self-signed certificate; accept it to continue.
 
 ## Point your devices at it
 
@@ -147,6 +151,7 @@ Normal use needs no parameters: just run `./traffic66`. The options below are on
 ./traffic66 tui                               # terminal UI (remote: -server http://IP:8066)
 ./traffic66 demo                              # simulated devices; the first start builds one day of sample history plus the same day last week (a few seconds, longer on slow disks), then opens the web UI
 ./traffic66 backup                            # checked snapshot of the data directory (stop traffic66 first)
+./traffic66 -s3-bucket BUCKET -s3-every 24h   # back up to S3 while running (see the manual; TRAFFIC66_S3_PASSPHRASE encrypts)
 ./traffic66 restore FILE                      # restore a snapshot (add -data DIR only for a custom data directory; -check FILE only checks it)
 ```
 
@@ -171,6 +176,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 | | Free | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Collecting flows, Overview, TOP, traffic details, flow records, flow paths, Geo & networks, threat intel, offline pcap | ✓ | ✓ | ✓ | ✓ |
+| Backup to S3 while running (optionally encrypted before it leaves the machine) | ✓ | ✓ | ✓ | ✓ |
 | Accounts | 3 | 10 | unlimited | unlimited |
 | Reports and pages | “traffic66 UNREGISTERED” mark | clean | clean | clean |
 | Production use by a company | – (evaluation only, under 32 days) | ✓ | ✓ | ✓ |
@@ -178,6 +184,7 @@ Web UI: **Help** in the menu. GitHub: [MANUAL.md](docs/MANUAL.md)
 | Customer billing (customers, contracts, frozen invoices) and upstream cost (suppliers, links, cost contracts, margin, supplier statements) | – | – | ✓ | ✓ |
 | Read-only accounts, embedded charts, your own logo | – | – | ✓ | ✓ |
 | LDAP / Active Directory sign-in, syslog to a SIEM | – | – | ✓ | ✓ |
+| Traffic alerts by mail and webhook, scheduled report by email | – | – | ✓ | ✓ |
 | White label (your own product name) | – | – | – | ✓ |
 | Price | free | contact us | contact us | contact us |
 

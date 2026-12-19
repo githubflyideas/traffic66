@@ -15,6 +15,10 @@ Ein Programm, sonst nichts zu installieren: kein Datenbankserver, kein Docker. L
 
 Web- und Terminaloberfläche in 16 Sprachen.
 
+- **Verkehrsalarme (Enterprise, MSP):** Mail und Webhook (JSON, WeCom, DingTalk, Feishu oder Slack), wenn eine der verkehrsreichsten Adressen stark ansteigt oder abfällt.
+- **Geplante Berichte (Enterprise, MSP):** der Bericht des vorigen Tages, der vorigen Woche oder des vorigen Monats per Mail, zu einer gewählten Stunde.
+- **S3-Sicherung:** traffic66 sichert sich im laufenden Betrieb nach Amazon S3 oder in einen S3-kompatiblen Speicher; mit gesetzter Passphrase wird jede Sicherung verschlüsselt, bevor sie diese Maschine verlässt.
+
 ## Schnellstart
 
 1. Archiv für Ihr System herunterladen: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -34,11 +38,11 @@ macOS: zuerst im Ordner `xattr -dr com.apple.quarantine .` ausführen.
 
 Dann:
 
-- Weboberfläche: `http://<Server-IP>:8066`. Sie lauscht auf allen Netzwerkschnittstellen.
+- Weboberfläche: `https://<Server-IP>:8066`. Sie lauscht auf allen Netzwerkschnittstellen.
 - Anmelden: Benutzer `admin`, Passwort `traffic66`. Bei der ersten Anmeldung setzen Sie ein neues Passwort.
 - Geräte an die Server-IP senden lassen: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (alle Schnittstellen; jeder Port nimmt jedes Protokoll).
 - Direkt nach dem Start ist es normal, dass noch nichts zu sehen ist: Ein Gerät erscheint Sekunden nach seinem ersten Paket unter **Einstellungen**, die Diagramme folgen etwa eine Minute später. NetFlow v9/IPFIX brauchen zuerst das Template des Geräts; Datensätze eines Geräts, das seine Sampling-Rate noch nicht gemeldet hat, werden bis zu 5 Minuten zurückgehalten (`-sampling-wait`) und danach als 1:1 gezählt.
-- Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS. HTTPS lässt sich auch in der Seite selbst einschalten (Einstellungen → SSL-Zertifikat): selbstsignierte und hochgeladene Zertifikate sind kostenlos; automatische Let's-Encrypt-Zertifikate sind eine Registrierungsfunktion und brauchen die Domain auf diesen Server zeigend sowie die Ports 80 und 443 ihn erreichend. Eine frische Installation startet mit HTTPS und einem selbstsignierten Zertifikat; auf Klartext-HTTP schaltet man in Einstellungen → SSL-Zertifikat um, oder man startet mit `-http`, um Klartext für diesen Lauf zu erzwingen. Eine bestehende Installation behält beim Upgrade ihr bisheriges Verfahren.
+- Voraussetzungen: nichts zu installieren. Die Weboberfläche nicht direkt ins Internet stellen: im internen Netz betreiben oder hinter einem Reverse Proxy mit HTTPS. HTTPS lässt sich auch in der Seite selbst einschalten (Einstellungen → SSL-Zertifikat): selbstsignierte und hochgeladene Zertifikate sind kostenlos; automatische Let's-Encrypt-Zertifikate sind eine Registrierungsfunktion und brauchen die Domain auf diesen Server zeigend sowie die Ports 80 und 443 ihn erreichend. Eine frische Installation startet mit HTTPS und einem selbstsignierten Zertifikat; auf Klartext-HTTP schaltet man in Einstellungen → SSL-Zertifikat um, oder man startet mit `-http`, um Klartext für diesen Lauf zu erzwingen. Eine bestehende Installation behält beim Upgrade ihr bisheriges Verfahren. Der Browser warnt vor dem selbstsignierten Zertifikat; fahren Sie einfach fort.
 
 ## Geräte hierher zeigen lassen
 
@@ -161,6 +165,9 @@ Für den normalen Betrieb sind keine Parameter nötig: einfach `./traffic66` sta
 - `./traffic66 backup`  
   Datenverzeichnis sichern (traffic66 vorher anhalten; geprüfter Snapshot).
 
+- `./traffic66 -s3-bucket BUCKET -s3-every 24h`  
+  Im laufenden Betrieb nach S3 sichern (siehe Handbuch; `TRAFFIC66_S3_PASSPHRASE` verschlüsselt).
+
 - `./traffic66 restore DATEI`  
   Snapshot wiederherstellen (`-check DATEI` prüft nur). `-data VERZEICHNIS` nur bei einem eigenen Datenverzeichnis ergänzen.
 
@@ -187,6 +194,7 @@ In der Weboberfläche: **Hilfe** im Menü. Auf GitHub: [MANUAL.de.md](MANUAL.de.
 | | Kostenlos | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Flow-Erfassung, Übersicht, TOP, Verkehrsdetails, Flow-Datensätze, Flow-Pfade, Geo & Netze, Bedrohungsdaten, Offline-pcap | ✓ | ✓ | ✓ | ✓ |
+| Sicherung nach S3 im laufenden Betrieb (optional verschlüsselt, bevor sie diese Maschine verlässt) | ✓ | ✓ | ✓ | ✓ |
 | Konten | 3 | 10 | unbegrenzt | unbegrenzt |
 | Berichte und Seiten | Zeichen „traffic66 NICHT REGISTRIERT“ | ohne Zeichen | ohne Zeichen | ohne Zeichen |
 | Produktivbetrieb in Unternehmen | – (nur Evaluierung, unter 32 Tagen) | ✓ | ✓ | ✓ |
@@ -194,6 +202,7 @@ In der Weboberfläche: **Hilfe** im Menü. Auf GitHub: [MANUAL.de.md](MANUAL.de.
 | Kundenabrechnung (Kunden, Verträge, festgeschriebene Rechnungen) und Upstream-Kosten (Lieferanten, Leitungen, Kostenverträge, Marge, Lieferantenabrechnungen) | – | – | ✓ | ✓ |
 | Nur-Lese-Konten, eingebettete Diagramme, eigenes Logo | – | – | ✓ | ✓ |
 | Anmeldung über LDAP / Active Directory, Syslog an ein SIEM | – | – | ✓ | ✓ |
+| Verkehrsalarme per Mail und Webhook, geplanter Bericht per Mail | – | – | ✓ | ✓ |
 | White Label (Ihr eigener Produktname) | – | – | – | ✓ |
 | Preis | kostenlos | auf Anfrage | auf Anfrage | auf Anfrage |
 

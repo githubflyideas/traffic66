@@ -15,6 +15,10 @@ Một chương trình duy nhất, không phải cài thêm gì: không máy ch�
 
 Giao diện web và terminal bằng 16 ngôn ngữ.
 
+- **Cảnh báo lưu lượng (Enterprise, MSP):** email và webhook (JSON, WeCom, DingTalk, Feishu hoặc Slack) khi một trong các địa chỉ bận nhất tăng vọt hoặc giảm mạnh.
+- **Báo cáo định kỳ (Enterprise, MSP):** báo cáo của ngày, tuần hoặc tháng trước qua email, vào một giờ đã chọn.
+- **Sao lưu lên S3:** traffic66 tự sao lưu lên Amazon S3 hoặc kho tương thích S3 mà không dừng; khi đặt cụm mật khẩu, mỗi bản sao lưu được mã hóa trước khi rời khỏi máy này.
+
 ## Bắt đầu nhanh
 
 1. Tải gói cho hệ điều hành của bạn: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -34,11 +38,11 @@ Tải `SHA256SUMS` vào cùng thư mục với gói rồi kiểm tra: `sha256sum
 
 Sau đó:
 
-- Giao diện web: `http://<IP máy chủ>:8066`. Lắng nghe trên mọi card mạng.
+- Giao diện web: `https://<IP máy chủ>:8066`. Lắng nghe trên mọi card mạng.
 - Đăng nhập: người dùng `admin`, mật khẩu `traffic66`. Lần đăng nhập đầu bắt buộc đặt mật khẩu mới.
 - Cho thiết bị gửi về IP máy chủ: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (mọi card mạng; mỗi cổng nhận mọi giao thức).
 - Ngay sau khi khởi động, chưa có dữ liệu một lúc là bình thường: thiết bị xuất hiện trong **Cài đặt** vài giây sau gói đầu tiên, biểu đồ chậm khoảng một phút. NetFlow v9/IPFIX cần template của thiết bị trước; bản ghi từ thiết bị chưa gửi tỷ lệ lấy mẫu được giữ tối đa 5 phút (`-sampling-wait`), sau đó tính 1:1.
-- Yêu cầu: không cần cài thêm gì. Đừng để giao diện web lộ trực tiếp ra Internet: dùng trong mạng nội bộ hoặc sau reverse proxy có HTTPS. HTTPS cũng có thể bật ngay trong trang (Cài đặt → Chứng chỉ SSL): chứng chỉ tự ký và tải lên đều miễn phí; chứng chỉ tự động Let's Encrypt là tính năng đăng ký và cần tên miền trỏ về máy chủ này cùng cổng 80 và 443 tới được nó. Cài đặt mới bắt đầu với HTTPS và chứng chỉ tự ký; chuyển sang HTTP thuần trong Cài đặt → Chứng chỉ SSL, hoặc khởi động với `-http` để ép HTTP thuần cho lần chạy này. Cài đặt hiện có giữ nguyên cách hiện tại khi nâng cấp.
+- Yêu cầu: không cần cài thêm gì. Đừng để giao diện web lộ trực tiếp ra Internet: dùng trong mạng nội bộ hoặc sau reverse proxy có HTTPS. HTTPS cũng có thể bật ngay trong trang (Cài đặt → Chứng chỉ SSL): chứng chỉ tự ký và tải lên đều miễn phí; chứng chỉ tự động Let's Encrypt là tính năng đăng ký và cần tên miền trỏ về máy chủ này cùng cổng 80 và 443 tới được nó. Cài đặt mới bắt đầu với HTTPS và chứng chỉ tự ký; chuyển sang HTTP thuần trong Cài đặt → Chứng chỉ SSL, hoặc khởi động với `-http` để ép HTTP thuần cho lần chạy này. Cài đặt hiện có giữ nguyên cách hiện tại khi nâng cấp. Trình duyệt sẽ cảnh báo về chứng chỉ tự ký; cứ tiếp tục.
 
 ## Trỏ thiết bị của bạn về đây
 
@@ -161,6 +165,9 @@ Dùng bình thường không cần tham số: chỉ cần chạy `./traffic66`. 
 - `./traffic66 backup`  
   Sao lưu thư mục dữ liệu (dừng traffic66 trước; bản sao có kiểm tra).
 
+- `./traffic66 -s3-bucket BUCKET -s3-every 24h`  
+  Sao lưu lên S3 khi đang chạy (xem hướng dẫn; `TRAFFIC66_S3_PASSPHRASE` mã hóa).
+
 - `./traffic66 restore TỆP`  
   Khôi phục bản sao (`-check TỆP` chỉ kiểm tra). Chỉ thêm `-data THƯ_MỤC` khi dùng thư mục dữ liệu tùy chỉnh.
 
@@ -187,6 +194,7 @@ Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](
 | | Miễn phí | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Thu thập flow, Tổng quan, TOP, chi tiết lưu lượng, bản ghi flow, đường đi flow, Địa lý & mạng, thông tin mối đe dọa, pcap ngoại tuyến | ✓ | ✓ | ✓ | ✓ |
+| Sao lưu lên S3 khi đang chạy (mã hóa tùy chọn trước khi rời khỏi máy này) | ✓ | ✓ | ✓ | ✓ |
 | Tài khoản | 3 | 10 | không giới hạn | không giới hạn |
 | Báo cáo và trang | dấu "traffic66 CHƯA ĐĂNG KÝ" | không có dấu | không có dấu | không có dấu |
 | Doanh nghiệp dùng thực tế | – (chỉ đánh giá, dưới 32 ngày) | ✓ | ✓ | ✓ |
@@ -194,6 +202,7 @@ Trong giao diện web: **Trợ giúp** trên menu. Trên GitHub: [MANUAL.vi.md](
 | Hóa đơn khách hàng (khách hàng, hợp đồng, hóa đơn đã chốt) và chi phí đường truyền (nhà cung cấp, liên kết, hợp đồng chi phí, biên lợi nhuận, bảng kê nhà cung cấp) | – | – | ✓ | ✓ |
 | Tài khoản chỉ đọc, biểu đồ nhúng, logo riêng | – | – | ✓ | ✓ |
 | Đăng nhập bằng LDAP / Active Directory, syslog gửi tới SIEM | – | – | ✓ | ✓ |
+| Cảnh báo lưu lượng qua email và webhook, báo cáo định kỳ qua email | – | – | ✓ | ✓ |
 | Nhãn trắng (tên sản phẩm của bạn) | – | – | – | ✓ |
 | Giá | miễn phí | liên hệ | liên hệ | liên hệ |
 
