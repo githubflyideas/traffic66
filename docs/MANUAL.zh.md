@@ -80,7 +80,8 @@ macOS：先在该目录运行 `xattr -dr com.apple.quarantine .`。
 | 采集器只绑定一个 IP | `./traffic66 -listen sflow=10.0.0.5:6343,netflow=10.0.0.5:2055,ipfix=10.0.0.5:4739` |
 | Web 界面绑定指定 IP 和端口 | `./traffic66 -addr 10.0.0.5:8080` |
 | Web 界面只允许本机访问 | `./traffic66 -addr 127.0.0.1:8066` |
-| Web 界面用 HTTPS | `./traffic66 -tls` |
+| Web 界面用 HTTPS | 新安装默认开启；`./traffic66 -tls` 强制开启 |
+| Web 界面用明文 HTTP | `./traffic66 -http` |
 | 数据目录 | `./traffic66 -data /var/lib/traffic66` |
 | 流明细保留 7 天 | `./traffic66 -retention-days 7` |
 | 内存：数据库用 20% 内存 | `./traffic66 -memory 0.20` |
@@ -424,8 +425,6 @@ product Shop vip=203.0.113.10,203.0.113.11  # 合并计费的产品线（企业�
 
 **定期报表邮件（Enterprise、MSP）。** “集成”页的“定期报表”标签在服务器时钟的指定整点，把前一天、前一周（周一到周日）或前一个月的报告页通过“流量报警”标签里设置的邮件服务器发出，发给它自己的收件人；没填收件人时发给报警的收件人。邮件是纯文本：流量的总量、平均、峰值和 95 百分位，流和内部主机数，最忙的 20 个接口的 95 百分位，排名靠前的主机、应用和国家/地区，以及按严重程度统计的发现数。开启后的第一份报告是下一个完整周期的。没发出去的报告半小时后重试；traffic66 停着期间到期的报告在它再次启动时补发，只补最近一个周期。**立即发送最近一期**会马上发出最近一个完整周期。设置保存在数据目录的 `report-mail.json`。
 
-**定期报表邮件（Enterprise、MSP）。** “集成”页的“定期报表”标签会在你选的整点（按服务器时间），把前一天、前一周（周一到周日）或前一个月的报表页通过邮件发出。邮件服务器用“流量报警”标签里设置的那个；收件人可以单独填，不填就发给报警的收件人。邮件是纯文本，内容有：流量的总量、平均值、峰值和 95 百分位，流数和内部主机数，最忙的 20 个接口的 95 百分位，排名靠前的主机、应用和国家/地区，以及按严重程度统计的发现数。打开后发出的第一份是下一个完整周期的。发送失败的半小时后重试；traffic66 停机期间到期的，在它重新启动后补发，只补最近一期。**立即发送最近一期**会马上发出最近一个完整周期的报表。设置保存在数据目录的 `report-mail.json`。
-
 ![发现：攻击的每一步，均通过 1:4096 的 sFlow 采样发现](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>
@@ -535,7 +534,14 @@ traffic66 serve -syslog siem.example.com:514 -syslog-format cef
 
 放在反向代理后面时，见[反向代理](#reverse-proxy)。
 
-Web 界面使用明文 HTTP：在不可信的网络中，请使用 `-addr 127.0.0.1:8066` 并在前面加一层 TLS 代理（`caddy reverse-proxy --from traffic66.example.com --to 127.0.0.1:8066`），或使用 SSH 隧道。UDP 端口只对你的设备放行。SNMP community 以明文保存；请使用只读 community。
+新安装会用自己生成的自签证书通过 HTTPS 提供 Web 界面。已有的安装升级时保持原来的协议。无论哪种情况，任何安装（注册与否）都可以自己提供 HTTPS：
+
+```
+traffic66 serve -tls                                  # a certificate kept in the data directory
+traffic66 serve -tls-cert fullchain.pem -tls-key key.pem   # your own
+```
+
+`-tls` 会为本机应答的每个名称生成证书，保存在数据目录里，重启后不变，到期前一个月自动更换，并在启动时打印它的 SHA-256 指纹。这样的证书没有任何机构信任，所以浏览器会警告一次：核对指纹，或下载 `https://<host>:8066/tls.crt` 并加入受信任的证书。私钥在有意义的系统上写成只有属主可读；在 Windows 上它与数据目录同样私密，旁边的密码文件也靠这一点保护。如果更想把证书放在代理上，前面加一层代理也可以：让 Web 界面只在本机（`-addr 127.0.0.1:8066`），放在 `caddy reverse-proxy --from traffic66.example.com --to 127.0.0.1:8066` 后面，或通过 SSH 隧道访问。应该避免的是在所有网卡上使用明文 HTTP，那样密码和会话 cookie 会以明文经过网络。UDP 端口只对你的设备放行。SNMP community 以明文保存；请使用只读 community。
 
 HTTPS 也可以在页面里开启：**设置 → SSL 证书**。自签证书（本机生成、有效期一年、自动续期）和上传证书在所有安装上都免费；自动 Let's Encrypt 证书是注册功能。同一个端口随后同时应答 HTTP 和 HTTPS，HTTP 可以重定向到 HTTPS。自动证书需要本机能从公网到达：域名须解析到本机，80 和 443 端口须能到达本机（在 NAT 后面时做端口转发）——做不到时证书机构无法验证域名，请改用自签或上传证书。在页面里关闭 HTTPS 会删除保存的证书和私钥。给了 `-tls` 参数时以参数为准，页面只显示正在使用的证书。 新安装默认以自签证书开启 HTTPS；在设置 → SSL 证书可切回明文 HTTP，或用 `-http` 启动强制本次明文。已有安装升级时保持原有协议不变。
 
