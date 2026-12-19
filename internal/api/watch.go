@@ -91,7 +91,7 @@ func (s *Server) watchTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.watchBusy.CompareAndSwap(false, true) {
-		writeErr(w, http.StatusTooManyRequests, "busy", nil)
+		writeErr(w, http.StatusTooManyRequests, "trial_busy", nil)
 		return
 	}
 	defer s.watchBusy.Store(false)
@@ -126,7 +126,7 @@ func (s *Server) watchSuggest(w http.ResponseWriter, r *http.Request) {
 	}
 	days, _ := strconv.Atoi(q.Get("days"))
 	if !s.watchBusy.CompareAndSwap(false, true) {
-		writeErr(w, http.StatusTooManyRequests, "busy", nil)
+		writeErr(w, http.StatusTooManyRequests, "trial_busy", nil)
 		return
 	}
 	defer s.watchBusy.Store(false)

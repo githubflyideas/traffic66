@@ -42,7 +42,7 @@ func TestUserLimit(t *testing.T) {
 			}
 		}
 		c, out := add(s, "one-more", false)
-		if c != 403 || out["code"] != "user_limit" || out["limit"] != float64(want) {
+		if c != 403 || out["code"] != "account_limit" || out["limit"] != float64(want) {
 			t.Fatalf("account %d: %d %v", want+1, c, out)
 		}
 		// changing a password is not adding an account

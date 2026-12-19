@@ -2,3 +2,7 @@
 # LF line endings only; never let a checkout convert it to CRLF (the
 # default git behaviour on Windows).
 internal/store/testdata/topn_golden.txt text eol=lf
+
+# docs/API.md is compared with generated text by TestAPIMarkdownListsEveryRoute,
+# whose markers end in LF; keep it LF on Windows checkouts too.
+docs/API.md text eol=lf

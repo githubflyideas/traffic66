@@ -109,14 +109,14 @@ func (s *Server) resolveBillingObject(v map[string]string) (billingObject, error
 	if p := v["pool"]; p != "" {
 		pool, ok := s.Inv.Pool(p)
 		if !ok {
-			return billingObject{}, errors.New("unknown_pool")
+			return billingObject{}, errors.New("pool_not_found")
 		}
 		return billingObject{Kind: "pool", Name: pool.Name, Addrs: pool.Addrs}, nil
 	}
 	if p := v["product"]; p != "" {
 		prod, ok := s.Inv.Product(p)
 		if !ok {
-			return billingObject{}, errors.New("unknown_product")
+			return billingObject{}, errors.New("product_not_found")
 		}
 		return billingObject{Kind: "product", Name: prod.Name, Addrs: prod.VIPs}, nil
 	}
@@ -132,7 +132,7 @@ func (s *Server) resolveBillingObject(v map[string]string) (billingObject, error
 			p = p.Masked()
 			return billingObject{Kind: "group", Name: p.String(), Prefix: p}, nil
 		}
-		return billingObject{}, errors.New("unknown_group")
+		return billingObject{}, errors.New("group_not_found")
 	}
 	if a := v["vip"]; a != "" {
 		addrs, err := parseVIPs(a)
@@ -145,7 +145,7 @@ func (s *Server) resolveBillingObject(v map[string]string) (billingObject, error
 		}
 		return billingObject{Kind: "vip", Name: strings.Join(names, ","), Addrs: addrs}, nil
 	}
-	return billingObject{}, errors.New("no_object")
+	return billingObject{}, errors.New("object_required")
 }
 
 // billingOut is the answer of a billing query: the object's figures over

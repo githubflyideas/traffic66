@@ -106,7 +106,7 @@ func TestS3BackupWhileRunning(t *testing.T) {
 		t.Fatal(err)
 	}
 	dest := filepath.Join(t.TempDir(), "restored")
-	m, aside, err := RestoreS3(ctx, opt.Client, opt.Prefix, "", dest, false)
+	m, aside, err := RestoreS3(ctx, opt.Client, opt.Prefix, "", dest, "", false)
 	if err != nil || aside != "" || m.ID != r3.Manifest.ID {
 		t.Fatalf("restore: %v %q %s", err, aside, m.ID)
 	}
@@ -144,7 +144,7 @@ func TestS3RestoreRefusesDamage(t *testing.T) {
 		bad[len(bad)/2] ^= 1
 		f.Objs[key] = bad
 		dest := filepath.Join(t.TempDir(), "restored")
-		if _, _, err := RestoreS3(context.Background(), opt.Client, "", "", dest, false); err == nil {
+		if _, _, err := RestoreS3(context.Background(), opt.Client, "", "", dest, "", false); err == nil {
 			t.Errorf("a changed %s was restored", key)
 		}
 		if _, err := os.Stat(dest); !os.IsNotExist(err) {

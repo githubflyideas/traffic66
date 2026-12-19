@@ -144,7 +144,7 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		user = userOf(r)
 	}
 	if s.Accounts != nil && !s.hasUser(user) {
-		writeErr(w, http.StatusNotFound, "no_user", nil)
+		writeErr(w, http.StatusNotFound, "user_not_found", nil)
 		return
 	}
 	tok, secret, err := auth.NewToken(user, in.Name, in.Scope)
@@ -214,7 +214,7 @@ func (s *Server) deleteToken(w http.ResponseWriter, r *http.Request) {
 	}
 	if gone == nil {
 		s.tokMu.Unlock()
-		writeErr(w, http.StatusNotFound, "no_token", nil)
+		writeErr(w, http.StatusNotFound, "token_not_found", nil)
 		return
 	}
 	s.toks = kept

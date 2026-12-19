@@ -3,6 +3,32 @@
 The release notes on GitHub are taken from this file: the section whose
 heading is the version number.
 
+## 2.31.0
+
+- **Error codes renamed to one pattern.** A missing object answers `<thing>_not_found`, a wrong request `bad_<thing>`, and the licence codes spell out `licence_`. A program that reads `code` changes these names; the status of each answer is unchanged:
+
+  | Old | New |
+  |---|---|
+  | `login` | `not_signed_in` |
+  | `no_user`, `no_token` | `user_not_found`, `token_not_found` |
+  | `unknown_product`, `unknown_pool`, `unknown_group` | `product_not_found`, `pool_not_found`, `group_not_found` |
+  | `no_object` | `object_required` |
+  | `no_collector` | `collector_not_running` |
+  | `exists` | `already_exists` |
+  | `self` | `cannot_delete_self` |
+  | `fixed` | `accounts_fixed` |
+  | `default` | `default_password` |
+  | `wrong_old`, `too_short` | `wrong_password`, `password_too_short` |
+  | `user_limit` | `account_limit` |
+  | `file` | `file_error` |
+  | `busy` | `trial_busy` |
+  | `brand_invalid`, `ldap_config`, `not_capture` | `bad_brand`, `bad_ldap_config`, `bad_capture_file` |
+  | `lic_…` (`lic_expired`, `lic_unsigned` and the rest) | `licence_…` (`licence_expired`, `licence_unsigned` and the rest) |
+
+- **S3 backups can be encrypted before they leave the machine.** Set `TRAFFIC66_S3_PASSPHRASE` and every object traffic66 sends is encrypted with AES-256-GCM, under a key made from the passphrase (scrypt, with a salt kept in `encryption.json` in the folder); the store holds nothing it can read, and only the list of a backup's files stays plain. A folder that holds encrypted backups refuses a backup with no passphrase or another one, and `traffic66 restore` needs the same variable. Size and SHA-256 are still checked on restore, after decrypting, and a changed, cut or reordered object is refused. Turning encryption on sends every flow file once more; `-s3-list` marks encrypted backups.
+- **`docs/API.md` lists every route**, with what it does and whether it needs a sign-in. The list is made from the same route table as `/api/openapi.json`, and a test fails when the two differ.
+- **Manuals.** The 14 translations that lacked them now carry the sections the English manual has: signing in with LDAP / Active Directory, S3 backup and restore (with `-s3-sse`), the mail and webhook alerts and the scheduled report, HTTPS with `-tls`, the reverse proxy and `-trusted-proxies`, and the command-line help; Hindi and Bengali also gained pricing, customer billing and upstream cost. The Chinese manual no longer repeats the scheduled-report paragraph.
+
 ## 2.30.0
 
 - **Windows service.** Registered with `New-Service`, traffic66 runs under the Windows service manager: `Stop-Service` and a Windows shutdown stop it cleanly, and the log goes to `traffic66.log` in the data directory. The manual's Windows service section uses it; an installation set up as a scheduled task keeps working.

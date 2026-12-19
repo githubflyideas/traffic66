@@ -12,7 +12,7 @@ import (
 // nothing to block and saying so beats a nil dereference.
 func (s *Server) blocklist(w http.ResponseWriter) bool {
 	if s.Col == nil || s.Col.Block == nil {
-		writeErr(w, http.StatusConflict, "no_collector", nil)
+		writeErr(w, http.StatusConflict, "collector_not_running", nil)
 		return false
 	}
 	return true

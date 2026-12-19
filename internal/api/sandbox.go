@@ -60,7 +60,7 @@ func (s *Server) putSandboxFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if errors.Is(err, sandbox.ErrNotCapture) {
-		writeErr(w, http.StatusUnsupportedMediaType, "not_capture", nil)
+		writeErr(w, http.StatusUnsupportedMediaType, "bad_capture_file", nil)
 		return
 	}
 	if err != nil {

@@ -58,7 +58,7 @@ cd traffic66-linux-amd64
 ./traffic66
 ```
 
-Windows : décompressez `traffic66-windows-amd64.zip` et lancez `traffic66.exe` (un double-clic suffit).
+Windows : décompressez `traffic66-windows-amd64.zip` et lancez `traffic66.exe`. Lancé par double-clic, il tourne derrière une icône de la zone de notification : le navigateur s'ouvre sur l'interface web, le journal va dans `traffic66.log` dans le répertoire de données, et **Quitter** dans le menu de l'icône l'arrête proprement. Lancé depuis un terminal, il tourne dans ce terminal et Ctrl+C l'arrête.
 
 macOS : lancez d'abord `xattr -dr com.apple.quarantine .` dans le dossier.
 
@@ -67,6 +67,7 @@ Ensuite :
 - Interface web : `http://<IP du serveur>:8066`. Elle écoute sur toutes les interfaces réseau.
 - Connexion : utilisateur `admin`, mot de passe `traffic66`. La première connexion impose un nouveau mot de passe.
 - Faites envoyer vos équipements vers l'IP du serveur : sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (toutes les interfaces ; chaque port accepte tous les protocoles).
+- **Linux, facultatif :** aucune modification du système n'est nécessaire pour démarrer. Si `netstat -su` montre plus tard des erreurs de tampon de réception qui augmentent sous charge, augmenter `net.core.rmem_max` peut aider ; la commande figure dans l'exemple de service Linux ci-dessous.
 
 <a id="2-examples"></a>
 
@@ -87,7 +88,8 @@ Ensuite :
 | Collecteurs sur une seule adresse IP | `./traffic66 -listen sflow=10.0.0.5:6343,netflow=10.0.0.5:2055,ipfix=10.0.0.5:4739` |
 | Interface web sur une IP et un port | `./traffic66 -addr 10.0.0.5:8080` |
 | Interface web sur cette machine seulement | `./traffic66 -addr 127.0.0.1:8066` |
-| Interface web en HTTPS | `./traffic66 -tls` |
+| Interface web en HTTPS | activé par défaut sur une installation neuve ; `./traffic66 -tls` le force |
+| Interface web en HTTP simple | `./traffic66 -http` |
 | Répertoire de données | `./traffic66 -data /var/lib/traffic66` |
 | Garder 7 jours de détail | `./traffic66 -retention-days 7` |
 | Mémoire : 20 % de la RAM pour la base | `./traffic66 -memory 0.20` |
@@ -231,10 +233,11 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
-Recommandé : augmentez le tampon de réception UDP du noyau (première ligne) pour que le noyau ne perde pas de datagrammes de flux sous charge :
+La suggestion sur le tampon de réception du [Démarrage rapide](#1-quick-start) vaut ici aussi — sans elle, le noyau peut perdre des datagrammes de flux sous charge :
 
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
+sysctl net.core.rmem_max   # should print 16777216
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66
 journalctl -u traffic66 -f
 ```
@@ -277,11 +280,12 @@ tourne avec cette option) :
 | Supprimer l'utilisateur `alice` | `traffic66 passwd -user alice -delete` |
 | Lister les utilisateurs | `traffic66 passwd -list` |
 
-Les changements s'appliquent immédiatement. Hormis la gestion des
-utilisateurs, tous les utilisateurs ont les mêmes droits. Pour les scripts et les conteneurs, `TRAFFIC66_PASSWORD=…` (ou
-`-password`) n'accepte que `-user` avec ce mot de passe pour cette
-exécution. Cinq mots de passe erronés en une minute bloquent l'adresse
-pendant une minute.
+Les changements s'appliquent aussitôt. Hormis la gestion des utilisateurs, tous
+les utilisateurs ont les mêmes droits. Pour les scripts et les conteneurs, `TRAFFIC66_PASSWORD=…` (ou `-password`) n'accepte pour cette exécution que `-user`
+avec ce mot de passe ; les comptes du fichier de mots de passe restent intacts
+mais ne servent pas, et les utilisateurs et mots de passe ne peuvent être modifiés
+ni dans l'interface web ni par `/api/users` (ils répondent `409 accounts_fixed`). Cinq mauvais mots de passe en une minute bloquent
+l'adresse pendant une minute.
 
 L'option `-password` fait la même chose pour un lancement, mais elle est déconseillée : un mot de passe sur la ligne de commande se voit dans la liste des processus, utilisez donc `TRAFFIC66_PASSWORD` ou le fichier de mots de passe. Il en va de même pour `traffic66 tui -password`.
 
@@ -300,15 +304,49 @@ TRAFFIC66_LDAP_PASSWORD='…' traffic66 serve \
   -ldap-group "CN=NetOps,OU=Groups,DC=corp,DC=example" \
   -ldap-admin-group "CN=NetOps-Admins,OU=Groups,DC=corp,DC=example"
 
-# OpenLDAP: -ldap-preset openldap
+# OpenLDAP: the same with -ldap-preset openldap
 ```
 
-Les réglages enregistrés sur la page sont conservés dans `ldap.json` dans le répertoire de données (lisible seulement par l'utilisateur de traffic66, car il contient le mot de passe du compte de service) et l'emportent ensuite sur les options. **Tester** déroule une connexion étape par étape et montre où elle s'arrête. Toutes les options sont dans le [manuel en anglais](MANUAL.md#signing-in-with-ldap--active-directory).
+| Option | |
+|---|---|
+| `-ldap` | `ldaps://host` (port 636), ou `ldap://host` (389), chiffré ensuite par StartTLS |
+| `-ldap-bind-dn` | un compte de service autorisé à lire les personnes et les groupes ; son mot de passe vient de `-ldap-bind-password-file`, `-ldap-bind-password-cmd` ou `TRAFFIC66_LDAP_PASSWORD` |
+| `-ldap-base` | où chercher les personnes |
+| `-ldap-group` | ses membres peuvent se connecter ; vide, laisse entrer quiconque le filtre d'utilisateur trouve |
+| `-ldap-admin-group` | ses membres se connectent en administrateurs |
+| `-ldap-preset` | `ad` (par défaut) ou `openldap` : les filtres ci-dessous |
+| `-ldap-user-filter`, `-ldap-group-filter`, `-ldap-name-attr` | pour changer les filtres du préréglage |
+| `-ldap-ca` | une autorité de certification PEM pour le certificat de l'annuaire, quand celle du système ne le couvre pas |
+| `-ldap-insecure` | autorise `ldap://` sans StartTLS ; les mots de passe traversent alors le réseau en clair |
 
-- Un nom qui est aussi un compte local désigne toujours le compte local. `admin` reste local et permet d'entrer même quand l'annuaire est en panne.
-- Une personne désactivée ou retirée du groupe perd sa session en cinq minutes. Si l'annuaire est injoignable, les sessions continuent.
-- Les administrateurs de l'annuaire modifient l'installation, mais pas les comptes locaux ni les réglages de l'annuaire.
-- Si la licence prend fin, la connexion par l'annuaire s'arrête ; les comptes locaux et tout le reste continuent. Les jetons d'API et l'authentification Basic sont réservés aux comptes locaux.
+Les réglages enregistrés sur la page sont gardés dans `ldap.json` dans le
+répertoire de données (lisible seulement par l'utilisateur de traffic66, car il
+contient le mot de passe du compte de service) et l'emportent dès lors sur les
+options. **Tester** sur la page déroule une connexion pas à pas (connexion,
+compte de service, recherche de l'utilisateur, mot de passe, groupes) et montre
+où elle s'arrête, avant que rien ne soit enregistré.
+
+Déroulement d'une connexion : le compte de service trouve l'unique entrée qui
+correspond au nom saisi (`sAMAccountName` ou `userPrincipalName` sur AD, `uid` sur
+OpenLDAP ; les comptes AD désactivés ne sont pas trouvés), traffic66 vérifie le
+mot de passe en se liant en tant que cette entrée, puis cherche la personne dans les groupes.
+Les groupes AD comptent quelle que soit la profondeur d'imbrication. Un nom trouvé deux fois, un
+mot de passe vide et une personne dans aucun des groupes sont refusés.
+
+- Un nom qui est aussi un compte local désigne toujours le compte local ;
+  l'annuaire n'est pas interrogé. `admin` reste local, et c'est par lui qu'on entre quand
+  l'annuaire est en panne.
+- Les utilisateurs de l'annuaire se connectent avec le nom que l'annuaire leur donne, donc
+  `Alice` et `alice@corp.example` sont la même personne.
+- Une personne désactivée ou retirée du groupe perd sa session dans les
+  cinq minutes. Si l'annuaire est injoignable, les sessions continuent et
+  les nouvelles connexions en sont informées.
+- Les administrateurs de l'annuaire peuvent modifier l'installation, mais pas les comptes
+  locaux ni les réglages de l'annuaire : ceux-ci restent au `admin` local.
+- Si la licence prend fin, la connexion par l'annuaire s'arrête ; les comptes locaux et
+  tout le reste continuent de fonctionner.
+- Les modes de connexion qu'utilise un programme (jetons d'API, authentification Basic) sont réservés aux
+  comptes locaux.
 
 ## 4. Envoyer les flux depuis vos équipements
 
@@ -484,6 +522,10 @@ l'échantillonnage.
 
 **Limites de trafic (Enterprise, MSP).** Ajoutez des lignes `watch` à l'inventaire pour être prévenu quand une ligne de produit ou une adresse sort de ses limites : `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Le nom est une ligne de produit ou une adresse ; `max` et `min` sont en bits par seconde (avec k, M ou G) ; `surge` et `drop` sont des pourcentages au-dessus ou en dessous du même moment une semaine plus tôt ; `dir` vaut `in`, `out` ou `total` (par défaut) ; `for` est le nombre de minutes pendant lesquelles la limite doit tenir, de 5 à 60 (10 par défaut). Chaque limite franchie donne une détection (haute pour un plancher ou une chute, moyenne pour un plafond ou un pic), envoyée au collecteur comme les autres, suivie d'une détection « de retour dans les limites » au retour à la normale. Rien n'est dit tant qu'aucun flux n'arrive. Un pic ou une chute est jugé par rapport à la médiane de la même heure des quatre dernières semaines (il faut au moins une semaine antérieure et une référence d'au moins 100 kbit/s). Une détection indique avec qui allait le trafic (les adresses et ports qui ont le plus varié), reste une seule détection tant que la limite est franchie et ne se ferme qu'après être revenue avec 10 % de marge ; la détection « de retour dans les limites » indique la durée et le pic. L'onglet « Limites de trafic » de la page Intégrations montre l'état de chaque règle, suggère des limites d'après les 30 derniers jours et essaie une limite sur les 7 derniers jours (Tester) avant de l'ajouter.
 
+**Alertes par e-mail et webhook (Enterprise, MSP).** L'onglet Alertes de trafic de la page Intégrations surveille de lui-même les adresses isolées les plus chargées et envoie un e-mail et un webhook quand l'une d'elles monte ou chute brutalement, et rien d'autre. Les adresses surveillées sont les VIP de produit (les adresses `vip=` des lignes `product`) dont l'heure la plus chargée des 7 derniers jours a atteint environ le seuil (3 Gbit/s par défaut) ; elles sont choisies de nouveau une fois par jour, les plus chargées d'abord, 200 au plus. Chacune est jugée comme une règle de hausse ou de chute : par rapport à la médiane de la même heure sur les quatre dernières semaines, si bien qu'une adresse chargée le jour et calme la nuit n'est jugée qu'aux heures où elle dépasse habituellement le seuil. Par défaut : une hausse de 100 %, une chute de 50 %, tenues 10 minutes ; les quatre valeurs se modifient. Au plus 30 messages partent par heure (modifiable) ; les alertes au-delà sont comptées et résumées en un message dès que l'heure le permet. Aucun message n'est envoyé au retour à la normale. Une chute n'est pas signalée tant qu'un équipement qui exporte habituellement à cette heure (au moins 1 % du trafic aux mêmes heures une semaine plus tôt) n'envoie aucun enregistrement, afin qu'un exportateur arrêté ne passe pas pour une baisse de trafic. Une adresse qui a sa propre ligne `watch` est laissée à cette ligne. Les e-mails passent par votre serveur SMTP (TLS, STARTTLS ou aucun, avec ou sans identifiant) ; le webhook envoie du JSON, ou le message texte de WeCom, DingTalk, Feishu ou Slack (DingTalk avec signature n'est pas pris en charge ; utilisez son réglage de sécurité par mot-clé ou par IP). **Tester** envoie un message par les deux voies. Les réglages sont gardés dans `notify.json` dans le répertoire de données, lisible seulement par l'utilisateur du service, puisqu'il contient le mot de passe SMTP. Lus avec un jeton d'API, les réglages ne montrent que l'hôte du webhook, et une erreur d'envoi ne nomme que l'hôte, car l'adresse d'un webhook de messagerie contient sa clé. L'adresse de métadonnées d'une machine cloud (169.254.169.254 et le reste de 169.254.0.0/16, fd00:ec2::254, 100.100.100.200) est refusée comme serveur de messagerie ou webhook, y compris quand un nom y mène, et un webhook qui répond par une redirection voit cette réponse prise comme résultat : la redirection n'est pas suivie. Les messages sont en anglais.
+
+**Rapport programmé par e-mail (Enterprise, MSP).** L'onglet Rapport programmé de la page Intégrations envoie par e-mail la page de rapport de la veille, de la semaine précédente (lundi à dimanche) ou du mois précédent à une heure choisie de l'horloge du serveur, par le serveur de messagerie réglé dans l'onglet Alertes de trafic, à ses propres destinataires ou, à défaut, à ceux des alertes. L'e-mail est en texte simple : le total, la moyenne, le pic et le 95e percentile du trafic, les flux et les hôtes internes, le 95e percentile des 20 interfaces les plus chargées, les principaux hôtes, applications et pays/régions, et le nombre de détections par gravité. Le premier rapport après l'activation est celui de la période complète suivante. Un rapport qui n'a pas pu partir est retenté une demi-heure plus tard, et un rapport échu pendant que traffic66 était arrêté est envoyé au redémarrage, pour la dernière période seulement. **Envoyer le dernier maintenant** envoie aussitôt la dernière période complète. Les réglages sont gardés dans `report-mail.json` dans le répertoire de données.
+
 ![Détections : chaque étape d'une attaque, trouvée à travers un échantillonnage sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>
@@ -512,7 +554,7 @@ importez sur cette page jusqu'à 3 fichiers de 50 Mo. Un seul fichier est
 analysé à la fois, chacun dans sa propre base de données : **Analyser** sur
 la ligne d'un fichier l'affiche sur toutes les pages, et la barre du haut
 passe à un autre. L'analyse porte sur les flux, pas sur le contenu des
-paquets.
+paquets. Les fragments IP ne sont pas réassemblés : les fragments qui suivent le premier ne portent pas de ports et apparaissent comme un flux à part. La plage de temps vient des horodatages des paquets eux-mêmes ; les appels d'API passent des `from` et `to` qui la couvrent.
 
 ![Analyse hors ligne : fichiers de capture avec leurs paquets, flux et période](images/sandbox.png)
 
@@ -617,11 +659,32 @@ licence refusée indique pourquoi.
 
 Derrière un proxy inverse, voir [Proxy inverse](#reverse-proxy).
 
-L'interface web est en HTTP simple : sur des réseaux non fiables, utilisez
-`-addr 127.0.0.1:8066` derrière un proxy TLS (`caddy reverse-proxy --from traffic66.example.com --to
-127.0.0.1:8066`) ou un tunnel SSH. N'autorisez les ports UDP que depuis vos
-équipements. Les communautés SNMP sont stockées en clair ; utilisez des
-communautés en lecture seule.
+Une installation neuve sert l'interface web en HTTPS avec un certificat
+auto-signé qu'elle fabrique elle-même. Une installation existante garde son
+schéma lors de la mise à niveau. Dans tous les cas, toute installation,
+enregistrée ou non, peut servir le HTTPS elle-même :
+
+```
+traffic66 serve -tls                                  # a certificate kept in the data directory
+traffic66 serve -tls-cert fullchain.pem -tls-key key.pem   # your own
+```
+
+`-tls` crée un certificat pour chaque nom auquel cette machine répond, le garde
+dans le répertoire de données pour qu'il ne change pas d'un redémarrage à
+l'autre, le remplace un mois avant son expiration et affiche son empreinte
+SHA-256 au démarrage. Personne ne fait confiance à un tel certificat, donc un
+navigateur avertit une fois : vérifiez l'empreinte, ou téléchargez
+`https://<host>:8066/tls.crt` et ajoutez-le à vos certificats de confiance. La
+clé est écrite lisible par son seul propriétaire là où cela a un sens ; sous
+Windows, elle est aussi privée que le répertoire de données, qui protège aussi
+le fichier de mots de passe voisin. Un proxy devant fonctionne aussi, si vous
+préférez y garder le certificat : laissez l'interface web sur cette machine
+(`-addr 127.0.0.1:8066`) derrière `caddy reverse-proxy
+--from traffic66.example.com --to 127.0.0.1:8066`, ou atteignez-la par un
+tunnel SSH. Ce qu'il vaut mieux éviter, c'est le HTTP simple sur toutes les
+interfaces, qui fait passer le mot de passe et le cookie de session en clair
+sur le réseau. N'autorisez les ports UDP que depuis vos équipements. Les
+communautés SNMP sont stockées en clair ; utilisez-en en lecture seule.
 
 HTTPS peut aussi s'activer dans la page : **Réglages → Certificat SSL**. Un certificat auto-signé (créé ici, valable un an, renouvelé tout seul) et un certificat téléversé sont gratuits sur toute installation ; les certificats automatiques Let's Encrypt sont une fonction d'enregistrement. Le même port répond alors en HTTP et en HTTPS, et HTTP peut être redirigé vers HTTPS. Les certificats automatiques exigent que ce serveur soit joignable depuis internet : le domaine doit pointer vers lui et les ports 80 et 443 doivent l'atteindre (redirigez-les s'il est derrière un NAT) — sinon l'autorité ne peut pas vérifier le domaine, utilisez alors un certificat auto-signé ou téléversé. Éteindre HTTPS dans la page supprime le certificat et la clé enregistrés. Si les options `-tls` sont données, elles priment et la page ne fait qu'afficher le certificat en usage. Une nouvelle installation démarre en HTTPS avec un certificat auto-signé ; passez au HTTP en clair dans Paramètres → Certificat SSL, ou démarrez avec `-http` pour forcer le clair pour ce lancement. Une installation existante garde son mode actuel lors d'une mise à jour.
 
@@ -661,7 +724,7 @@ Windows (PowerShell) : `Get-FileHash traffic66-windows-amd64.zip` affiche l’em
 
 ### Mettre à jour et revenir en arrière
 
-Arrêtez traffic66, sauvegardez le répertoire de données, remplacez le programme et redémarrez-le. En service Linux :
+Arrêtez traffic66, sauvegardez le répertoire de données, remplacez le fichier du programme et relancez-le. En service Linux :
 
 ```
 systemctl stop traffic66
@@ -670,27 +733,37 @@ tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/
 systemctl start traffic66
 ```
 
-**Sauvegarde.** Traffic66 étant arrêté, `traffic66 backup` écrit le répertoire de données en un seul `.tar.gz` avec un SHA-256 par fichier, et le relit avant de le garder. `-no-raw` laisse de côté le détail des flux, l’essentiel de la taille ; les synthèses, et donc les totaux passés et les chiffres de facturation, restent dans la base. `traffic66 restore -check FICHIER` vérifie une sauvegarde à tout moment. `traffic66 restore FICHIER` (Ajoutez `-data RÉPERTOIRE` seulement avec un répertoire de données personnalisé) la restaure dans un répertoire vide ; avec `-force`, un répertoire non vide est mis de côté, jamais supprimé. Gardez les sauvegardes sur un autre disque ou une autre machine.
+**Sauvegarde.** traffic66 arrêté, `traffic66 backup` écrit le répertoire de données en un seul `.tar.gz` avec un SHA-256 pour chaque fichier, et le relit avant de le garder. `-no-raw` laisse de côté le détail des flux, qui fait l'essentiel de la taille ; les synthèses, et donc les totaux passés et les chiffres de facturation, restent dans la base. `traffic66 restore -check FILE` vérifie un instantané à tout moment. `traffic66 restore FILE` le restaure dans le répertoire de données par défaut quand il est vide (ajoutez `-data DIR` seulement pour un répertoire personnalisé) ; avec `-force`, un répertoire qui contient quelque chose est mis de côté, jamais supprimé. Gardez les instantanés sur un autre disque ou une autre machine.
 
-Pour revenir en arrière, arrêtez traffic66 et remettez l’ancien programme et restaurez la sauvegarde. Une version ne devine jamais des données écrites dans un format plus récent : elle s’arrête avec un message qui nomme la version qui les a écrites. Démarrez-la avec un autre répertoire `-data`, ou revenez à la version plus récente. Chaque démarrage journalise quand les données ont été écrites en dernier par une autre version.
+**Sauvegarde vers S3 en fonctionnement.** Avec `-s3-bucket` et `-s3-every`, traffic66 se sauvegarde vers Amazon S3, ou vers un stockage compatible S3 avec `-s3-endpoint` (la plupart des stockages auto-hébergés veulent aussi `-s3-path-style`), sans s'arrêter : la base est copiée telle qu'elle était à un instant pendant que la collecte continue, et la copie est envoyée avec les petits fichiers (utilisateurs, licence, facturation, certificats) en un seul `.tar.gz`. Chaque fichier de flux est envoyé une fois ; une sauvegarde ultérieure nomme les fichiers que le stockage a déjà au lieu de les renvoyer, si bien qu'après la première une sauvegarde envoie la base et les heures closes depuis. La copie de la base demande environ sa taille en espace libre sur le disque de données pendant la sauvegarde, en plus de ce que garde libre la protection du disque (`-min-free`) ; sans cette place, la sauvegarde ne démarre pas. Les sauvegardes sont comptées à partir de la plus récente du bucket, donc un redémarrage n'en repousse aucune ; une sauvegarde en retard est faite quelques minutes après le démarrage, et une sauvegarde échouée est retentée une demi-heure plus tard. Chaque installation a besoin de son propre dossier (`-s3-prefix`) : une sauvegarde dans un dossier dont la dernière sauvegarde appartient à une autre installation est refusée. Les identifiants viennent de `AWS_ACCESS_KEY_ID` et `AWS_SECRET_ACCESS_KEY` (et `AWS_SESSION_TOKEN` pour des identifiants temporaires). `-s3-keep N` garde les N sauvegardes les plus récentes et supprime les plus anciennes, et avec elles tout objet dont aucune sauvegarde gardée n'a besoin ; sans cette option, rien n'est supprimé. Les fichiers de flux du répertoire d'archive ne sont pas envoyés. Une sauvegarde contient ce que contient le répertoire de données, non chiffré : entre autres les empreintes de mots de passe, la licence, le mot de passe SMTP et le webhook des alertes, et la clé privée du certificat HTTPS ; utilisez un bucket que seule cette installation peut lire, avec chiffrement au repos, et un point d'accès `https://` (avec un point d'accès `http://` simple sur une autre machine, le démarrage et `traffic66 restore` avertissent que les sauvegardes traversent le réseau sans chiffrement). `-s3-sse AES256` fait chiffrer chaque sauvegarde par le stockage avec des clés qu'il gère, `-s3-sse aws:kms` avec une clé KMS (`-s3-sse-kms-key`, ou celle par défaut du compte) ; sans cette option, le réglage par défaut du bucket s'applique, qui est AES256 sur Amazon S3. Un stockage auto-hébergé les refuse s'il n'a pas de chiffrement configuré. Avec `TRAFFIC66_S3_PASSPHRASE`, traffic66 chiffre chaque sauvegarde sur cette machine avant de l'envoyer (AES-256-GCM, avec une clé tirée de la phrase secrète), si bien que le stockage ne contient rien de lisible ; seule la liste des fichiers d'une sauvegarde reste lisible. Dès qu'un dossier contient des sauvegardes chiffrées, une sauvegarde sans la phrase secrète, ou avec une autre, est refusée, et `traffic66 restore` demande la même variable. Gardez la phrase secrète ailleurs que sur cette machine : sans elle, les sauvegardes ne peuvent pas être restaurées. L'activation renvoie une fois chaque fichier de flux, chiffré. `traffic66 restore -s3-bucket BUCKET -s3-list` liste les sauvegardes ; `traffic66 restore -s3-bucket BUCKET` restaure la plus récente (`-s3-backup NAME` une autre) dans un répertoire de données vide, en vérifiant chaque fichier par son SHA-256 avant de mettre quoi que ce soit en place.
 
-Après une coupure de courant ou `kill -9`, le démarrage suivant reconstruit les synthèses des dernières heures à partir du détail des flux, si bien que les vues de 24 heures et plus ne perdent rien, et le journalise.
+Pour revenir en arrière, arrêtez traffic66, remettez l'ancien programme et restaurez la sauvegarde. Une version ne devine jamais des données écrites dans un format plus récent : elle s'arrête avec un message qui nomme la version qui les a écrites. Lancez-la avec un autre répertoire `-data`, ou revenez à la version plus récente. Chaque démarrage journalise quand les données ont été écrites pour la dernière fois par une autre version.
+
+Après une coupure de courant ou un `kill -9`, le démarrage suivant reconstruit les synthèses des dernières heures à partir du détail des flux, si bien que les vues sur 24 heures et plus ne perdent rien, et le journalise.
 
 <a id="reverse-proxy"></a>
 
 ### Proxy inverse
 
-traffic66 refuse les connexions et modifications venant d’une page dont l’adresse ne correspond pas à celle que voit traffic66 ; ainsi aucun autre site ne peut agir en votre nom. Derrière un proxy inverse, faites transmettre par le proxy le nom d’hôte du navigateur (en-tête `Host`, `X-Forwarded-Host` ou `Forwarded`), ou donnez à traffic66 son adresse publique :
+traffic66 refuse les connexions et les modifications venant d'une page dont l'adresse ne correspond pas à celle que traffic66 voit, afin qu'aucun autre site ne puisse agir en votre nom. Derrière un proxy inverse, laissez le proxy transmettre le nom d'hôte du navigateur (en-tête `Host`, `X-Forwarded-Host` ou `Forwarded`), ou indiquez à traffic66 son adresse publique :
 
 ```
 traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
-Le port par défaut (`:443` pour https, `:80` pour http) peut être écrit ou omis. traffic66 doit être à la racine de son nom d’hôte, pas sous un chemin comme `/traffic66/`. Quand une requête est refusée pour cette raison, la page de connexion et les autres pages le disent, au lieu de « mot de passe incorrect ». Gardez l’interface web sur cette machine (`-addr 127.0.0.1:8066`) pour qu’elle ne soit joignable que par le proxy.
+Le port par défaut (`:443` pour https, `:80` pour http) peut être écrit ou omis. traffic66 doit être à la racine de son nom d'hôte, pas sous un chemin comme `/traffic66/`. Quand une requête est refusée pour cette raison, la page de connexion et les autres pages le disent, au lieu de « mot de passe incorrect ». Laissez l'interface web sur cette machine (`-addr 127.0.0.1:8066`) pour qu'on ne l'atteigne que par le proxy.
 
-Le schéma est transmis de la même façon. Un proxy qui termine HTTPS et transmet en HTTP clair le signale par `X-Forwarded-Proto: https` ; traffic66 marque alors le cookie de session Secure, envoie HSTS si son certificat est de confiance, et laisse passer la requête quand « HTTPS strict » (Paramètres → Certificat SSL) est activé. Cet en-tête n’est cru que d’un proxy sur la même machine (une adresse de bouclage comme `127.0.0.1`) et de ceux nommés dans `-trusted-proxies`, et d’aucun autre pair. Un proxy sur une autre machine doit donc y être nommé. `X-Forwarded-Host` et `Forwarded` ne sont crus que de ces mêmes proxys, et dans un en-tête qui liste plusieurs valeurs, c’est la dernière qui compte : c’est celle qu’a ajoutée le proxy placé devant traffic66.
+Les connexions échouées sont comptées par compte et par adresse cliente : cinq échecs en une minute bloquent ce seul compte depuis cette seule adresse pendant une minute, et aucun autre compte. En connexion directe, l'adresse cliente est celle d'où vient la connexion. Derrière un proxy, chaque connexion vient du proxy lui-même ; nommez donc le proxy avec `-trusted-proxies` et faites-lui transmettre `X-Forwarded-For`. traffic66 lit cet en-tête par la fin, où chaque proxy ajoute l'adresse d'où il a été atteint : la dernière adresse qui n'est pas l'un des proxys nommés est le client, si bien qu'une adresse que le client a lui-même écrite dans l'en-tête n'est pas crue :
 
-**nginx** (le `proxy_set_header Host $proxy_host;` par défaut envoie l’adresse interne, il faut donc le définir) :
+```
+traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -trusted-proxies 127.0.0.1
+```
+
+Les adresses simples et les plages CIDR fonctionnent, séparées par des virgules (`-trusted-proxies 127.0.0.1,10.0.0.0/8`). Sans cette option, traffic66 ne peut pas distinguer les utilisateurs derrière le proxy : les échecs de connexion sur un compte depuis n'importe où derrière le proxy s'additionnent sous l'adresse du proxy, et la limite de débit d'un compte en lecture seule est partagée par tous ceux qui sont derrière. Ne nommez que des proxys que vous contrôlez — l'en-tête d'un pair de confiance est cru sans vérification, donc un pair qui n'est pas vraiment votre proxy pourrait nommer l'adresse cliente qu'il veut. Depuis tout autre pair, l'en-tête est ignoré, d'où sa désactivation par défaut.
+
+Le schéma est transmis de la même façon. Un proxy qui termine le HTTPS et transmet en HTTP simple le dit avec `X-Forwarded-Proto: https` ; traffic66 marque alors le cookie de session Secure, envoie HSTS quand son certificat est de confiance, et laisse passer la requête quand le HTTPS strict est activé (Réglages → Certificat SSL). Cet en-tête est cru d'un proxy sur la même machine (une adresse de bouclage comme `127.0.0.1`) et de ceux nommés dans `-trusted-proxies`, et d'aucun autre pair. `X-Forwarded-Host` et `Forwarded` ne sont crus que de ces mêmes proxys, et pour un en-tête qui liste plusieurs valeurs, c'est la dernière qui compte : c'est celle qu'a ajoutée le proxy placé devant traffic66. Un proxy sur une autre machine est donc nommé là.
+
+**nginx** (le réglage par défaut `proxy_set_header Host $proxy_host;` envoie l'adresse interne, définissez-le donc) :
 
 ```
 server {
@@ -703,11 +776,12 @@ server {
         proxy_pass http://127.0.0.1:8066;
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-**Caddy** transmet le nom d’hôte tout seul et obtient un certificat pour lui :
+**Caddy** transmet le nom d'hôte de lui-même et obtient un certificat pour lui :
 
 ```
 traffic66.example.com {
@@ -715,7 +789,7 @@ traffic66.example.com {
 }
 ```
 
-**Traefik** transmet le nom d’hôte tout seul (`passHostHeader` est actif par défaut) ; configuration dynamique pour le fournisseur de fichiers :
+**Traefik** transmet le nom d'hôte de lui-même (`passHostHeader` est activé par défaut) ; configuration dynamique pour le fournisseur file :
 
 ```
 http:
@@ -753,7 +827,7 @@ scrape_configs:
 
 ### Aide en ligne de commande
 
-`traffic66 help` liste les commandes ; `traffic66 help <commande>` ou `traffic66 <commande> -h` affiche les options d’une commande avec des exemples.
+`traffic66 help` liste les commandes ; `traffic66 help <command>` ou `traffic66 <command> -h` montre les options d'une commande avec des exemples.
 
 ```
 traffic66 help

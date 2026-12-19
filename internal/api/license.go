@@ -18,7 +18,7 @@ import (
 // to be useless at the next reload.
 func (s *Server) putLicense(w http.ResponseWriter, r *http.Request) {
 	if s.License == nil {
-		refuse(w, "lic_unavailable", "no licence state on this installation")
+		refuse(w, "licence_unavailable", "no licence state on this installation")
 		return
 	}
 	var in struct {
@@ -30,7 +30,7 @@ func (s *Server) putLicense(w http.ResponseWriter, r *http.Request) {
 	}
 	f, err := license.Parse([]byte(in.Text))
 	if err != nil {
-		refuse(w, "lic_unreadable", err.Error())
+		refuse(w, "licence_unreadable", err.Error())
 		return
 	}
 	now := time.Now()
@@ -57,27 +57,27 @@ func refuse(w http.ResponseWriter, code, detail string) {
 // refusal names why the checker turned a licence down.
 func refusal(st license.State) string {
 	if st.Kind == license.KindExpired {
-		return "lic_expired"
+		return "licence_expired"
 	}
 	for _, c := range []struct {
 		err  error
 		code string
 	}{
-		{license.ErrNoSignature, "lic_unsigned"},
-		{license.ErrSignature, "lic_bad_signature"},
-		{license.ErrBadKey, "lic_bad_signature"},
-		{license.ErrBadField, "lic_bad_signature"},
-		{license.ErrUnknownKey, "lic_unknown_key"},
-		{license.ErrKeyDisabled, "lic_key_disabled"},
-		{license.ErrNotAllowed, "lic_not_issued"},
-		{license.ErrNoKeys, "lic_no_keys"},
+		{license.ErrNoSignature, "licence_unsigned"},
+		{license.ErrSignature, "licence_bad_signature"},
+		{license.ErrBadKey, "licence_bad_signature"},
+		{license.ErrBadField, "licence_bad_signature"},
+		{license.ErrUnknownKey, "licence_unknown_key"},
+		{license.ErrKeyDisabled, "licence_key_disabled"},
+		{license.ErrNotAllowed, "licence_not_issued"},
+		{license.ErrNoKeys, "licence_no_keys"},
 	} {
 		if strings.HasPrefix(st.Reason, c.err.Error()) {
 			return c.code
 		}
 	}
 	if strings.Contains(st.Reason, "another installation") {
-		return "lic_other_install"
+		return "licence_other_install"
 	}
-	return "lic_invalid"
+	return "licence_invalid"
 }
