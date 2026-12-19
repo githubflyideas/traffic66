@@ -515,8 +515,9 @@ func (s *Store) Seal(now time.Time) error {
 // the old place: they were not found, and the flow detail of the whole
 // directory was not shown, though every file was there. A row whose file
 // is missing and whose day folder and name are found under raw/ here is
-// moved to that file; a file in the archive, outside the data
-// directory, is left as it is.
+// moved to that file; a missing file of the archive whose day folder and
+// name are found under archive/ here (an S3 restore with its archive) is
+// moved to that file, and one that is not is left as it is.
 func (s *Store) relocateSegments() error {
 	rows, err := s.DB.Query(`SELECT path FROM segments`)
 	if err != nil {
@@ -541,10 +542,16 @@ func (s *Store) relocateSegments() error {
 	for _, p := range gone {
 		// the path may have been written on another system: split on both
 		parts := strings.FieldsFunc(p, func(r rune) bool { return r == '/' || r == '\\' })
-		if len(parts) < 3 || parts[len(parts)-3] != "raw" {
+		if len(parts) < 3 {
 			continue
 		}
-		here := filepath.Join(s.opt.Dir, "raw", parts[len(parts)-2], parts[len(parts)-1])
+		// a flow file of raw/ restored to raw/; one of the archive, which
+		// an S3 backup with -s3-archive restores to archive/ here
+		top := "archive"
+		if parts[len(parts)-3] == "raw" {
+			top = "raw"
+		}
+		here := filepath.Join(s.opt.Dir, top, parts[len(parts)-2], parts[len(parts)-1])
 		if _, err := os.Stat(here); err != nil {
 			continue
 		}
@@ -554,7 +561,7 @@ func (s *Store) relocateSegments() error {
 		moved++
 	}
 	if moved > 0 {
-		log.Printf("store: %d flow files are now read from %s (the data directory was moved or restored)", moved, filepath.Join(s.opt.Dir, "raw"))
+		log.Printf("store: %d flow files are now read from %s (the data directory was moved or restored)", moved, s.opt.Dir)
 	}
 	return nil
 }

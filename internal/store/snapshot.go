@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // SnapshotFile is a flow file the segment list of a snapshot names.
@@ -82,7 +83,10 @@ func (s *Store) Snapshot(ctx context.Context, dst string) ([]SnapshotFile, error
 // the returned func is called; the files due go in the first pass after.
 func (s *Store) HoldExpiry() (release func()) {
 	s.holds.Add(1)
-	return func() { s.holds.Add(-1) }
+	var once sync.Once
+	// a second call does nothing: one more decrement would leave the
+	// count below zero, and retention would never run again
+	return func() { once.Do(func() { s.holds.Add(-1) }) }
 }
 
 // SnapshotDir is where snapshots are written before they leave: the

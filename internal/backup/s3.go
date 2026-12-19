@@ -63,6 +63,10 @@ type S3Options struct {
 	// Empty sends them as they are, and is refused in a folder whose
 	// backups are encrypted.
 	Passphrase string
+	// Archive sends the flow files in the archive directory too, as
+	// archive/<day>/<file>; a restore puts them in the folder archive of
+	// the data directory. Without it they stay out of the backup.
+	Archive bool
 }
 
 // S3File is one object of a backup.
@@ -90,8 +94,8 @@ type S3Manifest struct {
 	// Missing are flow files the database named that were gone before
 	// they could be copied (removed to free disk space meanwhile).
 	Missing []string `json:"missing,omitempty"`
-	// Outside counts flow files in the archive directory, which a backup
-	// leaves where they are.
+	// Outside counts flow files in the archive directory that the backup
+	// left where they are (S3Options.Archive was not given).
 	Outside int `json:"outside,omitempty"`
 	// Encrypted: the backup's objects are encrypted with a passphrase.
 	Encrypted bool `json:"encrypted,omitempty"`
@@ -179,14 +183,30 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 	m := S3Manifest{Format: s3FormatNo, ID: now.Format("20060102T150405Z"), Created: now.Truncate(time.Second), Version: opt.Version,
 		Installation: opt.Installation, Encrypted: seal != nil}
 	raw := filepath.Join(dir, "raw") + string(filepath.Separator)
+	arch := ""
+	if a := st.ArchiveDir(); opt.Archive && a != "" {
+		arch = filepath.Clean(a) + string(filepath.Separator)
+	}
 	for _, f := range files {
-		if !strings.HasPrefix(f.Path, raw) {
+		var rel string
+		prev := S3File{}
+		switch {
+		case strings.HasPrefix(f.Path, raw):
+			rel, _ = filepath.Rel(dir, f.Path)
+			rel = filepath.ToSlash(rel)
+			prev = known[rel]
+		case arch != "" && strings.HasPrefix(f.Path, arch):
+			// the archive keeps the day folder of a flow file
+			rest := filepath.Base(filepath.Dir(f.Path)) + "/" + filepath.Base(f.Path)
+			rel = "archive/" + rest
+			if prev = known[rel]; prev.Key == "" {
+				prev = known["raw/"+rest] // moved there since: sent before
+			}
+		default:
 			m.Outside++
 			continue
 		}
-		rel, _ := filepath.Rel(dir, f.Path)
-		rel = filepath.ToSlash(rel)
-		e, sent, err := putRaw(ctx, c, seal, pre, f.Path, rel, known[rel])
+		e, sent, err := putRaw(ctx, c, seal, pre, f.Path, rel, prev)
 		if errors.Is(err, fs.ErrNotExist) {
 			m.Missing = append(m.Missing, rel)
 			continue
@@ -262,11 +282,12 @@ func putRaw(ctx context.Context, c *s3.Client, seal *sealer, pre, path, rel stri
 	}
 	e := S3File{Path: rel, Size: fi.Size(), MTime: fi.ModTime().UnixNano(), Encrypted: seal != nil}
 	if prev.Key != "" && prev.Size == e.Size && prev.MTime == e.MTime && prev.Encrypted == e.Encrypted {
+		prev.Path = rel
 		return prev, false, nil
 	}
 	day, name := filepath.Base(filepath.Dir(path)), filepath.Base(path)
 	stem := strings.TrimSuffix(name, filepath.Ext(name))
-	e.Key = pre + "raw/" + day + "/" + stem + "." + strconv.FormatInt(e.MTime, 36) + filepath.Ext(name)
+	e.Key = pre + strings.SplitN(rel, "/", 2)[0] + "/" + day + "/" + stem + "." + strconv.FormatInt(e.MTime, 36) + filepath.Ext(name)
 	if seal != nil { // never the key of a plain object of the same file
 		e.Key += ".enc"
 	}
@@ -486,7 +507,7 @@ func getDB(ctx context.Context, c *s3.Client, seal *sealer, f S3File, stage stri
 
 func getRaw(ctx context.Context, c *s3.Client, seal *sealer, f S3File, stage string) error {
 	name, ok := safeName(f.Path)
-	if !ok || !strings.HasPrefix(name, "raw/") {
+	if !ok || !(strings.HasPrefix(name, "raw/") || strings.HasPrefix(name, "archive/")) {
 		return fmt.Errorf("the path %q is not allowed", f.Path)
 	}
 	p := filepath.Join(stage, filepath.FromSlash(name))

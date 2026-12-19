@@ -88,7 +88,7 @@ var serveFlagGroups = []flagGroup{
 	{"Common options", []string{"addr", "data", "listen", "tls", "http", "user", "password", "retention-days", "min-free"}},
 	{"Collection and data", []string{"capture", "archive-dir", "memory", "no-dns", "dns-upstream"}},
 	{"Reverse proxy", []string{"public-url", "trusted-proxies", "tls-cert", "tls-key"}},
-	{"Backup to S3", []string{"s3-bucket", "s3-every", "s3-keep", "s3-prefix", "s3-region", "s3-endpoint", "s3-path-style", "s3-sse", "s3-sse-kms-key"}},
+	{"Backup to S3", []string{"s3-bucket", "s3-every", "s3-keep", "s3-archive", "s3-prefix", "s3-region", "s3-endpoint", "s3-path-style", "s3-sse", "s3-sse-kms-key"}},
 }
 
 // extFlagGroups groups the flags a separately compiled part added (the

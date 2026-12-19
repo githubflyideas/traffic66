@@ -149,3 +149,74 @@ func TestS3BackupEncrypted(t *testing.T) {
 		t.Errorf("restored flow bytes %d, want 3000", got)
 	}
 }
+
+// Flow files moved to the archive directory stay out of a backup unless
+// S3Options.Archive is given; with it they are sent (named again when
+// they were sent from raw/ before), and a restore puts them in archive/
+// of the data directory, where the store finds them.
+func TestS3BackupArchive(t *testing.T) {
+	dir, _ := dataDir(t)
+	s, err := store.Open(store.Options{Dir: dir, Threads: 1, RawDays: 30, RollupDays: 400})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Now().UTC().Truncate(time.Hour).Add(-6 * time.Hour)
+	f := s3test.New()
+	ctx := context.Background()
+	opt := S3Options{Client: s3test.Client(t, f), Prefix: "site", Version: "9.9.9", Archive: true}
+	if r, err := BackupS3(ctx, s, dir, opt); err != nil || r.Sent != 3 {
+		t.Fatalf("first backup: %v, sent %d", err, r.Sent)
+	}
+	arch := filepath.Join(t.TempDir(), "archive-disk")
+	s.SetArchive(arch)
+	// a pass waits while the store summarises the files after its start
+	for i := 0; ; i++ {
+		if err := s.Retain(time.Now().UTC().AddDate(0, 0, 40)); err != nil {
+			t.Fatal(err)
+		}
+		if moved, _ := filepath.Glob(filepath.Join(arch, "*", "*.parquet")); len(moved) == 3 {
+			break
+		}
+		if i == 100 {
+			t.Fatal("the flow files never reached the archive")
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	time.Sleep(1100 * time.Millisecond)
+	r, err := BackupS3(ctx, s, dir, opt)
+	if err != nil || r.Manifest.Outside != 0 || len(r.Manifest.Raw) != 3 || r.Reused != 3 {
+		t.Fatalf("backup with Archive: %v, outside %d, flow files %d, named again %d", err, r.Manifest.Outside, len(r.Manifest.Raw), r.Reused)
+	}
+	for _, e := range r.Manifest.Raw {
+		if !strings.HasPrefix(e.Path, "archive/") {
+			t.Errorf("archived file recorded as %s", e.Path)
+		}
+	}
+	withArchive := r.Manifest.ID
+	time.Sleep(1100 * time.Millisecond)
+	o := opt
+	o.Archive = false
+	if r, err := BackupS3(ctx, s, dir, o); err != nil || r.Manifest.Outside != 3 || len(r.Manifest.Raw) != 0 {
+		t.Fatalf("backup without Archive: %v, outside %d, flow files %d", err, r.Manifest.Outside, len(r.Manifest.Raw))
+	}
+	s.Close()
+	os.RemoveAll(dir)
+	os.RemoveAll(arch) // the archive disk is lost too
+
+	dest := filepath.Join(t.TempDir(), "restored")
+	if _, _, err := RestoreS3(ctx, opt.Client, opt.Prefix, withArchive, dest, "", false); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := filepath.Glob(filepath.Join(dest, "archive", "*", "*.parquet"))
+	if len(got) != 3 {
+		t.Fatalf("restored %d archived files, want 3", len(got))
+	}
+	st, err := store.Open(store.Options{Dir: dest, Threads: 1, RawDays: 30, RollupDays: 400})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if n := flowBytes(t, st, base); n != 3000 {
+		t.Errorf("restored flow bytes %d, want 3000", n)
+	}
+}

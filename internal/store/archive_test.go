@@ -93,3 +93,23 @@ func TestRetainDeletesWithoutArchive(t *testing.T) {
 		t.Error("expired files were kept")
 	}
 }
+
+// A hold released twice counts once: one more decrement left the count
+// below zero, and no retention pass ran again until a restart.
+func TestHoldExpiryReleasedTwice(t *testing.T) {
+	s, _ := sealedStore(t, 7)
+	release := s.HoldExpiry()
+	release()
+	release()
+	if n := s.holds.Load(); n != 0 {
+		t.Fatalf("holds after a double release: %d, want 0", n)
+	}
+	arch := t.TempDir()
+	s.SetArchive(arch)
+	if err := s.Retain(time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
+	if parquets(arch) == 0 {
+		t.Error("retention did not run after a double release")
+	}
+}
