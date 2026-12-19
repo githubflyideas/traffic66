@@ -3593,19 +3593,21 @@ views.integrations = async (el) => {
       $('#wlPanel').innerHTML = `<div class="paywall"><h2>${esc(t(tk))}</h2><p>${esc(t(sk))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div>`;
       return;
     }
-    const box = $('#wlPanel');
+    const box = $('#wlPanel'), grid = box.parentElement;
     const panel = tab === 'limits' ? window.T66.watchPanel : tab === 'notify' ? window.T66.notifyPanel : window.T66.reportMailPanel;
     await panel?.(box);
-    if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
+    // the panel took itself out; when the whole grid is gone, a newer
+    // drawing of the page (a back or forward fires two) replaced it
+    if (!box.isConnected && grid.isConnected) grid.innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
     return;
   }
   el.innerHTML = `${tabs}<div class="grid"><div class="panel c12" id="itPanel"></div></div>`;
   bindItTabs(el);
-  const box = $('#itPanel');
+  const box = $('#itPanel'), grid = box.parentElement;
   await (tab === 'syslog' ? syslogPanel : tab === 'embed' ? embedPanel : roPanel)(box);
-  if (!box.isConnected) {
+  if (!box.isConnected && grid.isConnected) {
     const [tk, sk] = {syslog: ['sl.title', 'sl.sub'], embed: ['emb.title', 'emb.sub'], ro: ['ro.title', 'ro.sub']}[tab];
-    el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="paywall"><h2>${esc(t(tk))}</h2><p>${esc(t(sk))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div></div>`;
+    grid.innerHTML = `<div class="panel c12"><div class="paywall"><h2>${esc(t(tk))}</h2><p>${esc(t(sk))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div></div>`;
   }
 };
 function bindItTabs(el) {
