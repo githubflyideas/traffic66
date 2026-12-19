@@ -292,7 +292,9 @@ func putRaw(ctx context.Context, c *s3.Client, seal *sealer, pre, path, rel stri
 		e.Key += ".enc"
 	}
 	cnt := newCounter()
-	if err := c.Put(ctx, e.Key, seal.wrap(io.TeeReader(io.LimitReader(f, e.Size), cnt))); err != nil {
+	body := seal.wrap(io.TeeReader(io.LimitReader(f, e.Size), cnt))
+	defer body.Close() // a failed upload does not leave the sealer waiting
+	if err := c.Put(ctx, e.Key, body); err != nil {
 		return S3File{}, false, err
 	}
 	if cnt.n != e.Size {
@@ -315,7 +317,9 @@ func putDB(ctx context.Context, c *s3.Client, seal *sealer, key, dir, snap, vers
 	if seal != nil {
 		key += ".enc"
 	}
-	err := c.Put(ctx, key, seal.wrap(io.TeeReader(pr, cnt)))
+	body := seal.wrap(io.TeeReader(pr, cnt))
+	defer body.Close()
+	err := c.Put(ctx, key, body)
 	pr.CloseWithError(errors.New("the upload stopped")) // ends the writer if the upload did
 	if err != nil {
 		return S3File{}, err
@@ -390,7 +394,7 @@ func ListS3(ctx context.Context, c *s3.Client, prefix string) ([]S3Manifest, err
 }
 
 // pruneS3 keeps the newest keep backups: the manifests of the others go
-// first, then every object under db/ and raw/ that no backup kept names,
+// first, then every object under db/, raw/ and archive/ that no backup kept names,
 // leftovers of an upload that stopped half-way among them.
 func pruneS3(ctx context.Context, c *s3.Client, pre string, keep int) (removed []string, objects int, err error) {
 	ids, err := listS3(ctx, c, pre)
@@ -418,7 +422,7 @@ func pruneS3(ctx context.Context, c *s3.Client, pre string, keep int) (removed [
 		}
 		removed = append(removed, id)
 	}
-	for _, folder := range []string{"db/", "raw/"} {
+	for _, folder := range []string{"db/", "raw/", "archive/"} {
 		objs, err := c.List(ctx, pre+folder)
 		if err != nil {
 			return removed, objects, err
@@ -492,6 +496,7 @@ func getDB(ctx context.Context, c *s3.Client, seal *sealer, f S3File, stage stri
 	if err != nil {
 		return fmt.Errorf("%s: %w", f.Key, err)
 	}
+	defer r.Close()
 	cnt := newCounter()
 	if _, err := readFrom(io.TeeReader(r, cnt), strings.TrimSuffix(filepath.Base(f.Key), ".enc"), stage); err != nil {
 		return err
@@ -529,6 +534,7 @@ func getRaw(ctx context.Context, c *s3.Client, seal *sealer, f S3File, stage str
 		out.Close()
 		return fmt.Errorf("%s: %w", f.Key, err)
 	}
+	defer r.Close()
 	cnt := newCounter()
 	_, err = io.Copy(io.MultiWriter(out, cnt), r)
 	if cerr := out.Close(); err == nil {
