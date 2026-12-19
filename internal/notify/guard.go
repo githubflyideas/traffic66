@@ -1,9 +1,11 @@
 package notify
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
+	"net/url"
 	"syscall"
 	"time"
 )
@@ -63,7 +65,7 @@ var dialer = &net.Dialer{Timeout: sendTimeout, Control: refuseMetadata}
 // result.
 var webhookClient = &http.Client{
 	Transport: &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
+		Proxy:                 webhookProxy,
 		DialContext:           dialer.DialContext,
 		TLSHandshakeTimeout:   10 * time.Second,
 		ResponseHeaderTimeout: sendTimeout,
@@ -72,4 +74,38 @@ var webhookClient = &http.Client{
 		ForceAttemptHTTP2:     true,
 	},
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+// proxyFromEnv and resolveHost are seams for tests.
+var (
+	proxyFromEnv = http.ProxyFromEnvironment
+	resolveHost  = func(ctx context.Context, host string) ([]net.IP, error) {
+		return net.DefaultResolver.LookupIP(ctx, "ip", host)
+	}
+)
+
+// webhookProxy is the transport's proxy choice. Behind a proxy the
+// dial guard only sees the proxy's own address, so the name is judged
+// here, by what it resolves to, before the request is handed over.
+// With no proxy the dial guard judges the address actually connected.
+func webhookProxy(req *http.Request) (*url.URL, error) {
+	proxy, err := proxyFromEnv(req)
+	if err != nil || proxy == nil {
+		return proxy, err
+	}
+	host := req.URL.Hostname()
+	if metadataHost(host) {
+		return nil, errMetadata
+	}
+	if net.ParseIP(host) == nil {
+		ips, err := resolveHost(req.Context(), host)
+		if err == nil {
+			for _, ip := range ips {
+				if isMetadata(ip) {
+					return nil, errMetadata
+				}
+			}
+		}
+	}
+	return proxy, nil
 }

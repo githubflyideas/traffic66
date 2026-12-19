@@ -671,7 +671,7 @@ func serve(args []string, demo bool) {
 	for _, ifc := range f.captures {
 		c, err := capture.Start(ctx, ifc, pipe)
 		if err != nil {
-			log.Printf("capture %s: %v", ifc, err)
+			log.Printf("capture %s: %v (not capturing on it; run 'traffic66 interfaces' to list usable interfaces)", ifc, err)
 			continue
 		}
 		log.Printf("capture: %s via %s", ifc, c.Method)

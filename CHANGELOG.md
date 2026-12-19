@@ -5,6 +5,12 @@ heading is the version number.
 
 ## 2.31.0
 
+- **Alert destinations are checked more thoroughly** before anything is
+  sent, in every network setup. Error answers for HTTPS settings and
+  statements now carry their own sentences, the Integrations page says
+  what each locked tab does, and a capture interface that cannot be used
+  says so plainly and names the command that lists the usable ones.
+
 - **Error codes renamed to one pattern.** A missing object answers `<thing>_not_found`, a wrong request `bad_<thing>`, and the licence codes spell out `licence_`. A program that reads `code` changes these names; the status of each answer is unchanged:
 
   | Old | New |
