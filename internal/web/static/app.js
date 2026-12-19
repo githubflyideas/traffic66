@@ -3587,7 +3587,10 @@ views.integrations = async (el) => {
   bindItTabs(el);
   const box = $('#itPanel');
   await (tab === 'syslog' ? syslogPanel : tab === 'embed' ? embedPanel : roPanel)(box);
-  if (!box.isConnected) el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="empty">${t('integ.none')}</div></div>`;
+  if (!box.isConnected) {
+    const [tk, sk] = {syslog: ['sl.title', 'sl.sub'], embed: ['emb.title', 'emb.sub'], ro: ['ro.title', 'ro.sub']}[tab];
+    el.querySelector('.grid').innerHTML = `<div class="panel c12"><div class="paywall"><h2>${esc(t(tk))}</h2><p>${esc(t(sk))}</p><p class="muted">${esc(t('pay.note'))}</p><a class="btn primary" href="#v=license">${esc(t('pay.btn'))}</a></div></div>`;
+  }
 };
 function bindItTabs(el) {
   el.querySelectorAll('[data-ittab]').forEach(b => b.onclick = () => { state.it = b.dataset.ittab; render(); });

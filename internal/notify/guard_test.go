@@ -3,8 +3,10 @@ package notify
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -87,5 +89,36 @@ func TestWebhookFollowsNoRedirect(t *testing.T) {
 	}
 	if reached.Load() != 0 {
 		t.Error("the redirect was followed")
+	}
+}
+
+// Behind a proxy the dial guard only sees the proxy's address, so a
+// name that resolves to a metadata address must be refused before the
+// request is handed to the proxy.
+func TestMetadataNameRefusedBehindProxy(t *testing.T) {
+	oldProxy, oldResolve := proxyFromEnv, resolveHost
+	defer func() { proxyFromEnv, resolveHost = oldProxy, oldResolve }()
+	proxyFromEnv = func(*http.Request) (*url.URL, error) {
+		return url.Parse("http://127.0.0.1:3128")
+	}
+	resolveHost = func(_ context.Context, host string) ([]net.IP, error) {
+		if host == "metadata.example" {
+			return []net.IP{net.ParseIP("169.254.169.254")}, nil
+		}
+		return []net.IP{net.ParseIP("192.0.2.1")}, nil
+	}
+	req := httptest.NewRequest("POST", "http://metadata.example/latest/meta-data/", nil)
+	if _, err := webhookProxy(req); !errors.Is(err, errMetadata) {
+		t.Errorf("metadata name behind proxy: %v", err)
+	}
+	req = httptest.NewRequest("POST", "https://hooks.example.com/x", nil)
+	if p, err := webhookProxy(req); err != nil || p == nil {
+		t.Errorf("ordinary name behind proxy: %v %v", p, err)
+	}
+	// No proxy: the dial guard judges the address actually connected.
+	proxyFromEnv = func(*http.Request) (*url.URL, error) { return nil, nil }
+	req = httptest.NewRequest("POST", "http://metadata.example/latest/", nil)
+	if p, err := webhookProxy(req); err != nil || p != nil {
+		t.Errorf("no proxy: %v %v", p, err)
 	}
 }

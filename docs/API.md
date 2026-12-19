@@ -54,7 +54,7 @@ whose problem it is:
 
 | Status | Meaning | Codes (examples) |
 |---|---|---|
-| 400 | the request is wrong: a missing or malformed parameter or body | `bad_request`, `bad_range`, `bad_ip`, `bad_filename`, `billing_refused` |
+| 400 | the request is wrong: a missing or malformed parameter or body | `bad_request`, `bad_range`, `bad_ip`, `bad_filename`, `bad_ssl`, `billing_refused` |
 | 401 | not signed in, or the token is invalid or expired | `not_signed_in`, `bad_credentials`, `token_invalid`, `token_expired` |
 | 403 | signed in, but not allowed | `token_scope`, `not_admin`, `session_required`, `not_registered`, `readonly_scope`, `cross_origin`, `change_password` |
 | 404 | no such route or object | `not_found`, `user_not_found`, `token_not_found`, `product_not_found` |
@@ -62,7 +62,7 @@ whose problem it is:
 | 409 | the feature is not available on this installation | `unavailable` |
 | 413 | the body or upload is over its size limit | `too_big`, `file_limit`, `too_many_files` |
 | 429 | too many attempts | `too_many_logins`, `rate_limited`, `trial_busy` |
-| 500 | the server failed; the reason is in its log, not in the answer | `internal`, `file_error` |
+| 500 | the server failed; the reason is in its log, not in the answer | `internal`, `file_error`, `ssl_unavailable`, `bad_statement` |
 | 502 | a service the request depends on failed (a download, a mail server, a webhook) | `upstream`, `send_failed` |
 | 503 | the database could not answer, or sign-in is busy | `database` (with `kind`), `storage_unhealthy`, `login_busy` |
 
