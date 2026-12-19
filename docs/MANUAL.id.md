@@ -234,6 +234,7 @@ Disarankan: naikkan buffer terima UDP kernel (baris pertama) agar kernel tidak m
 
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
+sysctl net.core.rmem_max   # should print 16777216
 sudo systemctl daemon-reload && sudo systemctl enable --now traffic66
 journalctl -u traffic66 -f
 ```
