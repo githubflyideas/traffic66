@@ -15,6 +15,10 @@ Satu program, tidak ada lagi yang perlu dipasang: tanpa server database, tanpa D
 
 Antarmuka web dan terminal dalam 16 bahasa.
 
+- **Peringatan trafik (Enterprise, MSP):** email dan webhook (JSON, WeCom, DingTalk, Feishu, atau Slack) ketika salah satu alamat tersibuk melonjak atau turun tajam.
+- **Laporan terjadwal (Enterprise, MSP):** laporan hari, minggu, atau bulan sebelumnya lewat email, pada jam yang dipilih.
+- **Cadangan ke S3:** traffic66 mencadangkan dirinya ke Amazon S3 atau penyimpanan yang kompatibel dengan S3 tanpa berhenti; dengan frasa sandi, setiap cadangan dienkripsi sebelum meninggalkan mesin ini.
+
 ## Mulai cepat
 
 1. Unduh arsip untuk sistem Anda: [Releases](https://github.com/githubflyideas/traffic66/releases/latest): `traffic66-linux-amd64.tar.gz`, `traffic66-linux-arm64.tar.gz`, `traffic66-darwin-arm64.tar.gz`, `traffic66-darwin-amd64.tar.gz`, `traffic66-windows-amd64.zip`.
@@ -34,11 +38,11 @@ Unduh `SHA256SUMS` ke folder yang sama dengan arsip, lalu periksa: `sha256sum -c
 
 Lalu:
 
-- Antarmuka web: `http://<IP server>:8066`. Mendengarkan di semua antarmuka jaringan.
+- Antarmuka web: `https://<IP server>:8066`. Mendengarkan di semua antarmuka jaringan.
 - Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru.
 - Arahkan perangkat ke IP server: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (semua antarmuka; setiap port menerima semua protokol).
 - Tidak ada data sesaat setelah mulai itu wajar: perangkat muncul di **Pengaturan** beberapa detik setelah paket pertamanya, dan grafik tertinggal sekitar satu menit. NetFlow v9/IPFIX perlu template perangkat terlebih dahulu; rekaman dari perangkat yang belum mengirim laju sampling-nya ditahan hingga 5 menit (`-sampling-wait`), lalu dihitung 1:1.
-- Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS. HTTPS juga bisa dinyalakan di halaman itu sendiri (Pengaturan → Sertifikat SSL): sertifikat swatanda tangan dan yang diunggah gratis; sertifikat otomatis Let's Encrypt adalah fitur terdaftar dan memerlukan domain menunjuk ke server ini serta port 80 dan 443 sampai ke sini. Instalasi baru mulai dengan HTTPS dan sertifikat swatanda tangan; beralih ke HTTP polos di Pengaturan → Sertifikat SSL, atau mulai dengan `-http` untuk memaksa HTTP polos pada jalan ini. Instalasi yang sudah ada mempertahankan cara saat ini saat ditingkatkan.
+- Kebutuhan: tanpa instalasi tambahan. Jangan buka antarmuka web langsung ke internet: gunakan di jaringan internal atau di balik reverse proxy dengan HTTPS. HTTPS juga bisa dinyalakan di halaman itu sendiri (Pengaturan → Sertifikat SSL): sertifikat swatanda tangan dan yang diunggah gratis; sertifikat otomatis Let's Encrypt adalah fitur terdaftar dan memerlukan domain menunjuk ke server ini serta port 80 dan 443 sampai ke sini. Instalasi baru mulai dengan HTTPS dan sertifikat swatanda tangan; beralih ke HTTP polos di Pengaturan → Sertifikat SSL, atau mulai dengan `-http` untuk memaksa HTTP polos pada jalan ini. Instalasi yang sudah ada mempertahankan cara saat ini saat ditingkatkan. Peramban akan memperingatkan soal sertifikat swatanda tangan; lanjutkan saja.
 
 ## Arahkan perangkat Anda ke sini
 
@@ -161,6 +165,9 @@ Penggunaan normal tidak memerlukan parameter: cukup jalankan `./traffic66`. Opsi
 - `./traffic66 backup`  
   Cadangkan direktori data (hentikan traffic66 dulu; snapshot terperiksa).
 
+- `./traffic66 -s3-bucket BUCKET -s3-every 24h`  
+  Cadangan ke S3 sambil berjalan (lihat manual; `TRAFFIC66_S3_PASSPHRASE` mengenkripsi).
+
 - `./traffic66 restore BERKAS`  
   Pulihkan snapshot (`-check BERKAS` hanya memeriksa). Tambahkan `-data DIREKTORI` hanya bila memakai direktori data khusus.
 
@@ -187,6 +194,7 @@ Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)
 | | Gratis | Standard | Enterprise | MSP |
 |---|---|---|---|---|
 | Pengumpulan flow, Ringkasan, TOP, detail trafik, catatan flow, jalur flow, Geo & jaringan, intelijen ancaman, pcap offline | ✓ | ✓ | ✓ | ✓ |
+| Cadangan ke S3 sambil berjalan (enkripsi opsional sebelum meninggalkan mesin ini) | ✓ | ✓ | ✓ | ✓ |
 | Akun | 3 | 10 | tanpa batas | tanpa batas |
 | Laporan dan halaman | tanda "traffic66 BELUM TERDAFTAR" | tanpa tanda | tanpa tanda | tanpa tanda |
 | Penggunaan produksi oleh perusahaan | – (hanya evaluasi, kurang dari 32 hari) | ✓ | ✓ | ✓ |
@@ -194,6 +202,7 @@ Di antarmuka web: **Bantuan** di menu. Di GitHub: [MANUAL.id.md](MANUAL.id.md)
 | Penagihan pelanggan (pelanggan, kontrak, faktur yang dibekukan) dan biaya upstream (pemasok, link, kontrak biaya, margin, tagihan pemasok) | – | – | ✓ | ✓ |
 | Akun hanya-baca, grafik tersemat, logo sendiri | – | – | ✓ | ✓ |
 | Masuk dengan LDAP / Active Directory, syslog ke SIEM | – | – | ✓ | ✓ |
+| Peringatan trafik lewat email dan webhook, laporan terjadwal lewat email | – | – | ✓ | ✓ |
 | White label (nama produk Anda sendiri) | – | – | – | ✓ |
 | Harga | gratis | hubungi kami | hubungi kami | hubungi kami |
 
