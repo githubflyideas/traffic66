@@ -10,6 +10,9 @@ package backup
 //	raw/<day>/<name>.<v>.parquet
 //	                       the flow files, each sent once: a file unchanged
 //	                       since the backup before is named again, not sent
+//	encryption.json        with a passphrase: how its key is made (s3crypt.go);
+//	                       the objects above are then encrypted, the
+//	                       manifests are not
 //
 // A flow file that was rewritten (trimmed by a cleanup) gets a new <v>, so
 // an object is never overwritten and every backup kept stays whole. Old
@@ -56,6 +59,10 @@ type S3Options struct {
 	// backup is another installation's is refused: keeping a number of
 	// backups there would delete the other's.
 	Installation string
+	// Passphrase encrypts every object on this machine before it is sent.
+	// Empty sends them as they are, and is refused in a folder whose
+	// backups are encrypted.
+	Passphrase string
 }
 
 // S3File is one object of a backup.
@@ -65,6 +72,9 @@ type S3File struct {
 	Size   int64  `json:"size"`
 	SHA256 string `json:"sha256"`
 	MTime  int64  `json:"mtime,omitempty"` // UnixNano: an unchanged file is known without reading it
+	// Encrypted: the object is sealed with the folder's key. Size and
+	// SHA256 are of the file itself, checked after it is opened.
+	Encrypted bool `json:"encrypted,omitempty"`
 }
 
 // S3Manifest describes one backup.
@@ -83,6 +93,8 @@ type S3Manifest struct {
 	// Outside counts flow files in the archive directory, which a backup
 	// leaves where they are.
 	Outside int `json:"outside,omitempty"`
+	// Encrypted: the backup's objects are encrypted with a passphrase.
+	Encrypted bool `json:"encrypted,omitempty"`
 }
 
 // Bytes is the size of the backup's objects.
@@ -125,6 +137,10 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 	if err != nil {
 		return rep, fmt.Errorf("cannot list the backups in the bucket: %w", err)
 	}
+	seal, err := folderSealer(ctx, c, pre, opt.Passphrase, true)
+	if err != nil {
+		return rep, err
+	}
 	known := map[string]S3File{}
 	for i := len(ids) - 1; i >= 0; i-- {
 		if prev, err := loadS3(ctx, c, pre, ids[i]); err == nil {
@@ -161,7 +177,7 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 	}
 	now := time.Now().UTC()
 	m := S3Manifest{Format: s3FormatNo, ID: now.Format("20060102T150405Z"), Created: now.Truncate(time.Second), Version: opt.Version,
-		Installation: opt.Installation}
+		Installation: opt.Installation, Encrypted: seal != nil}
 	raw := filepath.Join(dir, "raw") + string(filepath.Separator)
 	for _, f := range files {
 		if !strings.HasPrefix(f.Path, raw) {
@@ -170,7 +186,7 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 		}
 		rel, _ := filepath.Rel(dir, f.Path)
 		rel = filepath.ToSlash(rel)
-		e, sent, err := putRaw(ctx, c, pre, f.Path, rel, known[rel])
+		e, sent, err := putRaw(ctx, c, seal, pre, f.Path, rel, known[rel])
 		if errors.Is(err, fs.ErrNotExist) {
 			m.Missing = append(m.Missing, rel)
 			continue
@@ -188,7 +204,7 @@ func BackupS3(ctx context.Context, st *store.Store, dir string, opt S3Options) (
 		}
 	}
 	release() // the flow files are copied; retention may go on
-	m.DB, err = putDB(ctx, c, pre+"db/"+m.ID+".tar.gz", dir, snap, opt.Version)
+	m.DB, err = putDB(ctx, c, seal, pre+"db/"+m.ID+".tar.gz", dir, snap, opt.Version)
 	if err != nil {
 		return rep, fmt.Errorf("the database: %w", err)
 	}
@@ -234,7 +250,7 @@ func (c *counter) sum() string { return hex.EncodeToString(c.h.Sum(nil)) }
 
 // putRaw sends one flow file unless prev, from the backup before, is the
 // same file unchanged; sent says which.
-func putRaw(ctx context.Context, c *s3.Client, pre, path, rel string, prev S3File) (S3File, bool, error) {
+func putRaw(ctx context.Context, c *s3.Client, seal *sealer, pre, path, rel string, prev S3File) (S3File, bool, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return S3File{}, false, err
@@ -244,15 +260,18 @@ func putRaw(ctx context.Context, c *s3.Client, pre, path, rel string, prev S3Fil
 	if err != nil {
 		return S3File{}, false, err
 	}
-	e := S3File{Path: rel, Size: fi.Size(), MTime: fi.ModTime().UnixNano()}
-	if prev.Key != "" && prev.Size == e.Size && prev.MTime == e.MTime {
+	e := S3File{Path: rel, Size: fi.Size(), MTime: fi.ModTime().UnixNano(), Encrypted: seal != nil}
+	if prev.Key != "" && prev.Size == e.Size && prev.MTime == e.MTime && prev.Encrypted == e.Encrypted {
 		return prev, false, nil
 	}
 	day, name := filepath.Base(filepath.Dir(path)), filepath.Base(path)
 	stem := strings.TrimSuffix(name, filepath.Ext(name))
 	e.Key = pre + "raw/" + day + "/" + stem + "." + strconv.FormatInt(e.MTime, 36) + filepath.Ext(name)
+	if seal != nil { // never the key of a plain object of the same file
+		e.Key += ".enc"
+	}
 	cnt := newCounter()
-	if err := c.Put(ctx, e.Key, io.TeeReader(io.LimitReader(f, e.Size), cnt)); err != nil {
+	if err := c.Put(ctx, e.Key, seal.wrap(io.TeeReader(io.LimitReader(f, e.Size), cnt))); err != nil {
 		return S3File{}, false, err
 	}
 	if cnt.n != e.Size {
@@ -265,19 +284,22 @@ func putRaw(ctx context.Context, c *s3.Client, pre, path, rel string, prev S3Fil
 // putDB sends the snapshot of the database with the small files of dir, as
 // one .tar.gz made while it is sent: nothing but the copy of the database
 // is written to disk.
-func putDB(ctx context.Context, c *s3.Client, key, dir, snap, version string) (S3File, error) {
+func putDB(ctx context.Context, c *s3.Client, seal *sealer, key, dir, snap, version string) (S3File, error) {
 	pr, pw := io.Pipe()
 	go func() {
 		_, err := writeArchive(pw, dir, archiveOptions{NoRaw: true, Version: version, Live: true, Database: snap})
 		pw.CloseWithError(err)
 	}()
 	cnt := newCounter()
-	err := c.Put(ctx, key, io.TeeReader(pr, cnt))
+	if seal != nil {
+		key += ".enc"
+	}
+	err := c.Put(ctx, key, seal.wrap(io.TeeReader(pr, cnt)))
 	pr.CloseWithError(errors.New("the upload stopped")) // ends the writer if the upload did
 	if err != nil {
 		return S3File{}, err
 	}
-	return S3File{Key: key, Size: cnt.n, SHA256: cnt.sum()}, nil
+	return S3File{Key: key, Size: cnt.n, SHA256: cnt.sum(), Encrypted: seal != nil}, nil
 }
 
 // listS3 returns the ids of the backups under pre, oldest first.
@@ -396,7 +418,9 @@ func pruneS3(ctx context.Context, c *s3.Client, pre string, keep int) (removed [
 // RestoreS3 restores the backup id (the newest when empty) into dest, as
 // Restore does: everything is checked against its checksum before it is
 // moved into place.
-func RestoreS3(ctx context.Context, c *s3.Client, prefix, id, dest string, force bool) (m S3Manifest, aside string, err error) {
+//
+// An encrypted backup needs the passphrase it was made with.
+func RestoreS3(ctx context.Context, c *s3.Client, prefix, id, dest, passphrase string, force bool) (m S3Manifest, aside string, err error) {
 	pre := keyPrefix(prefix)
 	if id == "" {
 		ids, err := listS3(ctx, c, pre)
@@ -411,12 +435,24 @@ func RestoreS3(ctx context.Context, c *s3.Client, prefix, id, dest string, force
 	if m, err = loadS3(ctx, c, pre, id); err != nil {
 		return m, "", err
 	}
+	var seal *sealer
+	if m.Encrypted || m.DB.Encrypted {
+		if passphrase == "" {
+			return m, "", fmt.Errorf("the backup %s is encrypted: give its passphrase in %s", m.ID, PassphraseEnv)
+		}
+		if seal, err = folderSealer(ctx, c, pre, passphrase, false); err != nil {
+			return m, "", err
+		}
+		if seal == nil {
+			return m, "", fmt.Errorf("the backup %s is encrypted, but the folder has no %s", m.ID, cryptFile)
+		}
+	}
 	aside, err = restoreWith(dest, force, func(stage string) error {
-		if err := getDB(ctx, c, m.DB, stage); err != nil {
+		if err := getDB(ctx, c, seal, m.DB, stage); err != nil {
 			return fmt.Errorf("the database: %w", err)
 		}
 		for _, f := range m.Raw {
-			if err := getRaw(ctx, c, f, stage); err != nil {
+			if err := getRaw(ctx, c, seal, f, stage); err != nil {
 				return fmt.Errorf("%s: %w", f.Path, err)
 			}
 		}
@@ -425,24 +461,30 @@ func RestoreS3(ctx context.Context, c *s3.Client, prefix, id, dest string, force
 	return m, aside, err
 }
 
-func getDB(ctx context.Context, c *s3.Client, f S3File, stage string) error {
+func getDB(ctx context.Context, c *s3.Client, seal *sealer, f S3File, stage string) error {
 	rc, err := c.Get(ctx, f.Key)
 	if err != nil {
 		return err
 	}
 	defer rc.Close()
+	r, err := seal.unwrap(rc, f)
+	if err != nil {
+		return fmt.Errorf("%s: %w", f.Key, err)
+	}
 	cnt := newCounter()
-	if _, err := readFrom(io.TeeReader(rc, cnt), filepath.Base(f.Key), stage); err != nil {
+	if _, err := readFrom(io.TeeReader(r, cnt), strings.TrimSuffix(filepath.Base(f.Key), ".enc"), stage); err != nil {
 		return err
 	}
-	io.Copy(cnt, rc) // anything after the end of the stream counts too
+	if _, err := io.Copy(cnt, r); err != nil { // anything after the end of the stream counts too
+		return fmt.Errorf("%s: %w", f.Key, err)
+	}
 	if cnt.n != f.Size || cnt.sum() != f.SHA256 {
 		return fmt.Errorf("%s does not match its checksum", f.Key)
 	}
 	return nil
 }
 
-func getRaw(ctx context.Context, c *s3.Client, f S3File, stage string) error {
+func getRaw(ctx context.Context, c *s3.Client, seal *sealer, f S3File, stage string) error {
 	name, ok := safeName(f.Path)
 	if !ok || !strings.HasPrefix(name, "raw/") {
 		return fmt.Errorf("the path %q is not allowed", f.Path)
@@ -461,8 +503,13 @@ func getRaw(ctx context.Context, c *s3.Client, f S3File, stage string) error {
 		return err
 	}
 	defer rc.Close()
+	r, err := seal.unwrap(rc, f)
+	if err != nil {
+		out.Close()
+		return fmt.Errorf("%s: %w", f.Key, err)
+	}
 	cnt := newCounter()
-	_, err = io.Copy(io.MultiWriter(out, cnt), rc)
+	_, err = io.Copy(io.MultiWriter(out, cnt), r)
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}

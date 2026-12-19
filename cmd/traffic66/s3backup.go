@@ -30,7 +30,7 @@ type s3Flags struct {
 
 func addS3Flags(fs *flag.FlagSet) *s3Flags {
 	f := &s3Flags{}
-	fs.StringVar(&f.bucket, "s3-bucket", "", "S3 bucket for backups taken while traffic66 runs; credentials from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY (see the manual)")
+	fs.StringVar(&f.bucket, "s3-bucket", "", "S3 bucket for backups taken while traffic66 runs; credentials from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY; set TRAFFIC66_S3_PASSPHRASE to encrypt the backups before they leave this machine (see the manual)")
 	fs.StringVar(&f.prefix, "s3-prefix", "traffic66", "folder in the bucket the backups go in")
 	fs.StringVar(&f.region, "s3-region", "us-east-1", "region of the bucket")
 	fs.StringVar(&f.endpoint, "s3-endpoint", "", "address of an S3-compatible store, such as https://minio.example.org:9000; empty is Amazon S3")
@@ -105,6 +105,9 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 	if keep > 0 {
 		keepNote = fmt.Sprintf("the newest %d are kept", keep)
 	}
+	if os.Getenv(backup.PassphraseEnv) != "" {
+		keepNote += "; encrypted with " + backup.PassphraseEnv
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -132,7 +135,7 @@ func startS3Backups(f *s3Flags, every time.Duration, keep int, st *store.Store, 
 			}
 			start := time.Now()
 			r, err := backup.BackupS3(ctx, st, data, backup.S3Options{Client: c, Prefix: f.prefix, Keep: keep, Version: version,
-				KeepFree: keepFree, Installation: installation})
+				KeepFree: keepFree, Installation: installation, Passphrase: os.Getenv(backup.PassphraseEnv)})
 			if err != nil {
 				if ctx.Err() != nil {
 					return
@@ -184,12 +187,16 @@ func restoreS3Cmd(f *s3Flags, data, id string, force, list bool) {
 			return
 		}
 		for _, m := range ms {
-			fmt.Printf("%s  traffic66 %-8s  %4d flow files  %s\n", m.ID, m.Version, len(m.Raw), humanBytes(m.Bytes()))
+			enc := ""
+			if m.Encrypted {
+				enc = "  encrypted"
+			}
+			fmt.Printf("%s  traffic66 %-8s  %4d flow files  %s%s\n", m.ID, m.Version, len(m.Raw), humanBytes(m.Bytes()), enc)
 		}
 		return
 	}
 	start := time.Now()
-	m, aside, err := backup.RestoreS3(ctx, c, f.prefix, id, data, force)
+	m, aside, err := backup.RestoreS3(ctx, c, f.prefix, id, data, os.Getenv(backup.PassphraseEnv), force)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "restore:", err)
 		os.Exit(1)
