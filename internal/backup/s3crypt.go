@@ -170,8 +170,9 @@ func chunkNonce(n uint64, last bool) []byte {
 	return nonce
 }
 
-// seal returns a reader of the encryption of r.
-func (s *sealer) seal(r io.Reader) io.Reader {
+// seal returns a reader of the encryption of r. Closing it ends the
+// writer behind it, so a reader given up on does not leave it waiting.
+func (s *sealer) seal(r io.Reader) io.ReadCloser {
 	pr, pw := io.Pipe()
 	go func() { pw.CloseWithError(s.sealTo(pw, r)) }()
 	return pr
@@ -212,7 +213,7 @@ func (s *sealer) sealTo(w io.Writer, r io.Reader) error {
 
 // open returns a reader of the plaintext of r, an object seal made. A
 // wrong key, a changed byte and a cut-off end all fail the read.
-func (s *sealer) open(r io.Reader) (io.Reader, error) {
+func (s *sealer) open(r io.Reader) (io.ReadCloser, error) {
 	head := make([]byte, len(cryptMagic)+cryptSalt)
 	if _, err := io.ReadFull(r, head); err != nil || string(head[:len(cryptMagic)]) != cryptMagic {
 		return nil, errors.New("the object is not encrypted by traffic66")
@@ -254,21 +255,23 @@ func (s *sealer) open(r io.Reader) (io.Reader, error) {
 	return pr, nil
 }
 
-// wrap is r sealed, or r itself with no sealer.
-func (s *sealer) wrap(r io.Reader) io.Reader {
+// wrap is r sealed, or r itself with no sealer. The caller closes it.
+func (s *sealer) wrap(r io.Reader) io.ReadCloser {
 	if s == nil {
-		return r
+		return io.NopCloser(r)
 	}
 	return s.seal(r)
 }
 
 // unwrap opens the object of f read from r when f is encrypted. An
 // encrypted object without a sealer, or a sealer for a plain object, is an
-// error: neither is ever written.
-func (s *sealer) unwrap(r io.Reader, f S3File) (io.Reader, error) {
+// error: neither is ever written. The caller closes the reader.
+func (s *sealer) unwrap(r io.Reader, f S3File) (io.ReadCloser, error) {
 	switch {
+	case !f.Encrypted && s != nil:
+		return nil, errors.New("plain, in a backup whose objects are encrypted")
 	case !f.Encrypted:
-		return r, nil
+		return io.NopCloser(r), nil
 	case s == nil:
 		return nil, fmt.Errorf("encrypted, and no passphrase was given in %s", PassphraseEnv)
 	}
