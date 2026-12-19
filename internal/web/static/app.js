@@ -1346,8 +1346,22 @@ views.findings = async (el) => {
 // The syslog feed: the findings above, sent on to the customer's SIEM as
 // they are made. Registered installations send; the others see the
 // settings greyed out and why. Only an administrator changes them.
+// integData reads the data of an Integrations panel. It answers null when
+// the server says this build or licence does not offer it (404, 403, 409,
+// or available: false), and the panel gives way to the licence notice. A
+// request that fails throws instead, so that it is not taken for a
+// missing licence.
+async function integData(url) {
+  const r = await fetch(url);
+  const d = await r.json().catch(() => null);
+  if ([403, 404, 409].includes(r.status) || (r.ok && d && d.available === false)) return null;
+  if (!r.ok || !d) throw new Error((d && d.error) || `${r.status} ${r.statusText}`.trim());
+  return d;
+}
+function integFailed(el, err) { el.innerHTML = `<div class="empty">${esc(errMsg(err))}</div>`; }
 async function syslogPanel(el) {
-  const d = await fetch('/api/syslog').then(r => r.json()).catch(() => null);
+  let d;
+  try { d = await integData('/api/syslog'); } catch (e) { integFailed(el, e); return; }
   if (!d || !d.available) { el.remove(); return; }
   const c = d.config || {}, st = d.stats || {}, can = d.admin && d.registered;
   const dis = can ? '' : ' disabled';
@@ -2034,7 +2048,8 @@ const admOnly = html => adm() ? html : '';
 // service addresses without keeping a secret per address. The key is
 // shown once, when it is made or replaced.
 async function embedPanel(el) {
-  const d = await fetch('/api/embeds').then(r => r.json()).catch(() => null);
+  let d;
+  try { d = await integData('/api/embeds'); } catch (e) { integFailed(el, e); return; }
   if (!d) { el.remove(); return; }
   const links = d.links || [], reg = d.registered;
   const when = x => x && !x.startsWith('0001') ? ago(Date.parse(x)) : t('emb.never');
@@ -2569,7 +2584,8 @@ async function stmtPanel(box) {
 // the platform links, because an administrator hands out both from the
 // same place.
 async function roPanel(el) {
-  const d = await fetch('/api/readonly').then(r => r.json()).catch(() => null);
+  let d;
+  try { d = await integData('/api/readonly'); } catch (e) { integFailed(el, e); return; }
   if (!d) { el.remove(); return; }
   const accts = d.accounts || [], reg = d.registered;
   el.innerHTML = `<div class="ph"><h2>${esc(t('ro.title'))}</h2><span class="sub">${esc(t('ro.sub'))}</span>

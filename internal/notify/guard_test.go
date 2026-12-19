@@ -115,6 +115,19 @@ func TestMetadataNameRefusedBehindProxy(t *testing.T) {
 	if p, err := webhookProxy(req); err != nil || p == nil {
 		t.Errorf("ordinary name behind proxy: %v %v", p, err)
 	}
+	// A name this machine cannot resolve cannot be checked: behind a
+	// proxy it is refused, not handed over unchecked.
+	resolveHost = func(context.Context, string) ([]net.IP, error) {
+		return nil, &net.DNSError{Err: "no such host", Name: "x", IsNotFound: true}
+	}
+	req = httptest.NewRequest("POST", "https://unresolved.example/x", nil)
+	if p, err := webhookProxy(req); !errors.Is(err, errUnchecked) || p != nil {
+		t.Errorf("unresolvable name behind proxy: %v %v", p, err)
+	}
+	resolveHost = func(context.Context, string) ([]net.IP, error) { return nil, nil }
+	if p, err := webhookProxy(req); !errors.Is(err, errUnchecked) || p != nil {
+		t.Errorf("name with no address behind proxy: %v %v", p, err)
+	}
 	// No proxy: the dial guard judges the address actually connected.
 	proxyFromEnv = func(*http.Request) (*url.URL, error) { return nil, nil }
 	req = httptest.NewRequest("POST", "http://metadata.example/latest/", nil)

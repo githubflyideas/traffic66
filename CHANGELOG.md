@@ -11,6 +11,9 @@ heading is the version number.
   what each locked tab does, and a capture interface that cannot be used
   says so plainly and names the command that lists the usable ones.
 
+- **Webhooks behind a proxy.** With a proxy set (`HTTPS_PROXY`), a webhook whose host name does not resolve on this machine is refused with a message that says so, instead of being handed to the proxy unchecked. Such a name is made resolvable here (DNS or the hosts file).
+- **Integrations tabs.** Syslog, links for other platforms and read-only accounts show the licence notice only when the server says this build or licence does not offer them; a request that fails shows the error instead.
+
 - **Error codes renamed to one pattern.** A missing object answers `<thing>_not_found`, a wrong request `bad_<thing>`, and the licence codes spell out `licence_`. A program that reads `code` changes these names; the status of each answer is unchanged:
 
   | Old | New |
