@@ -57,7 +57,7 @@ cd traffic66-linux-amd64
 ./traffic66
 ```
 
-Windows: ekstrak `traffic66-windows-amd64.zip` lalu jalankan `traffic66.exe` (klik dua kali bisa).
+Windows: ekstrak `traffic66-windows-amd64.zip` lalu jalankan `traffic66.exe`. Jika diklik dua kali, program berjalan di balik ikon di area notifikasi: browser terbuka di antarmuka web, log masuk ke `traffic66.log` di direktori data, dan **Keluar** di menu ikon menghentikannya dengan rapi. Jika dijalankan dari terminal, program berjalan di terminal itu dan Ctrl+C menghentikannya.
 
 macOS: jalankan dulu `xattr -dr com.apple.quarantine .` di folder itu.
 
@@ -66,6 +66,7 @@ Lalu:
 - Antarmuka web: `http://<IP server>:8066`. Mendengarkan di semua antarmuka jaringan.
 - Masuk: pengguna `admin`, kata sandi `traffic66`. Saat pertama masuk Anda wajib membuat kata sandi baru.
 - Arahkan perangkat ke IP server: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (semua antarmuka; setiap port menerima semua protokol).
+- **Linux, opsional:** tidak perlu mengubah sistem untuk memulai. Jika nanti `netstat -su` menunjukkan galat buffer penerimaan yang terus naik saat beban tinggi, menaikkan `net.core.rmem_max` bisa membantu; perintahnya ada di contoh layanan Linux di bawah.
 
 <a id="2-examples"></a>
 
@@ -86,7 +87,8 @@ Lalu:
 | Kolektor di satu alamat IP | `./traffic66 -listen sflow=10.0.0.5:6343,netflow=10.0.0.5:2055,ipfix=10.0.0.5:4739` |
 | Antarmuka web di IP dan port tertentu | `./traffic66 -addr 10.0.0.5:8080` |
 | Antarmuka web hanya di mesin ini | `./traffic66 -addr 127.0.0.1:8066` |
-| Antarmuka web lewat HTTPS | `./traffic66 -tls` |
+| Antarmuka web lewat HTTPS | aktif secara bawaan pada instalasi baru; `./traffic66 -tls` memaksanya |
+| Antarmuka web lewat HTTP biasa | `./traffic66 -http` |
 | Direktori data | `./traffic66 -data /var/lib/traffic66` |
 | Simpan detail flow 7 hari | `./traffic66 -retention-days 7` |
 | Memori: 20% RAM untuk basis data | `./traffic66 -memory 0.20` |
@@ -230,7 +232,7 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
-Disarankan: naikkan buffer terima UDP kernel (baris pertama) agar kernel tidak membuang datagram flow saat beban tinggi:
+Saran buffer penerimaan dari [Mulai cepat](#1-quick-start) berlaku juga di sini — tanpanya kernel bisa membuang datagram aliran saat beban tinggi:
 
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
@@ -276,10 +278,12 @@ sama bisa dilakukan di mesin traffic66 dengan satu perintah (tambahkan
 | Menghapus `alice` | `traffic66 passwd -user alice -delete` |
 | Menampilkan daftar user | `traffic66 passwd -list` |
 
-Perubahan langsung berlaku. Selain pengelolaan user, semua user punya hak
-yang sama. Untuk skrip dan container, `TRAFFIC66_PASSWORD=…` (atau `-password`) hanya menerima `-user`
-dengan kata sandi itu untuk run tersebut. Lima kali salah kata sandi dalam
-satu menit memblokir alamat itu selama satu menit.
+Perubahan langsung berlaku. Selain mengelola pengguna, semua pengguna punya
+hak yang sama. Untuk skrip dan kontainer, `TRAFFIC66_PASSWORD=…` (atau `-password`) pada jalannya itu hanya menerima `-user`
+dengan kata sandi tersebut; akun di berkas kata sandi dibiarkan tetapi tidak
+dipakai, dan pengguna serta kata sandi tidak bisa diubah dari antarmuka web
+maupun `/api/users` (keduanya menjawab `409 fixed`). Lima kata sandi salah dalam satu menit memblokir
+alamat tersebut selama satu menit.
 
 Opsi `-password` melakukan hal yang sama untuk satu kali jalan, tetapi sudah tidak dianjurkan: kata sandi di baris perintah terlihat di daftar proses, jadi gunakan `TRAFFIC66_PASSWORD` atau berkas kata sandi. Hal yang sama berlaku untuk `traffic66 tui -password`.
 
@@ -298,15 +302,48 @@ TRAFFIC66_LDAP_PASSWORD='…' traffic66 serve \
   -ldap-group "CN=NetOps,OU=Groups,DC=corp,DC=example" \
   -ldap-admin-group "CN=NetOps-Admins,OU=Groups,DC=corp,DC=example"
 
-# OpenLDAP: -ldap-preset openldap
+# OpenLDAP: the same with -ldap-preset openldap
 ```
 
-Pengaturan yang disimpan di halaman disimpan di `ldap.json` dalam direktori data (hanya bisa dibaca oleh pengguna traffic66 karena berisi kata sandi akun layanan) dan sejak itu didahulukan atas opsi. **Uji** menjalankan proses masuk langkah demi langkah dan menunjukkan di mana berhenti. Semua opsi ada di [manual berbahasa Inggris](MANUAL.md#signing-in-with-ldap--active-directory).
+| Opsi | |
+|---|---|
+| `-ldap` | `ldaps://host` (port 636), atau `ldap://host` (389), yang dienkripsi dengan StartTLS |
+| `-ldap-bind-dn` | akun layanan yang boleh membaca orang dan grup; kata sandinya dari `-ldap-bind-password-file`, `-ldap-bind-password-cmd`, atau `TRAFFIC66_LDAP_PASSWORD` |
+| `-ldap-base` | tempat orang dicari |
+| `-ldap-group` | anggotanya boleh masuk; kosong mengizinkan siapa pun yang ditemukan filter pengguna |
+| `-ldap-admin-group` | anggotanya masuk sebagai administrator |
+| `-ldap-preset` | `ad` (bawaan) atau `openldap`: filter di bawah |
+| `-ldap-user-filter`, `-ldap-group-filter`, `-ldap-name-attr` | untuk mengubah filter preset |
+| `-ldap-ca` | otoritas sertifikat PEM untuk sertifikat direktori, bila milik sistem tidak mencakupnya |
+| `-ldap-insecure` | izinkan `ldap://` tanpa StartTLS; kata sandi lalu melintasi jaringan tanpa enkripsi |
 
-- Nama yang juga akun lokal selalu berarti akun lokal. `admin` tetap lokal dan tetap bisa masuk saat direktori mati.
-- Orang yang dinonaktifkan atau dikeluarkan dari grup kehilangan sesinya dalam lima menit. Jika direktori tidak terjangkau, sesi tetap berjalan.
-- Administrator direktori mengubah instalasi, tetapi tidak akun lokal maupun pengaturan direktori.
-- Jika lisensi berakhir, masuk lewat direktori berhenti; akun lokal dan yang lain tetap berjalan. Token API dan Basic auth hanya untuk akun lokal.
+Pengaturan yang disimpan di halaman disimpan di `ldap.json` di direktori data
+(hanya bisa dibaca pengguna traffic66, karena berisi kata sandi akun layanan)
+dan sejak itu mengalahkan opsi baris perintah. **Uji** di halaman menjalankan
+proses masuk langkah demi langkah (koneksi, akun layanan, mencari pengguna,
+kata sandi, grup) dan menunjukkan di mana berhenti, sebelum apa pun disimpan.
+
+Begini proses masuk berjalan: akun layanan menemukan satu-satunya entri yang
+cocok dengan nama yang diketik (`sAMAccountName` atau `userPrincipalName` di AD, `uid` di
+OpenLDAP; akun AD yang dinonaktifkan tidak ditemukan), traffic66 memeriksa kata
+sandi dengan bind sebagai entri itu, lalu mencari orang tersebut di grup.
+Grup AD dihitung seberapa dalam pun bersarangnya. Nama yang ditemukan dua kali, kata
+sandi kosong, dan orang yang tidak ada di grup mana pun ditolak.
+
+- Nama yang juga merupakan akun lokal selalu berarti akun lokal; direktori
+  tidak ditanya. `admin` tetap lokal, dan itulah cara masuk ketika
+  direktori mati.
+- Pengguna direktori masuk dengan nama yang dimiliki direktori untuk mereka, jadi
+  `Alice` dan `alice@corp.example` adalah orang yang sama.
+- Orang yang dinonaktifkan atau dikeluarkan dari grup kehilangan sesinya dalam
+  lima menit. Jika direktori tidak bisa dijangkau, sesi tetap berjalan dan
+  proses masuk baru diberi tahu.
+- Administrator direktori boleh mengubah instalasi, tetapi tidak akun lokal
+  atau pengaturan direktori: keduanya tetap di tangan `admin` lokal.
+- Jika lisensi berakhir, masuk lewat direktori berhenti; akun lokal dan
+  semua hal lain tetap berjalan.
+- Cara masuk yang dipakai program (token API, autentikasi Basic) hanya untuk akun
+  lokal.
 
 ## 4. Kirim flow dari perangkat Anda
 
@@ -474,6 +511,10 @@ kecil bisa tersembunyi di balik sampling.
 
 **Batas lalu lintas (Enterprise, MSP).** Tambahkan baris `watch` ke inventaris agar diberi tahu saat lini produk atau satu alamat keluar dari batasnya: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Namanya adalah lini produk atau alamat; `max` dan `min` dalam bit per detik (dengan k, M, atau G); `surge` dan `drop` adalah persentase di atas atau di bawah waktu yang sama seminggu lalu; `dir` adalah `in`, `out`, atau `total` (bawaan); `for` adalah berapa menit batas harus bertahan, 5 sampai 60 (bawaan 10). Setiap batas yang dilanggar menjadi satu temuan (tinggi untuk batas bawah dan penurunan, sedang untuk batas atas dan lonjakan), dikirim ke kolektor seperti yang lain, dan temuan «kembali dalam batas» menyusul saat pulih. Tidak ada yang dilaporkan selama tidak ada flow yang masuk sama sekali. Lonjakan atau penurunan dinilai terhadap median jam yang sama dalam empat minggu terakhir (diperlukan minimal satu minggu sebelumnya dan acuan minimal 100 kbit/s). Temuan menyebut dengan siapa trafik itu (alamat dan port yang paling berubah), tetap satu temuan selama batas terlampaui, dan baru ditutup setelah trafik kembali dengan margin 10%; temuan «kembali dalam batas» menyebut lamanya dan puncaknya. Tab «Batas trafik» di halaman Integrasi menampilkan status tiap aturan, menyarankan batas dari 30 hari terakhir, dan mencoba batas pada 7 hari terakhir (Uji) sebelum ditambahkan.
 
+**Peringatan lewat email dan webhook (Enterprise, MSP).** Tab Peringatan trafik di halaman Integrasi dengan sendirinya mengawasi alamat tunggal yang paling sibuk dan mengirim email serta webhook ketika salah satunya naik atau turun tajam, dan tidak lebih. Alamat yang diawasi adalah VIP produk (alamat `vip=` dari baris `product`) yang jam tersibuknya dalam 7 hari terakhir mencapai kira-kira ambang (bawaan 3 Gbit/s); alamat ini dipilih ulang sekali sehari, yang tersibuk lebih dulu, paling banyak 200. Masing-masing dinilai sebagai aturan lonjakan atau penurunan: terhadap median jam yang sama dalam empat minggu terakhir, sehingga alamat yang sibuk pada siang hari dan sepi pada malam hari hanya dinilai pada jam-jam ketika biasanya di atas ambang. Bawaannya lonjakan 100 %, penurunan 50 %, bertahan 10 menit; keempat nilai bisa diubah. Paling banyak 30 pesan dikirim per jam (bisa diubah); peringatan di atas itu dihitung dan dirangkum dalam satu pesan ketika jamnya memungkinkan. Tidak ada pesan saat pulih. Penurunan tidak dilaporkan selama perangkat yang biasanya mengekspor pada jam itu (paling sedikit 1 % trafik pada jam yang sama seminggu sebelumnya) tidak mengirim catatan sama sekali, agar eksportir yang berhenti tidak terlihat seperti trafik yang turun. Alamat yang punya baris `watch` sendiri diserahkan ke baris itu. Email dikirim lewat server SMTP Anda (TLS, STARTTLS, atau tanpa enkripsi, dengan atau tanpa login); webhook mengirim JSON, atau pesan teks WeCom, DingTalk, Feishu, atau Slack (DingTalk dengan tanda tangan tidak didukung; gunakan pengaturan keamanan kata kunci atau IP-nya). **Uji** mengirim satu pesan lewat kedua jalur. Pengaturan disimpan di `notify.json` di direktori data, hanya bisa dibaca pengguna layanan, karena berisi kata sandi SMTP. Bila dibaca dengan token API, pengaturan hanya menampilkan host webhook, dan galat saat mengirim ke sana hanya menyebut host, karena alamat webhook obrolan memuat kuncinya. Alamat metadata mesin cloud (169.254.169.254 dan sisa 169.254.0.0/16, fd00:ec2::254, 100.100.100.200) ditolak sebagai server email atau webhook, juga bila sebuah nama mengarah ke sana, dan untuk webhook yang menjawab dengan pengalihan, jawaban itu dianggap hasilnya: pengalihan tidak diikuti. Pesan berbahasa Inggris.
+
+**Laporan terjadwal lewat email (Enterprise, MSP).** Tab Laporan terjadwal di halaman Integrasi mengirim lewat email halaman laporan hari, minggu (Senin sampai Minggu), atau bulan sebelumnya pada jam yang dipilih menurut jam server, lewat server email yang diatur di tab Peringatan trafik, ke penerimanya sendiri atau, bila tidak ada, ke penerima peringatan. Emailnya teks biasa: total, rata-rata, puncak, dan persentil ke-95 trafik, aliran dan host internal, persentil ke-95 dari 20 antarmuka tersibuk, host, aplikasi, dan negara/wilayah teratas, serta jumlah temuan menurut tingkat keparahan. Laporan pertama setelah diaktifkan adalah laporan periode penuh berikutnya. Laporan yang gagal dikirim dicoba lagi setengah jam kemudian, dan laporan yang jatuh tempo saat traffic66 berhenti dikirim saat program berjalan lagi, hanya untuk periode terakhir. **Kirim yang terakhir sekarang** langsung mengirim periode penuh terakhir. Pengaturan disimpan di `report-mail.json` di direktori data.
+
 ![Temuan: setiap langkah serangan, ditemukan melalui sampling sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>
@@ -501,7 +542,7 @@ menghapus data yang diimpor), atau unggah maksimal 3 file berukuran 50 MB di
 halaman itu. Satu file dianalisis pada satu waktu, masing-masing dalam
 database tersendiri: **Analisis** pada baris sebuah file menampilkannya di
 semua halaman, dan bilah di bagian atas beralih ke file lain. Analisis
-bekerja pada flow, bukan isi paket.
+bekerja pada flow, bukan isi paket. Fragmen IP tidak dirakit ulang: fragmen setelah yang pertama tidak membawa port dan tampil sebagai aliran tersendiri. Rentang waktu diambil dari cap waktu paket itu sendiri; pemanggil API mengirim `from` dan `to` yang mencakupnya.
 
 ![Analisis offline: file tangkapan beserta paket, flow, dan waktunya](images/sandbox.png)
 
@@ -607,11 +648,31 @@ alasannya.
 
 Di belakang reverse proxy, lihat [Reverse proxy](#reverse-proxy).
 
-Antarmuka web memakai HTTP biasa: di jaringan yang tidak tepercaya, gunakan
-`-addr 127.0.0.1:8066` di belakang proxy TLS (`caddy reverse-proxy --from traffic66.example.com --to
-127.0.0.1:8066`) atau tunnel SSH. Izinkan port UDP hanya dari perangkat
-Anda. Community SNMP disimpan sebagai teks biasa; gunakan community
-read-only.
+Instalasi baru menyajikan antarmuka web lewat HTTPS dengan sertifikat
+swatanda yang dibuatnya sendiri. Instalasi yang sudah ada mempertahankan
+skemanya saat diperbarui. Bagaimanapun, instalasi apa pun, terdaftar atau
+tidak, bisa menyajikan HTTPS sendiri:
+
+```
+traffic66 serve -tls                                  # a certificate kept in the data directory
+traffic66 serve -tls-cert fullchain.pem -tls-key key.pem   # your own
+```
+
+`-tls` membuat sertifikat untuk setiap nama yang dijawab mesin ini, menyimpannya
+di direktori data agar tidak berubah antar-restart, menggantinya sebulan
+sebelum kedaluwarsa, dan mencetak sidik jari SHA-256-nya saat mulai. Tidak ada
+yang memercayai sertifikat seperti itu, jadi browser memperingatkan sekali:
+periksa sidik jarinya, atau unduh `https://<host>:8066/tls.crt` dan tambahkan ke
+sertifikat tepercaya Anda. Kuncinya ditulis agar hanya bisa dibaca pemiliknya di
+sistem yang mendukungnya; di Windows kuncinya sama privatnya dengan direktori
+data, yang juga melindungi berkas kata sandi di sebelahnya. Proksi di depan juga
+bisa, bila Anda lebih suka menyimpan sertifikat di sana: biarkan antarmuka web
+di mesin ini (`-addr 127.0.0.1:8066`) di belakang `caddy reverse-proxy
+--from traffic66.example.com --to 127.0.0.1:8066`, atau akses lewat terowongan
+SSH. Yang sebaiknya dihindari adalah HTTP biasa di semua antarmuka, yang
+mengirim kata sandi dan cookie sesi melintasi jaringan tanpa enkripsi. Izinkan
+port UDP hanya dari perangkat Anda. Community SNMP disimpan dalam teks biasa;
+gunakan yang hanya-baca.
 
 HTTPS juga bisa dinyalakan di halaman: **Pengaturan → Sertifikat SSL**. Sertifikat swatanda tangan (dibuat di sini, berlaku setahun, memperbarui sendiri) dan sertifikat yang diunggah gratis di semua instalasi; sertifikat otomatis Let's Encrypt adalah fitur terdaftar. Port yang sama lalu menjawab HTTP dan HTTPS, dan HTTP dapat dialihkan ke HTTPS. Sertifikat otomatis memerlukan server ini dapat dijangkau dari internet publik: domain harus menunjuk ke server ini dan port 80 serta 443 harus sampai ke sini (teruskan port bila di belakang NAT) — tanpa itu otoritas tidak dapat memeriksa domain, jadi gunakan sertifikat swatanda tangan atau yang diunggah. Mematikan HTTPS di halaman menghapus sertifikat dan kunci yang tersimpan. Bila flag `-tls` diberikan, flag itu yang berlaku dan halaman hanya menampilkan sertifikat yang dipakai. Instalasi baru mulai dengan HTTPS dan sertifikat swatanda tangan; beralih ke HTTP polos di Pengaturan → Sertifikat SSL, atau mulai dengan `-http` untuk memaksa HTTP polos pada jalan ini. Instalasi yang sudah ada mempertahankan cara saat ini saat ditingkatkan.
 
@@ -651,7 +712,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` menampilkan has
 
 ### Memperbarui dan kembali
 
-Hentikan traffic66, buat cadangan direktori data, ganti berkas program, lalu jalankan lagi. Sebagai layanan Linux:
+Hentikan traffic66, cadangkan direktori data, ganti berkas program, lalu jalankan lagi. Sebagai layanan Linux:
 
 ```
 systemctl stop traffic66
@@ -660,25 +721,35 @@ tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/
 systemctl start traffic66
 ```
 
-**Cadangan.** Saat traffic66 berhenti, `traffic66 backup` menulis direktori data menjadi satu `.tar.gz` dengan SHA-256 untuk tiap berkas, lalu membacanya kembali sebelum disimpan. `-no-raw` tidak menyertakan rincian flow, bagian terbesar ukurannya; ringkasan, dan dengan itu total masa lalu dan angka tagihan, tetap di basis data. `traffic66 restore -check BERKAS` memeriksa snapshot kapan saja. `traffic66 restore BERKAS` (Tambahkan `-data DIREKTORI` hanya bila memakai direktori data khusus) memulihkannya ke direktori kosong; dengan `-force`, direktori yang berisi disisihkan, tidak pernah dihapus. Simpan snapshot di disk atau mesin lain.
+**Cadangan.** Saat traffic66 berhenti, `traffic66 backup` menulis direktori data sebagai satu `.tar.gz` dengan SHA-256 untuk setiap berkas, dan membacanya kembali sebelum menyimpannya. `-no-raw` tidak menyertakan detail aliran, yang merupakan sebagian besar ukurannya; ringkasan, sehingga total lampau dan angka penagihan, tetap ada di basis data. `traffic66 restore -check FILE` memeriksa snapshot kapan saja. `traffic66 restore FILE` memulihkannya ke direktori data bawaan bila direktori itu kosong (tambahkan `-data DIR` hanya untuk direktori khusus); dengan `-force`, direktori yang berisi sesuatu dipindahkan ke samping, tidak pernah dihapus. Simpan snapshot di disk atau mesin lain.
 
-Untuk kembali, hentikan traffic66 lalu kembalikan program lama dan pulihkan cadangannya. Sebuah versi tidak pernah menebak data yang ditulis dalam format lebih baru: ia berhenti dengan pesan yang menyebut versi penulisnya. Jalankan dengan direktori `-data` lain, atau kembali ke versi yang lebih baru. Setiap kali mulai, log mencatat bila data terakhir ditulis oleh versi lain.
+**Cadangan ke S3 sambil berjalan.** Dengan `-s3-bucket` dan `-s3-every`, traffic66 mencadangkan dirinya ke Amazon S3, atau ke penyimpanan yang kompatibel dengan S3 dengan `-s3-endpoint` (sebagian besar yang dihosting sendiri juga butuh `-s3-path-style`), tanpa berhenti: basis data disalin seperti keadaannya pada satu saat sementara pengumpulan terus berjalan, dan salinannya dikirim bersama berkas-berkas kecil (pengguna, lisensi, penagihan, sertifikat) sebagai satu `.tar.gz`. Setiap berkas aliran dikirim sekali; cadangan berikutnya menyebut berkas yang sudah dimiliki penyimpanan alih-alih mengirimnya lagi, sehingga setelah yang pertama sebuah cadangan mengirim basis data dan jam-jam yang ditutup sejak itu. Salinan basis data membutuhkan ruang kosong kira-kira sebesar ukurannya di disk data selama pencadangan, di luar ruang yang dijaga kosong oleh pelindung disk (`-min-free`); tanpa ruang itu pencadangan tidak dimulai. Cadangan dihitung dari yang terbaru di bucket, jadi restart tidak menundanya; cadangan yang terlambat dibuat beberapa menit setelah mulai, dan yang gagal dicoba lagi setengah jam kemudian. Setiap instalasi butuh folder sendiri (`-s3-prefix`): cadangan ke folder yang cadangan terakhirnya milik instalasi lain ditolak. Kredensial diambil dari `AWS_ACCESS_KEY_ID` dan `AWS_SECRET_ACCESS_KEY` (dan `AWS_SESSION_TOKEN` untuk yang sementara). `-s3-keep N` menyimpan N cadangan terbaru dan menghapus yang lebih lama, beserta setiap objek yang tidak dibutuhkan cadangan mana pun yang disimpan; tanpa opsi ini tidak ada yang dihapus. Berkas aliran di direktori arsip tidak dikirim. Cadangan berisi apa yang ada di direktori data, tanpa enkripsi: antara lain hash kata sandi, lisensi, kata sandi SMTP dan webhook peringatan, serta kunci privat sertifikat HTTPS; gunakan bucket yang hanya bisa dibaca instalasi ini, dengan enkripsi saat diam, dan endpoint `https://` (dengan endpoint `http://` biasa di mesin lain, saat mulai dan `traffic66 restore` akan memperingatkan bahwa cadangan melintasi jaringan tanpa enkripsi). `-s3-sse AES256` meminta penyimpanan mengenkripsi setiap cadangan dengan kunci yang dikelolanya, `-s3-sse aws:kms` dengan kunci KMS (`-s3-sse-kms-key`, atau bawaan akun); tanpa opsi ini berlaku bawaan bucket, yang di Amazon S3 adalah AES256. Penyimpanan yang dihosting sendiri menolaknya bila enkripsinya belum diatur. `traffic66 restore -s3-bucket BUCKET -s3-list` menampilkan daftar cadangan; `traffic66 restore -s3-bucket BUCKET` memulihkan yang terbaru (`-s3-backup NAME` yang lain) ke direktori data kosong, memeriksa setiap berkas terhadap SHA-256-nya sebelum apa pun dipasang di tempatnya.
 
-Setelah listrik padam atau `kill -9`, saat mulai berikutnya ringkasan beberapa jam terakhir dibangun ulang dari detail flow, sehingga tampilan 24 jam dan lebih lama tidak kehilangan apa pun, dan hal itu dicatat di log.
+Untuk kembali ke versi lama, hentikan traffic66, kembalikan program lama, lalu pulihkan cadangannya. Sebuah versi tidak pernah menebak data yang ditulis dalam format yang lebih baru: ia berhenti dengan pesan yang menyebut versi yang menulisnya. Jalankan dengan direktori `-data` lain, atau kembali ke versi yang lebih baru. Setiap kali mulai, program mencatat kapan data terakhir ditulis oleh versi lain.
+
+Setelah listrik padam atau `kill -9`, saat mulai berikutnya ringkasan beberapa jam terakhir dibangun ulang dari detail aliran, sehingga tampilan 24 jam atau lebih tidak kehilangan apa pun, dan hal itu dicatat.
 
 <a id="reverse-proxy"></a>
 
 ### Reverse proxy
 
-traffic66 menolak masuk dan perubahan dari halaman yang alamatnya tidak cocok dengan alamat yang dilihat traffic66, agar situs lain tidak bisa bertindak atas nama Anda. Di belakang reverse proxy, biarkan proxy meneruskan nama host dari peramban (header `Host`, `X-Forwarded-Host` atau `Forwarded`), atau beri tahu traffic66 alamat publiknya:
+traffic66 menolak proses masuk dan perubahan dari halaman yang alamatnya tidak cocok dengan alamat yang dilihat traffic66, agar situs lain tidak bisa bertindak atas nama Anda. Di belakang proksi balik, biarkan proksi meneruskan nama host browser (header `Host`, `X-Forwarded-Host`, atau `Forwarded`), atau beri tahu traffic66 alamat publiknya:
 
 ```
 traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
-Port bawaan (`:443` untuk https, `:80` untuk http) boleh ditulis atau dihilangkan. traffic66 harus berada di akar nama host-nya, bukan di bawah jalur seperti `/traffic66/`. Bila permintaan ditolak karena alasan ini, halaman masuk dan halaman lain menyebutkannya, bukan "kata sandi salah". Biarkan UI web hanya di mesin ini (`-addr 127.0.0.1:8066`) agar hanya bisa dicapai lewat proxy.
+Port bawaan (`:443` untuk https, `:80` untuk http) boleh ditulis atau tidak. traffic66 harus berada di akar nama host-nya, bukan di bawah jalur seperti `/traffic66/`. Bila permintaan ditolak karena alasan ini, halaman masuk dan halaman lain mengatakannya, bukan "kata sandi salah". Biarkan antarmuka web di mesin ini (`-addr 127.0.0.1:8066`) agar hanya bisa dicapai lewat proksi.
 
-Skema diteruskan dengan cara yang sama. Proxy yang mengakhiri HTTPS dan meneruskan dengan HTTP biasa menyatakannya dengan `X-Forwarded-Proto: https`; traffic66 lalu menandai cookie sesi sebagai Secure, mengirim HSTS bila sertifikatnya tepercaya, dan meloloskan permintaan itu ketika “HTTPS ketat” (Pengaturan → Sertifikat SSL) aktif. Header ini hanya dipercaya dari proxy di mesin yang sama (alamat loopback seperti `127.0.0.1`) dan dari yang disebut di `-trusted-proxies`, tidak dari pihak lain. Karena itu, proxy di mesin lain disebutkan di sana. `X-Forwarded-Host` dan `Forwarded` juga hanya dipercaya dari proxy yang sama, dan pada header yang memuat beberapa nilai, yang dipakai adalah nilai terakhir: itulah yang ditambahkan proxy di depan traffic66.
+Proses masuk yang gagal dihitung per akun dan per alamat klien: lima kegagalan dalam satu menit mengunci akun itu dari alamat itu selama satu menit, dan tidak akun lain. Bila terhubung langsung, alamat klien adalah alamat asal koneksi. Di belakang proksi setiap koneksi datang dari proksi itu sendiri, jadi sebut proksinya dengan `-trusted-proxies` dan suruh ia meneruskan `X-Forwarded-For`. traffic66 membaca header itu dari belakang, tempat setiap proksi menambahkan alamat asal yang menjangkaunya: alamat terakhir yang bukan salah satu proksi yang disebut adalah klien, sehingga alamat yang ditulis sendiri oleh klien ke header tidak dipercaya:
+
+```
+traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -trusted-proxies 127.0.0.1
+```
+
+Alamat tunggal maupun rentang CIDR bisa dipakai, dipisahkan koma (`-trusted-proxies 127.0.0.1,10.0.0.0/8`). Tanpa opsi ini, traffic66 tidak bisa membedakan pengguna di belakang proksi: kegagalan masuk ke satu akun dari mana pun di belakang proksi dijumlahkan di bawah alamat proksi, dan batas laju akun hanya-baca dibagi oleh semua orang di belakangnya. Sebut hanya proksi yang Anda kendalikan — header dari rekan tepercaya dipercaya tanpa pemeriksaan, jadi rekan yang sebenarnya bukan proksi Anda bisa menyebut alamat klien apa saja. Dari rekan lain header diabaikan, itulah sebabnya opsi ini mati secara bawaan.
+
+Skema diteruskan dengan cara yang sama. Proksi yang mengakhiri HTTPS dan meneruskan lewat HTTP biasa menyatakannya dengan `X-Forwarded-Proto: https`; traffic66 lalu menandai cookie sesi sebagai Secure, mengirim HSTS bila sertifikatnya tepercaya, dan meloloskan permintaan saat HTTPS ketat aktif (Pengaturan → Sertifikat SSL). Header itu dipercaya dari proksi di mesin yang sama (alamat loopback seperti `127.0.0.1`) dan dari yang disebut di `-trusted-proxies`, dan tidak dari rekan lain. `X-Forwarded-Host` dan `Forwarded` hanya dipercaya dari proksi yang sama, dan untuk header yang memuat beberapa nilai, yang terakhir yang berlaku: itulah yang ditambahkan proksi di depan traffic66. Karena itu proksi di mesin lain disebut di sana.
 
 **nginx** (bawaan `proxy_set_header Host $proxy_host;` mengirim alamat internal, jadi aturlah):
 
@@ -693,11 +764,12 @@ server {
         proxy_pass http://127.0.0.1:8066;
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-**Caddy** meneruskan nama host dengan sendirinya dan mengambil sertifikat untuknya:
+**Caddy** meneruskan nama host dengan sendirinya dan mendapatkan sertifikat untuknya:
 
 ```
 traffic66.example.com {
@@ -705,7 +777,7 @@ traffic66.example.com {
 }
 ```
 
-**Traefik** meneruskan nama host dengan sendirinya (`passHostHeader` aktif secara bawaan); konfigurasi dinamis untuk file provider:
+**Traefik** meneruskan nama host dengan sendirinya (`passHostHeader` aktif secara bawaan); konfigurasi dinamis untuk penyedia file:
 
 ```
 http:
@@ -743,7 +815,7 @@ scrape_configs:
 
 ### Bantuan baris perintah
 
-`traffic66 help` menampilkan daftar perintah; `traffic66 help <perintah>` atau `traffic66 <perintah> -h` menampilkan opsi suatu perintah beserta contoh.
+`traffic66 help` menampilkan daftar perintah; `traffic66 help <command>` atau `traffic66 <command> -h` menampilkan opsi sebuah perintah beserta contohnya.
 
 ```
 traffic66 help

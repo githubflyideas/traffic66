@@ -57,7 +57,7 @@ cd traffic66-linux-amd64
 ./traffic66
 ```
 
-Windows: giải nén `traffic66-windows-amd64.zip` rồi chạy `traffic66.exe` (nhấp đúp cũng được).
+Windows: giải nén `traffic66-windows-amd64.zip` rồi chạy `traffic66.exe`. Khi nhấp đúp, chương trình chạy sau một biểu tượng ở vùng thông báo: trình duyệt mở giao diện web, nhật ký ghi vào `traffic66.log` trong thư mục dữ liệu, và **Thoát** trong menu của biểu tượng sẽ dừng nó gọn gàng. Khi chạy từ terminal, chương trình chạy trong terminal đó và Ctrl+C sẽ dừng nó.
 
 macOS: trước tiên chạy `xattr -dr com.apple.quarantine .` trong thư mục đó.
 
@@ -66,6 +66,7 @@ Sau đó:
 - Giao diện web: `http://<IP máy chủ>:8066`. Lắng nghe trên mọi card mạng.
 - Đăng nhập: người dùng `admin`, mật khẩu `traffic66`. Lần đăng nhập đầu bắt buộc đặt mật khẩu mới.
 - Cho thiết bị gửi về IP máy chủ: sFlow UDP 6343, NetFlow v5/v9 UDP 2055, IPFIX UDP 4739 (mọi card mạng; mỗi cổng nhận mọi giao thức).
+- **Linux, tùy chọn:** không cần thay đổi gì trên hệ thống để bắt đầu. Nếu sau này `netstat -su` cho thấy lỗi bộ đệm nhận tăng dần khi tải cao, tăng `net.core.rmem_max` có thể giúp; lệnh nằm trong ví dụ dịch vụ Linux bên dưới.
 
 <a id="2-examples"></a>
 
@@ -86,7 +87,8 @@ Sau đó:
 | Collector chỉ trên một IP | `./traffic66 -listen sflow=10.0.0.5:6343,netflow=10.0.0.5:2055,ipfix=10.0.0.5:4739` |
 | Giao diện web trên IP và cổng chỉ định | `./traffic66 -addr 10.0.0.5:8080` |
 | Giao diện web chỉ trên máy này | `./traffic66 -addr 127.0.0.1:8066` |
-| Giao diện web qua HTTPS | `./traffic66 -tls` |
+| Giao diện web qua HTTPS | bật mặc định trên bản cài mới; `./traffic66 -tls` buộc bật |
+| Giao diện web qua HTTP thường | `./traffic66 -http` |
 | Thư mục dữ liệu | `./traffic66 -data /var/lib/traffic66` |
 | Giữ chi tiết flow 7 ngày | `./traffic66 -retention-days 7` |
 | Bộ nhớ: 20% RAM cho cơ sở dữ liệu | `./traffic66 -memory 0.20` |
@@ -230,7 +232,7 @@ MemoryMax=2G
 WantedBy=multi-user.target
 ```
 
-Khuyến nghị: tăng bộ đệm nhận UDP của nhân (dòng đầu tiên) để nhân không làm rơi datagram flow khi tải cao:
+Gợi ý về bộ đệm nhận trong [Bắt đầu nhanh](#1-quick-start) cũng áp dụng ở đây — không có nó, nhân hệ điều hành có thể bỏ các datagram luồng khi tải cao:
 
 ```
 echo 'net.core.rmem_max=16777216' | sudo tee /etc/sysctl.d/90-traffic66.conf && sudo sysctl --system
@@ -276,10 +278,12 @@ dữ liệu. Có thể làm điều tương tự trên máy chạy traffic66 b�
 | Xóa `alice` | `traffic66 passwd -user alice -delete` |
 | Liệt kê người dùng | `traffic66 passwd -list` |
 
-Thay đổi có hiệu lực ngay. Ngoài việc quản lý người dùng, mọi người dùng đều
-có quyền như nhau. Với script và container, `TRAFFIC66_PASSWORD=…` (hoặc `-password`) chỉ chấp nhận `-user`
-với mật khẩu đó trong lần chạy đó. Nhập sai mật khẩu năm lần trong một phút
-sẽ khóa địa chỉ đó trong một phút.
+Thay đổi có hiệu lực ngay. Ngoài việc quản lý người dùng, mọi người dùng có
+quyền như nhau. Với script và container, `TRAFFIC66_PASSWORD=…` (hoặc `-password`) trong lần chạy đó chỉ chấp nhận `-user`
+với mật khẩu ấy; các tài khoản trong tệp mật khẩu được giữ nguyên nhưng không
+dùng đến, và không thể đổi người dùng hay mật khẩu từ giao diện web hoặc
+`/api/users` (chúng trả lời `409 fixed`). Năm lần sai mật khẩu trong một phút sẽ chặn
+địa chỉ đó trong một phút.
 
 Tùy chọn `-password` cũng làm được như vậy cho một lần chạy, nhưng đã bị loại bỏ dần: mật khẩu trên dòng lệnh nhìn thấy được trong danh sách tiến trình, vì vậy hãy dùng `TRAFFIC66_PASSWORD` hoặc tệp mật khẩu. Điều này cũng áp dụng cho `traffic66 tui -password`.
 
@@ -298,15 +302,47 @@ TRAFFIC66_LDAP_PASSWORD='…' traffic66 serve \
   -ldap-group "CN=NetOps,OU=Groups,DC=corp,DC=example" \
   -ldap-admin-group "CN=NetOps-Admins,OU=Groups,DC=corp,DC=example"
 
-# OpenLDAP: -ldap-preset openldap
+# OpenLDAP: the same with -ldap-preset openldap
 ```
 
-Cài đặt lưu trên trang nằm trong `ldap.json` ở thư mục dữ liệu (chỉ người dùng chạy traffic66 đọc được vì chứa mật khẩu tài khoản dịch vụ) và từ đó được ưu tiên hơn các tùy chọn. **Kiểm tra** chạy đăng nhập từng bước và cho biết dừng ở đâu. Mọi tùy chọn có trong [hướng dẫn tiếng Anh](MANUAL.md#signing-in-with-ldap--active-directory).
+| Tùy chọn | |
+|---|---|
+| `-ldap` | `ldaps://host` (cổng 636), hoặc `ldap://host` (389), được mã hóa bằng StartTLS |
+| `-ldap-bind-dn` | một tài khoản dịch vụ được đọc người và nhóm; mật khẩu lấy từ `-ldap-bind-password-file`, `-ldap-bind-password-cmd` hoặc `TRAFFIC66_LDAP_PASSWORD` |
+| `-ldap-base` | nơi tìm người |
+| `-ldap-group` | thành viên được đăng nhập; để trống thì cho mọi người mà bộ lọc người dùng tìm thấy |
+| `-ldap-admin-group` | thành viên đăng nhập với quyền quản trị |
+| `-ldap-preset` | `ad` (mặc định) hoặc `openldap`: các bộ lọc bên dưới |
+| `-ldap-user-filter`, `-ldap-group-filter`, `-ldap-name-attr` | để đổi các bộ lọc của preset |
+| `-ldap-ca` | một tổ chức chứng thực PEM cho chứng chỉ của thư mục, khi của hệ thống không bao gồm |
+| `-ldap-insecure` | cho phép `ldap://` không có StartTLS; khi đó mật khẩu đi qua mạng không được mã hóa |
 
-- Tên trùng với tài khoản cục bộ luôn là tài khoản cục bộ. `admin` vẫn là cục bộ và vẫn vào được khi thư mục ngừng hoạt động.
-- Người bị vô hiệu hóa hoặc bị đưa ra khỏi nhóm mất phiên trong vòng năm phút. Khi không kết nối được thư mục, các phiên vẫn tiếp tục.
-- Quản trị viên từ thư mục thay đổi được cài đặt, nhưng không quản lý tài khoản cục bộ hay cài đặt thư mục.
-- Khi giấy phép hết hạn, đăng nhập bằng thư mục dừng; tài khoản cục bộ và mọi thứ khác vẫn chạy. Token API và Basic auth chỉ dành cho tài khoản cục bộ.
+Thiết lập lưu trên trang được giữ trong `ldap.json` ở thư mục dữ liệu (chỉ
+người dùng của traffic66 đọc được, vì nó chứa mật khẩu tài khoản dịch vụ) và từ
+đó được ưu tiên hơn các tùy chọn. **Chạy thử** trên trang thực hiện một lần đăng
+nhập từng bước (kết nối, tài khoản dịch vụ, tìm người dùng, mật khẩu, nhóm) và
+cho thấy nó dừng ở đâu, trước khi lưu bất cứ điều gì.
+
+Một lần đăng nhập diễn ra thế này: tài khoản dịch vụ tìm đúng một mục khớp với
+tên đã gõ (`sAMAccountName` hoặc `userPrincipalName` trên AD, `uid` trên
+OpenLDAP; tài khoản AD bị vô hiệu hóa không được tìm thấy), traffic66 kiểm tra
+mật khẩu bằng cách bind dưới mục đó, rồi tra người đó trong các nhóm.
+Nhóm AD được tính dù lồng sâu đến đâu. Tên tìm thấy hai lần, mật khẩu trống
+và người không thuộc nhóm nào đều bị từ chối.
+
+- Tên trùng với một tài khoản cục bộ luôn chỉ tài khoản cục bộ; thư mục không
+  được hỏi. `admin` luôn là cục bộ, và là cách vào khi thư mục ngừng hoạt động.
+- Người dùng thư mục đăng nhập bằng tên mà thư mục lưu cho họ, nên
+  `Alice` và `alice@corp.example` là cùng một người.
+- Ai bị vô hiệu hóa hoặc bị đưa ra khỏi nhóm sẽ mất phiên trong vòng
+  năm phút. Nếu không kết nối được thư mục, các phiên vẫn tiếp tục và
+  lần đăng nhập mới được báo điều đó.
+- Quản trị viên thư mục được thay đổi bản cài, nhưng không được đổi tài khoản
+  cục bộ hay thiết lập thư mục: những thứ đó do `admin` cục bộ giữ.
+- Nếu giấy phép hết hạn, đăng nhập bằng thư mục dừng lại; tài khoản cục bộ và
+  mọi thứ khác vẫn hoạt động.
+- Các cách đăng nhập mà chương trình dùng (token API, xác thực Basic) dành cho tài khoản
+  cục bộ.
 
 ## 4. Gửi luồng từ thiết bị
 
@@ -469,6 +505,10 @@ bị lọt qua do lấy mẫu.
 
 **Giới hạn lưu lượng (Enterprise, MSP).** Thêm các dòng `watch` vào kho thiết bị để được báo khi một dòng sản phẩm hoặc một địa chỉ vượt khỏi giới hạn: `watch Shop min=20M drop=50% for=10m`, `watch 203.0.113.10 dir=in max=2G`. Tên là dòng sản phẩm hoặc địa chỉ; `max` và `min` tính bằng bit mỗi giây (kèm k, M hoặc G); `surge` và `drop` là phần trăm cao hơn hoặc thấp hơn cùng thời điểm một tuần trước; `dir` là `in`, `out` hoặc `total` (mặc định); `for` là số phút giới hạn phải kéo dài, từ 5 đến 60 (mặc định 10). Mỗi giới hạn bị phá là một phát hiện (cao với ngưỡng dưới và sụt giảm, trung bình với ngưỡng trên và tăng vọt), được gửi tới bộ thu như các phát hiện khác, và khi hồi phục sẽ có thêm phát hiện «đã trở lại trong giới hạn». Không báo gì khi hoàn toàn không có flow nào đến. Tăng vọt hay sụt giảm được so với trung vị của cùng giờ trong bốn tuần gần nhất (cần ít nhất một tuần trước đó và mức cơ sở tối thiểu 100 kbit/s). Phát hiện ghi rõ lưu lượng đi với ai (các địa chỉ và cổng thay đổi nhiều nhất), vẫn là một phát hiện chừng nào giới hạn còn bị vượt, và chỉ đóng khi lưu lượng đã trở lại với biên 10%; phát hiện «đã trở lại trong giới hạn» ghi thời gian kéo dài và đỉnh. Thẻ «Giới hạn lưu lượng» ở trang Tích hợp cho thấy trạng thái từng quy tắc, gợi ý giới hạn từ 30 ngày gần nhất và chạy thử giới hạn trên 7 ngày gần nhất (Chạy thử) trước khi thêm.
 
+**Cảnh báo qua email và webhook (Enterprise, MSP).** Thẻ Cảnh báo lưu lượng ở trang Tích hợp tự theo dõi các địa chỉ đơn lẻ bận nhất và gửi một email cùng một webhook khi một trong số đó tăng vọt hoặc giảm mạnh, và không gì khác. Các địa chỉ được theo dõi là VIP sản phẩm (các địa chỉ `vip=` trong dòng `product`) có giờ bận nhất trong 7 ngày qua đạt khoảng ngưỡng (mặc định 3 Gbit/s); chúng được chọn lại mỗi ngày một lần, bận nhất trước, tối đa 200. Mỗi địa chỉ được đánh giá theo quy tắc tăng vọt hoặc giảm mạnh: so với trung vị của cùng thời điểm trong bốn tuần qua, nên một địa chỉ bận ban ngày và yên ắng ban đêm chỉ được đánh giá vào những giờ nó thường vượt ngưỡng. Mặc định là tăng 100 %, giảm 50 %, kéo dài 10 phút; cả bốn giá trị đều đổi được. Tối đa 30 tin nhắn được gửi mỗi giờ (đổi được); các cảnh báo vượt quá được đếm và gộp vào một tin khi giờ cho phép. Không gửi tin khi phục hồi. Không báo giảm khi một thiết bị thường xuất dữ liệu vào giờ đó (ít nhất 1 % lưu lượng vào cùng giờ một tuần trước) không gửi bản ghi nào, để một bộ xuất dữ liệu bị dừng không bị xem là lưu lượng giảm. Địa chỉ có dòng `watch` riêng thì để dòng đó xử lý. Email đi qua máy chủ SMTP của bạn (TLS, STARTTLS hoặc không mã hóa, có hoặc không đăng nhập); webhook gửi JSON, hoặc tin nhắn văn bản của WeCom, DingTalk, Feishu hay Slack (không hỗ trợ DingTalk có chữ ký; hãy dùng thiết lập bảo mật theo từ khóa hoặc IP của nó). **Chạy thử** gửi một tin qua cả hai đường. Thiết lập được lưu trong `notify.json` ở thư mục dữ liệu, chỉ người dùng dịch vụ đọc được, vì nó chứa mật khẩu SMTP. Khi đọc bằng token API, thiết lập chỉ hiện host của webhook, và lỗi khi gửi tới nó chỉ nêu host, vì địa chỉ webhook của ứng dụng chat chứa khóa của nó. Địa chỉ metadata của máy cloud (169.254.169.254 và phần còn lại của 169.254.0.0/16, fd00:ec2::254, 100.100.100.200) bị từ chối làm máy chủ email hay webhook, kể cả khi một tên dẫn tới đó, và với webhook trả lời bằng chuyển hướng, câu trả lời ấy được coi là kết quả: chuyển hướng không được đi theo. Tin nhắn bằng tiếng Anh.
+
+**Báo cáo định kỳ qua email (Enterprise, MSP).** Thẻ Báo cáo định kỳ ở trang Tích hợp gửi qua email trang báo cáo của ngày, tuần (thứ Hai đến Chủ nhật) hoặc tháng trước vào một giờ chọn theo đồng hồ máy chủ, qua máy chủ email thiết lập ở thẻ Cảnh báo lưu lượng, tới người nhận riêng của nó hoặc, nếu không có, tới người nhận cảnh báo. Email là văn bản thuần: tổng, trung bình, đỉnh và phân vị 95 của lưu lượng, các luồng và host nội bộ, phân vị 95 của 20 giao diện bận nhất, các host, ứng dụng và quốc gia/khu vực hàng đầu, cùng số phát hiện theo mức độ nghiêm trọng. Báo cáo đầu tiên sau khi bật là của kỳ trọn vẹn kế tiếp. Báo cáo gửi không được sẽ thử lại nửa giờ sau, và báo cáo đến hạn khi traffic66 đang dừng sẽ được gửi khi nó chạy lại, chỉ cho kỳ gần nhất. **Gửi bản gần nhất ngay** gửi ngay kỳ trọn vẹn gần nhất. Thiết lập được lưu trong `report-mail.json` ở thư mục dữ liệu.
+
 ![Phát hiện: từng bước của một cuộc tấn công, được phát hiện qua lấy mẫu sFlow 1:4096](images/findings.png)
 
 <a id="9-offline-pcap-terminal-ui-local-capture"></a>
@@ -496,7 +536,7 @@ liệu đã nhập), hoặc tải lên tối đa 3 file 50 MB ngay trên trang �
 chỉ phân tích một file, mỗi file trong một cơ sở dữ liệu riêng: **Phân tích**
 trên dòng của một file sẽ hiển thị file đó trên mọi trang, và thanh phía trên
 dùng để chuyển sang file khác. Công cụ làm việc trên luồng, không phải nội
-dung gói tin.
+dung gói tin. Các mảnh IP không được ghép lại: các mảnh sau mảnh đầu không mang cổng và hiện thành một luồng riêng. Khoảng thời gian lấy từ dấu thời gian của chính các gói; bên gọi API truyền `from` và `to` bao trùm khoảng đó.
 
 ![Phân tích ngoại tuyến: các file bắt gói tin cùng số gói, số luồng và thời gian](images/sandbox.png)
 
@@ -599,11 +639,28 @@ trước khi ghi; nếu bị từ chối sẽ có lý do.
 
 Khi đặt sau reverse proxy, xem [Reverse proxy](#reverse-proxy).
 
-Giao diện web dùng HTTP thuần: trên mạng không tin cậy, hãy dùng
-`-addr 127.0.0.1:8066` phía sau một proxy TLS (`caddy reverse-proxy --from traffic66.example.com --to
-127.0.0.1:8066`) hoặc một đường hầm SSH. Chỉ cho phép các cổng UDP từ thiết bị
-của bạn. Community SNMP được lưu dạng văn bản thuần; hãy dùng community chỉ
-đọc.
+Bản cài mới phục vụ giao diện web qua HTTPS bằng chứng chỉ tự ký do chính
+nó tạo. Bản cài đã có giữ nguyên giao thức khi nâng cấp. Dù thế nào, mọi bản
+cài, đã đăng ký hay chưa, đều có thể tự phục vụ HTTPS:
+
+```
+traffic66 serve -tls                                  # a certificate kept in the data directory
+traffic66 serve -tls-cert fullchain.pem -tls-key key.pem   # your own
+```
+
+`-tls` tạo một chứng chỉ cho mọi tên mà máy này trả lời, lưu nó trong thư mục
+dữ liệu để không đổi giữa các lần khởi động lại, thay nó một tháng trước khi
+hết hạn và in dấu vân tay SHA-256 của nó khi khởi động. Không ai tin một chứng
+chỉ như vậy, nên trình duyệt sẽ cảnh báo một lần: hãy kiểm tra dấu vân tay,
+hoặc tải `https://<host>:8066/tls.crt` và thêm vào các chứng chỉ tin cậy của
+bạn. Khóa được ghi chỉ chủ sở hữu đọc được ở nơi điều đó có ý nghĩa; trên
+Windows nó riêng tư như thư mục dữ liệu, cũng là thứ bảo vệ tệp mật khẩu bên
+cạnh. Đặt một proxy phía trước cũng được, nếu bạn muốn giữ chứng chỉ ở đó: để
+giao diện web trên máy này (`-addr 127.0.0.1:8066`) phía sau `caddy reverse-proxy
+--from traffic66.example.com --to 127.0.0.1:8066`, hoặc truy cập qua đường hầm
+SSH. Điều nên tránh là HTTP thường trên mọi giao diện, vì nó gửi mật khẩu và
+cookie phiên qua mạng ở dạng rõ. Chỉ cho phép các cổng UDP từ thiết bị của bạn.
+Community SNMP được lưu dạng văn bản rõ; hãy dùng community chỉ đọc.
 
 HTTPS cũng có thể bật ngay trong trang: **Cài đặt → Chứng chỉ SSL**. Chứng chỉ tự ký (tạo tại đây, hiệu lực một năm, tự gia hạn) và chứng chỉ tải lên đều miễn phí ở mọi bản cài; chứng chỉ tự động Let's Encrypt là tính năng đăng ký. Cùng một cổng khi đó trả lời cả HTTP và HTTPS, và HTTP có thể chuyển hướng sang HTTPS. Chứng chỉ tự động cần máy chủ này truy cập được từ internet công cộng: tên miền phải trỏ về nó và cổng 80 cùng 443 phải tới được nó (chuyển tiếp cổng nếu ở sau NAT) — không được thì cơ quan cấp không kiểm tra được tên miền, hãy dùng chứng chỉ tự ký hoặc tải lên. Tắt HTTPS trong trang sẽ xóa chứng chỉ và khóa đã lưu. Khi đã cho cờ `-tls` thì cờ đó thắng và trang chỉ hiển thị chứng chỉ đang dùng. Cài đặt mới bắt đầu với HTTPS và chứng chỉ tự ký; chuyển sang HTTP thuần trong Cài đặt → Chứng chỉ SSL, hoặc khởi động với `-http` để ép HTTP thuần cho lần chạy này. Cài đặt hiện có giữ nguyên cách hiện tại khi nâng cấp.
 
@@ -643,7 +700,7 @@ Windows (PowerShell): `Get-FileHash traffic66-windows-amd64.zip` in ra mã băm;
 
 ### Nâng cấp và quay lại
 
-Dừng traffic66, sao lưu thư mục dữ liệu, thay tệp chương trình rồi khởi động lại. Khi chạy như dịch vụ Linux:
+Dừng traffic66, sao lưu thư mục dữ liệu, thay tệp chương trình rồi khởi động lại. Với dịch vụ Linux:
 
 ```
 systemctl stop traffic66
@@ -652,25 +709,35 @@ tar xzf traffic66-linux-amd64.tar.gz && cp traffic66-linux-amd64/traffic66 /opt/
 systemctl start traffic66
 ```
 
-**Sao lưu.** Khi traffic66 đã dừng, `traffic66 backup` ghi thư mục dữ liệu thành một tệp `.tar.gz` kèm SHA-256 cho từng tệp, rồi đọc lại để kiểm tra trước khi giữ. `-no-raw` bỏ qua chi tiết luồng, phần lớn dung lượng; dữ liệu tổng hợp, và cả tổng số trong quá khứ lẫn số liệu tính cước, vẫn nằm trong cơ sở dữ liệu. `traffic66 restore -check TỆP` kiểm tra một bản sao bất cứ lúc nào. `traffic66 restore TỆP` (Chỉ thêm `-data THƯ_MỤC` khi dùng thư mục dữ liệu tùy chỉnh) khôi phục vào thư mục trống; với `-force`, thư mục đang có nội dung được dời sang bên, không bao giờ bị xóa. Hãy giữ bản sao trên ổ đĩa hoặc máy khác.
+**Sao lưu.** Khi traffic66 đã dừng, `traffic66 backup` ghi thư mục dữ liệu thành một `.tar.gz` với SHA-256 cho từng tệp, và đọc lại trước khi giữ. `-no-raw` bỏ qua chi tiết luồng, phần chiếm phần lớn dung lượng; các bản tổng hợp, và vì thế các tổng trước đây cùng số liệu tính cước, vẫn nằm trong cơ sở dữ liệu. `traffic66 restore -check FILE` kiểm tra một bản snapshot bất cứ lúc nào. `traffic66 restore FILE` khôi phục nó vào thư mục dữ liệu mặc định khi thư mục trống (chỉ thêm `-data DIR` cho thư mục tùy chỉnh); với `-force`, thư mục đang có nội dung được dời sang bên, không bao giờ bị xóa. Hãy giữ snapshot trên đĩa hoặc máy khác.
 
-Để quay lại, dừng traffic66 và đặt lại chương trình cũ và khôi phục bản sao lưu. Một phiên bản không bao giờ đoán dữ liệu ghi theo định dạng mới hơn: nó dừng với thông báo nêu phiên bản đã ghi. Hãy chạy nó với thư mục `-data` khác, hoặc quay về phiên bản mới hơn. Mỗi lần khởi động sẽ ghi nhật ký nếu dữ liệu lần cuối do phiên bản khác ghi.
+**Sao lưu lên S3 khi đang chạy.** Với `-s3-bucket` và `-s3-every`, traffic66 tự sao lưu lên Amazon S3, hoặc lên kho tương thích S3 với `-s3-endpoint` (hầu hết kho tự vận hành còn cần `-s3-path-style`), mà không dừng: cơ sở dữ liệu được sao chép đúng như tại một thời điểm trong khi việc thu thập vẫn tiếp tục, và bản sao được gửi cùng các tệp nhỏ (người dùng, giấy phép, tính cước, chứng chỉ) thành một `.tar.gz`. Mỗi tệp luồng chỉ gửi một lần; lần sao lưu sau liệt kê các tệp kho đã có thay vì gửi lại, nên sau lần đầu một bản sao lưu gửi cơ sở dữ liệu và những giờ đã đóng kể từ đó. Bản sao cơ sở dữ liệu cần khoảng ngần ấy dung lượng trống trên đĩa dữ liệu trong suốt lần sao lưu, ngoài phần mà cơ chế bảo vệ đĩa giữ trống (`-min-free`); không đủ chỗ thì sao lưu không bắt đầu. Các bản sao lưu được tính từ bản mới nhất trong bucket, nên khởi động lại không làm hoãn bản nào; bản quá hạn được thực hiện vài phút sau khi khởi động, và bản thất bại được thử lại sau nửa giờ. Mỗi bản cài cần một thư mục riêng (`-s3-prefix`): sao lưu vào thư mục mà bản sao lưu mới nhất thuộc về bản cài khác sẽ bị từ chối. Thông tin xác thực lấy từ `AWS_ACCESS_KEY_ID` và `AWS_SECRET_ACCESS_KEY` (và `AWS_SESSION_TOKEN` cho thông tin tạm thời). `-s3-keep N` giữ N bản mới nhất và xóa các bản cũ hơn, cùng mọi đối tượng không bản giữ lại nào cần; không có tùy chọn này thì không xóa gì. Tệp luồng trong thư mục lưu trữ không được gửi. Một bản sao lưu chứa những gì thư mục dữ liệu chứa, không mã hóa: trong đó có các hash mật khẩu, giấy phép, mật khẩu SMTP và webhook của cảnh báo, và khóa riêng của chứng chỉ HTTPS; hãy dùng bucket chỉ bản cài này đọc được, có mã hóa khi lưu trữ, và endpoint `https://` (với endpoint `http://` thường trên máy khác, lúc khởi động và `traffic66 restore` sẽ cảnh báo rằng bản sao lưu đi qua mạng không mã hóa). `-s3-sse AES256` yêu cầu kho mã hóa mỗi bản sao lưu bằng khóa do kho quản lý, `-s3-sse aws:kms` bằng một khóa KMS (`-s3-sse-kms-key`, hoặc khóa mặc định của tài khoản); không có tùy chọn này thì áp dụng mặc định của bucket, trên Amazon S3 là AES256. Kho tự vận hành sẽ từ chối nếu chưa thiết lập mã hóa. `traffic66 restore -s3-bucket BUCKET -s3-list` liệt kê các bản sao lưu; `traffic66 restore -s3-bucket BUCKET` khôi phục bản mới nhất (`-s3-backup NAME` cho bản khác) vào một thư mục dữ liệu trống, kiểm tra từng tệp theo SHA-256 trước khi đặt bất cứ thứ gì vào chỗ.
 
-Sau khi mất điện hoặc `kill -9`, lần khởi động sau dựng lại phần tổng hợp của vài giờ gần nhất từ chi tiết luồng, nên các chế độ xem 24 giờ trở lên không thiếu gì, và ghi điều đó vào nhật ký.
+Để quay lại phiên bản cũ, dừng traffic66, đặt lại chương trình cũ và khôi phục bản sao lưu. Một phiên bản không bao giờ đoán dữ liệu được ghi theo định dạng mới hơn: nó dừng với thông báo nêu phiên bản đã ghi. Hãy chạy nó với thư mục `-data` khác, hoặc quay lại phiên bản mới hơn. Mỗi lần khởi động đều ghi nhật ký thời điểm dữ liệu được phiên bản khác ghi lần cuối.
+
+Sau khi mất điện hoặc `kill -9`, lần khởi động sau dựng lại các bản tổng hợp của mấy giờ gần nhất từ chi tiết luồng, nên các chế độ xem 24 giờ trở lên không mất gì, và ghi nhật ký việc đó.
 
 <a id="reverse-proxy"></a>
 
 ### Reverse proxy
 
-traffic66 từ chối đăng nhập và thay đổi từ trang có địa chỉ không khớp với địa chỉ traffic66 thấy, để trang web khác không thể hành động thay bạn. Sau reverse proxy, hãy để proxy chuyển tiếp tên máy chủ mà trình duyệt dùng (header `Host`, `X-Forwarded-Host` hoặc `Forwarded`), hoặc cho traffic66 biết địa chỉ công khai của nó:
+traffic66 từ chối đăng nhập và thay đổi từ một trang có địa chỉ không khớp với địa chỉ traffic66 thấy, để trang web khác không thể hành động dưới danh nghĩa của bạn. Phía sau reverse proxy, hãy để proxy chuyển tiếp tên host của trình duyệt (header `Host`, `X-Forwarded-Host` hoặc `Forwarded`), hoặc cho traffic66 biết địa chỉ công khai của nó:
 
 ```
 traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com
 ```
 
-Cổng mặc định (`:443` cho https, `:80` cho http) có thể ghi hoặc bỏ. traffic66 phải ở gốc của tên máy chủ, không nằm dưới đường dẫn như `/traffic66/`. Khi yêu cầu bị từ chối vì lý do này, trang đăng nhập và các trang khác nói rõ, thay vì "sai mật khẩu". Hãy để giao diện web chỉ trên máy này (`-addr 127.0.0.1:8066`) để chỉ truy cập được qua proxy.
+Cổng mặc định (`:443` cho https, `:80` cho http) có thể ghi hoặc bỏ. traffic66 phải nằm ở gốc tên host của nó, không phải dưới một đường dẫn như `/traffic66/`. Khi một yêu cầu bị từ chối vì lý do này, trang đăng nhập và các trang khác sẽ nói rõ, thay vì "sai mật khẩu". Hãy để giao diện web trên máy này (`-addr 127.0.0.1:8066`) để chỉ truy cập được qua proxy.
 
-Giao thức cũng được chuyển tiếp theo cùng cách. Proxy kết thúc HTTPS rồi chuyển tiếp bằng HTTP thường sẽ báo điều đó bằng `X-Forwarded-Proto: https`; khi đó traffic66 gắn Secure cho cookie phiên, gửi HSTS khi chứng chỉ được tin cậy và cho yêu cầu đi qua khi bật “HTTPS nghiêm ngặt” (Cài đặt → Chứng chỉ SSL). Header này chỉ được tin từ proxy trên cùng máy (địa chỉ loopback như `127.0.0.1`) và từ các proxy ghi trong `-trusted-proxies`, không tin từ bất kỳ đối tác nào khác. Vì vậy proxy trên máy khác cần được ghi vào đó. `X-Forwarded-Host` và `Forwarded` cũng chỉ được tin từ chính các proxy đó, và khi một header liệt kê nhiều giá trị thì lấy giá trị cuối cùng: đó là giá trị proxy đứng trước traffic66 thêm vào.
+Đăng nhập thất bại được đếm theo tài khoản và theo địa chỉ client: năm lần thất bại trong một phút khóa riêng tài khoản đó từ riêng địa chỉ đó trong một phút, và không tài khoản nào khác. Khi kết nối trực tiếp, địa chỉ client là địa chỉ mà kết nối xuất phát. Phía sau proxy, mọi kết nối đều đến từ chính proxy, nên hãy nêu proxy bằng `-trusted-proxies` và cho nó chuyển tiếp `X-Forwarded-For`. traffic66 đọc header đó từ cuối, nơi mỗi proxy thêm địa chỉ mà nó được kết nối tới: địa chỉ cuối cùng không phải là một trong các proxy đã nêu là client, nên địa chỉ do chính client tự ghi vào header sẽ không được tin:
+
+```
+traffic66 serve -addr 127.0.0.1:8066 -public-url https://traffic66.example.com -trusted-proxies 127.0.0.1
+```
+
+Dùng được cả địa chỉ đơn lẫn dải CIDR, phân tách bằng dấu phẩy (`-trusted-proxies 127.0.0.1,10.0.0.0/8`). Không có tùy chọn này, traffic66 không phân biệt được người dùng phía sau proxy: đăng nhập thất bại vào một tài khoản từ bất cứ đâu sau proxy được cộng dồn dưới địa chỉ của proxy, và giới hạn tốc độ của tài khoản chỉ đọc bị mọi người phía sau dùng chung. Chỉ nêu các proxy bạn kiểm soát — header từ một bên tin cậy được tin mà không kiểm tra, nên một bên không thật sự là proxy của bạn có thể nêu bất kỳ địa chỉ client nào. Từ mọi bên khác header bị bỏ qua, vì thế tùy chọn này tắt theo mặc định.
+
+Giao thức cũng được chuyển tiếp như vậy. Proxy kết thúc HTTPS và chuyển tiếp bằng HTTP thường báo điều đó bằng `X-Forwarded-Proto: https`; khi đó traffic66 đánh dấu cookie phiên là Secure, gửi HSTS khi chứng chỉ của nó được tin cậy, và cho yêu cầu đi qua khi HTTPS nghiêm ngặt được bật (Cài đặt → Chứng chỉ SSL). Header đó được tin khi đến từ proxy trên cùng máy (địa chỉ loopback như `127.0.0.1`) và từ các proxy nêu trong `-trusted-proxies`, và không từ bên nào khác. `X-Forwarded-Host` và `Forwarded` chỉ được tin từ chính các proxy đó, và với header liệt kê nhiều giá trị, giá trị cuối cùng có hiệu lực: đó là giá trị do proxy đứng trước traffic66 thêm vào. Vì vậy proxy trên máy khác phải được nêu ở đó.
 
 **nginx** (mặc định `proxy_set_header Host $proxy_host;` gửi địa chỉ nội bộ, nên hãy đặt nó):
 
@@ -685,11 +752,12 @@ server {
         proxy_pass http://127.0.0.1:8066;
         proxy_set_header Host $http_host;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 }
 ```
 
-**Caddy** tự chuyển tiếp tên máy chủ và lấy chứng chỉ cho nó:
+**Caddy** tự chuyển tiếp tên host và lấy chứng chỉ cho nó:
 
 ```
 traffic66.example.com {
@@ -697,7 +765,7 @@ traffic66.example.com {
 }
 ```
 
-**Traefik** tự chuyển tiếp tên máy chủ (`passHostHeader` bật mặc định); cấu hình động cho file provider:
+**Traefik** tự chuyển tiếp tên host (`passHostHeader` bật theo mặc định); cấu hình động cho file provider:
 
 ```
 http:
@@ -735,7 +803,7 @@ scrape_configs:
 
 ### Trợ giúp dòng lệnh
 
-`traffic66 help` liệt kê các lệnh; `traffic66 help <lệnh>` hoặc `traffic66 <lệnh> -h` hiển thị tùy chọn của lệnh kèm ví dụ.
+`traffic66 help` liệt kê các lệnh; `traffic66 help <command>` hoặc `traffic66 <command> -h` hiển thị tùy chọn của một lệnh kèm ví dụ.
 
 ```
 traffic66 help
