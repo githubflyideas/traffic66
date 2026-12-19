@@ -8,7 +8,8 @@ heading is the version number.
 - **S3 backup housekeeping.** Deleting old backups now also removes the
   archived flow files none of the kept backups name. An upload or restore
   that stops half-way no longer leaves work waiting behind it, and a
-  plain object in an encrypted backup is refused instead of read as it is.
+  plain object in an encrypted backup is refused instead of read as it is,
+  and key derivation parameters read from a folder are bounded before use.
 
 - **Alert destinations are checked more thoroughly** before anything is
   sent, in every network setup. Error answers for HTTPS settings and

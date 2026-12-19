@@ -51,6 +51,25 @@ func TestUnwrapRefusesPlainWithSealer(t *testing.T) {
 	}
 }
 
+// Key derivation parameters that would allocate far beyond the folder's
+// own are refused before any work is done.
+func TestDeriveKeyRefusesOversizedParams(t *testing.T) {
+	salt := "00112233445566778899aabbccddeeff"
+	for _, p := range []cryptParams{
+		{KDF: "scrypt", N: 1 << 18, R: 8, P: 1, Salt: salt},
+		{KDF: "scrypt", N: 1 << 20, R: 32, P: 1, Salt: salt},
+	} {
+		if _, err := deriveKey("pass", p); err == nil {
+			t.Fatalf("n=%d r=%d accepted", p.N, p.R)
+		}
+	}
+	// the parameters traffic66 writes itself still derive
+	p := cryptParams{KDF: "scrypt", N: 1 << 16, R: 8, P: 1, Salt: salt}
+	if _, err := deriveKey("pass", p); err != nil {
+		t.Errorf("own parameters refused: %v", err)
+	}
+}
+
 // Closing a sealed reader given up on ends the writer behind it.
 func TestSealedReaderCloseEndsWriter(t *testing.T) {
 	s := &sealer{key: make([]byte, 32)}

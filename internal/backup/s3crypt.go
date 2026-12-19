@@ -76,7 +76,9 @@ func deriveKey(pass string, p cryptParams) ([]byte, error) {
 	if err != nil || len(salt) < 16 {
 		return nil, errors.New("encryption.json: the salt is not readable")
 	}
-	if p.KDF != "scrypt" || p.N < 1<<14 || p.N > 1<<20 || p.R < 1 || p.R > 32 || p.P < 1 || p.P > 16 {
+	// n*r bounds the memory scrypt allocates (about 128 bytes per unit):
+	// the parameters traffic66 writes are 2^19, and 2^20 is about 128 MiB.
+	if p.KDF != "scrypt" || p.N < 1<<14 || p.N > 1<<20 || p.R < 1 || p.R > 32 || p.P < 1 || p.P > 16 || p.N*p.R > 1<<20 {
 		return nil, fmt.Errorf("encryption.json: unsupported key derivation %s n=%d r=%d p=%d", p.KDF, p.N, p.R, p.P)
 	}
 	return scrypt.Key([]byte(pass), salt, p.N, p.R, p.P, 32)
