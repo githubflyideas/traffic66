@@ -281,7 +281,7 @@ Befehl (fügen Sie `-data …` hinzu, wenn traffic66 damit läuft):
 Benutzer dieselben Rechte. Für Skripte und Container nimmt `TRAFFIC66_PASSWORD=…` (oder `-password`) für diesen Lauf nur `-user`
 mit diesem Passwort an; die Konten in der Passwortdatei bleiben unverändert,
 werden aber nicht verwendet, und Benutzer und Passwörter lassen sich weder in
-der Weboberfläche noch über `/api/users` ändern (sie antworten `409 fixed`). Fünf falsche Passwörter in einer Minute sperren die
+der Weboberfläche noch über `/api/users` ändern (sie antworten `409 accounts_fixed`). Fünf falsche Passwörter in einer Minute sperren die
 Adresse für eine Minute.
 
 Die Option `-password` tut für einen Lauf dasselbe, ist aber veraltet: Ein Passwort auf der Kommandozeile ist in der Prozessliste sichtbar, verwenden Sie daher `TRAFFIC66_PASSWORD` oder die Passwortdatei. Dasselbe gilt für `traffic66 tui -password`.

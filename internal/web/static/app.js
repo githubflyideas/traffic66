@@ -317,11 +317,11 @@ function failText(res, j = {}) {
   if (c === 'cross_origin') return t('err.cross_origin');
   if (c === 'not_admin') return t('err.not_admin');
   if (c === 'bad_request') return t('err.bad_request') + (j.error && j.error !== 'bad request' ? ' (' + j.error + ')' : '');
-  if (c === 'file') return t('acct.err_file');
+  if (c === 'file_error') return t('acct.err_file_error');
   if (c === 'invoice_pending') return t('err.invoice_pending');
   if (c === 'overloaded') return t('err.overloaded');
   if (c === 'list_reserved') return t('thr.err_reserved');
-  if (c.startsWith('lic_')) return t('lic.err.' + c.slice(4), {d: ((j.detail || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0], e: j.detail || c});
+  if (c.startsWith('licence_')) return t('lic.err.' + c.slice(8), {d: ((j.detail || '').match(/\d{4}-\d{2}-\d{2}/) || [''])[0], e: j.detail || c});
   if (res.status >= 500) return t('err.server', {e: res.status + (c ? ' ' + c : '')});
   return j.message || j.error || res.statusText || String(res.status);
 }
@@ -1449,7 +1449,7 @@ async function ldapPanel(el) {
       name_attr: q('#ldNameAttr').value.trim(), user_group: q('#ldUserGroup').value.trim(), admin_group: q('#ldAdminGroup').value.trim(),
       timeout: +q('#ldTimeout').value || 5};
   };
-  const why = (r, j) => j.code === 'not_registered' ? t('ld.locked') : j.code === 'ldap_config' && j.message ? j.message : failText(r, j);
+  const why = (r, j) => j.code === 'not_registered' ? t('ld.locked') : j.code === 'bad_ldap_config' && j.message ? j.message : failText(r, j);
   q('#ldSave').onclick = async () => {
     const r = await fetch('/api/ldap', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body())});
     const j = await r.json().catch(() => ({}));
@@ -2689,7 +2689,7 @@ views.sandbox = async (el) => {
         x.onload = () => {
           if (x.status === 200) return done(true);
           let j = {}; try { j = JSON.parse(x.responseText); } catch (err) {}
-          msg(false, x.status === 413 ? (j.code === 'too_many_files' ? t('sb.too_many', {n: j.max_files || sbInfo.max_files}) : t('sb.too_big', {f: f.name, mb})) : j.code === 'not_capture' ? t('sb.not_capture', {f: f.name}) : (j.error || x.statusText)); done(false);
+          msg(false, x.status === 413 ? (j.code === 'too_many_files' ? t('sb.too_many', {n: j.max_files || sbInfo.max_files}) : t('sb.too_big', {f: f.name, mb})) : j.code === 'bad_capture_file' ? t('sb.not_capture', {f: f.name}) : (j.error || x.statusText)); done(false);
         };
         x.onerror = () => { msg(false, t('sb.failed')); done(false); };
         x.send(f);
@@ -2759,7 +2759,7 @@ views.account = async (el) => {
   const putUser = async (user, password, reset = false) => {
     const r = await fetch('/api/users', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({user, password, reset})});
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { say('#userMsg', false, j.code === 'user_limit' ? t('acct.err_user_limit', {n: nf(j.limit)}) : errText(j.code)); return false; }
+    if (!r.ok) { say('#userMsg', false, j.code === 'account_limit' ? t('acct.err_account_limit', {n: nf(j.limit)}) : errText(j.code)); return false; }
     toast(t('acct.added')); render(); return true;
   };
   const au = $('#addUser');
@@ -3267,7 +3267,7 @@ views.sources = async (el) => {
   const reblock = async (method, path, okMsg) => {
     const res = await fetch(path, {method});
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) { toast(j.code === 'no_collector' ? t('blk.no_collector') : (failText(res, j))); return; }
+    if (!res.ok) { toast(j.code === 'collector_not_running' ? t('blk.no_collector') : (failText(res, j))); return; }
     toast(okMsg);
     render();
   };
@@ -3276,7 +3276,7 @@ views.sources = async (el) => {
     if (!confirm(t('blk.confirm', {a}))) return;
     const res = await fetch('/api/sources/block', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({exporter: a})});
     const j = await res.json().catch(() => ({}));
-    if (!res.ok) { toast(j.code === 'no_collector' ? t('blk.no_collector') : (failText(res, j))); return; }
+    if (!res.ok) { toast(j.code === 'collector_not_running' ? t('blk.no_collector') : (failText(res, j))); return; }
     // The honest part: this stops a known nuisance, not somebody who does
     // not want to be stopped, so the message says where the real fix is.
     toast(t('blk.done_firewall', {a}));

@@ -30,7 +30,7 @@ func TestFailHidesDatabaseErrors(t *testing.T) {
 		{upstream("download: 404"), 502, "", "upstream"},
 		// the server's own failures
 		{errors.New("something unexpected"), 500, "", "internal"},
-		{&fs.PathError{Op: "open", Path: "/secret/path", Err: fs.ErrPermission}, 500, "", "file"},
+		{&fs.PathError{Op: "open", Path: "/secret/path", Err: fs.ErrPermission}, 500, "", "file_error"},
 		{errors.New("Out of Memory Error: failed to allocate data of size 64.0 MiB (256.0 MiB/256.0 MiB used)"), 503, "memory", "database"},
 		{errors.New("IO Error: Could not write file \"tmp/x.tmp\": No space left on device"), 503, "storage", "database"},
 		{errors.New("database/sql/driver: could not connect to database"), 503, "storage", "database"},

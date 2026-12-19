@@ -264,7 +264,7 @@ traffic66 以 Windows 服務執行：`Stop-Service traffic66` 和 Windows 關機
 | 刪除 `alice` | `traffic66 passwd -user alice -delete` |
 | 列出使用者 | `traffic66 passwd -list` |
 
-變更立即生效。除管理使用者外，所有使用者權限相同。用於指令稿和容器時，`TRAFFIC66_PASSWORD=…`（或 `-password`）使本次執行只接受 `-user` 及該密碼；密碼檔案裡的帳號保留但不使用，網頁和 `/api/users` 也不能管理使用者和密碼（回傳 `409 fixed`）。同一位址在一分鐘內輸錯五次密碼，會被封鎖一分鐘。
+變更立即生效。除管理使用者外，所有使用者權限相同。用於指令稿和容器時，`TRAFFIC66_PASSWORD=…`（或 `-password`）使本次執行只接受 `-user` 及該密碼；密碼檔案裡的帳號保留但不使用，網頁和 `/api/users` 也不能管理使用者和密碼（回傳 `409 accounts_fixed`）。同一位址在一分鐘內輸錯五次密碼，會被封鎖一分鐘。
 
 `-password` 選項也能做到同樣的事，但已棄用：命令列上的密碼在行程列表中看得到，請改用 `TRAFFIC66_PASSWORD` 或密碼檔案。`traffic66 tui -password` 亦然。
 

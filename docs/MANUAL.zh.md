@@ -264,7 +264,7 @@ traffic66 以 Windows 服务运行：`Stop-Service traffic66` 和 Windows 关机
 | 删除 `alice` | `traffic66 passwd -user alice -delete` |
 | 列出用户 | `traffic66 passwd -list` |
 
-更改立即生效。除管理用户外，所有用户权限相同。用于脚本和容器时，`TRAFFIC66_PASSWORD=…`（或 `-password`）使本次运行只接受 `-user` 及该密码；密码文件里的账号保留但不使用，网页和 `/api/users` 也不能管理用户和密码（返回 `409 fixed`）。同一地址在一分钟内输错五次密码，会被封禁一分钟。
+更改立即生效。除管理用户外，所有用户权限相同。用于脚本和容器时，`TRAFFIC66_PASSWORD=…`（或 `-password`）使本次运行只接受 `-user` 及该密码；密码文件里的账号保留但不使用，网页和 `/api/users` 也不能管理用户和密码（返回 `409 accounts_fixed`）。同一地址在一分钟内输错五次密码，会被封禁一分钟。
 
 `-password` 选项也能做到同样的事，但已弃用：命令行上的密码在进程列表中看得到，请改用 `TRAFFIC66_PASSWORD` 或密码文件。`traffic66 tui -password` 同样如此。
 

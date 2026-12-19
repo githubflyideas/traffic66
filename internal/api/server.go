@@ -827,7 +827,7 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			}
 			if !ok {
 				s.fails.fail(ip, u)
-				writeErr(w, http.StatusUnauthorized, "login", nil)
+				writeErr(w, http.StatusUnauthorized, "not_signed_in", nil)
 				return
 			}
 			s.fails.ok(ip, u)
@@ -890,7 +890,7 @@ func (s *Server) auth(next http.HandlerFunc) http.Handler {
 			}
 			s.mu.Unlock()
 		}
-		writeErr(w, http.StatusUnauthorized, "login", nil)
+		writeErr(w, http.StatusUnauthorized, "not_signed_in", nil)
 	})
 }
 
@@ -1136,7 +1136,7 @@ var errMessages = map[string]string{
 	"bad_range":             "bad range",
 	"list_reserved":         "every entry of the list is in private or reserved space (such as 10.0.0.0/8), which is never a threat",
 	"month_open":            "the month has not ended yet",
-	"busy":                  "another trial is running; try again in a moment",
+	"trial_busy":            "another trial is running; try again in a moment",
 	"overloaded":            "the server is busy with other queries; try again in a few seconds",
 	"bad_watch":             "invalid traffic limit",
 	"bad_request":           "bad request",
@@ -1147,49 +1147,49 @@ var errMessages = map[string]string{
 	"bad_ip":                "not an IP address, IP list or CIDR range",
 	"bad_limit":             "bad row limit or offset",
 	"change_password":       "password change required",
-	"brand_invalid":         "the product name or address is not valid",
+	"bad_brand":             "the product name or address is not valid",
 	"cross_origin":          "cross-origin request refused",
 	"database":              "database error",
 	"directory_account":     "this account's password is changed in the directory",
 	"directory_unavailable": "the directory could not be reached",
-	"default":               "the password must not be the default one",
-	"exists":                "already exists",
-	"user_limit":            "the account limit of this edition is reached",
-	"file":                  "file error",
+	"default_password":      "the password must not be the default one",
+	"already_exists":        "already exists",
+	"account_limit":         "the account limit of this edition is reached",
+	"file_error":            "file error",
 	"internal":              "internal server error",
 	"unavailable":           "not available on this installation",
 	"upstream":              "a service this request depends on failed",
 	"token_expired":         "the token has expired",
 	"file_limit":            "file limit exceeded",
-	"fixed":                 "accounts are fixed by the command line",
+	"accounts_fixed":        "accounts are fixed by the command line",
 	"last_user":             "this is the only user; add another user first",
-	"ldap_config":           "the directory settings are not valid",
-	"lic_bad_signature":     "the licence signature does not verify",
-	"lic_expired":           "the licence has expired",
-	"lic_invalid":           "the licence is not valid",
-	"lic_key_disabled":      "the licence key is disabled",
-	"lic_no_keys":           "this release carries no licence keys",
-	"lic_not_issued":        "the licence was not issued for this product",
-	"lic_other_install":     "the licence was issued for another installation",
-	"lic_unavailable":       "no licence state on this installation",
-	"lic_unknown_key":       "the licence was signed by an unknown key",
-	"lic_unreadable":        "the licence could not be read",
-	"lic_unsigned":          "the licence is not signed",
-	"login":                 "sign-in failed",
+	"bad_ldap_config":       "the directory settings are not valid",
+	"licence_bad_signature": "the licence signature does not verify",
+	"licence_expired":       "the licence has expired",
+	"licence_invalid":       "the licence is not valid",
+	"licence_key_disabled":  "the licence key is disabled",
+	"licence_no_keys":       "this release carries no licence keys",
+	"licence_not_issued":    "the licence was not issued for this product",
+	"licence_other_install": "the licence was issued for another installation",
+	"licence_unavailable":   "no licence state on this installation",
+	"licence_unknown_key":   "the licence was signed by an unknown key",
+	"licence_unreadable":    "the licence could not be read",
+	"licence_unsigned":      "the licence is not signed",
+	"not_signed_in":         "not signed in",
 	"method_not_allowed":    "method not allowed",
-	"no_collector":          "no collector is running",
-	"no_object":             "no billing object given",
-	"no_token":              "no such token",
-	"no_user":               "no such user",
+	"collector_not_running": "no collector is running",
+	"object_required":       "no billing object given",
+	"token_not_found":       "no such token",
+	"user_not_found":        "no such user",
 	"readonly_unreadable":   "the read-only role file cannot be read; fix or remove it first",
 	"not_admin":             "administrator only",
 	"not_blocked":           "not blocked",
-	"not_capture":           "not a capture file: use .pcap or .pcapng",
+	"bad_capture_file":      "not a capture file: use .pcap or .pcapng",
 	"not_found":             "not found",
 	"not_registered":        "not registered",
 	"rate_limited":          "rate limited",
 	"readonly_scope":        "outside this read-only account's scope",
-	"self":                  "you cannot delete your own account",
+	"cannot_delete_self":    "you cannot delete your own account",
 	"session_required":      "API tokens are managed from a signed-in session, not with a token",
 	"storage_unhealthy":     "storage unhealthy",
 	"token_invalid":         "invalid token",
@@ -1198,11 +1198,11 @@ var errMessages = map[string]string{
 	"too_many_files":        "too many files",
 	"too_many_logins":       "too many sign-in attempts",
 	"login_busy":            "sign-in is busy; try again in a moment",
-	"too_short":             "password too short",
-	"unknown_product":       "no such product line",
-	"unknown_pool":          "no such billing pool",
-	"unknown_group":         "no such IP group",
-	"wrong_old":             "the current password is wrong",
+	"password_too_short":    "password too short",
+	"product_not_found":     "no such product line",
+	"pool_not_found":        "no such billing pool",
+	"group_not_found":       "no such IP group",
+	"wrong_password":        "the current password is wrong",
 }
 
 // writeErr answers with the family's one error shape: {"error", "code"}
@@ -1320,7 +1320,7 @@ func failAs(w http.ResponseWriter, err error, input bool) {
 		// a file could not be read or written: the reason goes to the log,
 		// not the server's paths to the browser
 		log.Printf("api: %v", err)
-		writeErr(w, http.StatusInternalServerError, "file", nil)
+		writeErr(w, http.StatusInternalServerError, "file_error", nil)
 		return
 	}
 	var se *os.SyscallError

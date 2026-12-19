@@ -284,7 +284,7 @@ Les changements s'appliquent aussitôt. Hormis la gestion des utilisateurs, tous
 les utilisateurs ont les mêmes droits. Pour les scripts et les conteneurs, `TRAFFIC66_PASSWORD=…` (ou `-password`) n'accepte pour cette exécution que `-user`
 avec ce mot de passe ; les comptes du fichier de mots de passe restent intacts
 mais ne servent pas, et les utilisateurs et mots de passe ne peuvent être modifiés
-ni dans l'interface web ni par `/api/users` (ils répondent `409 fixed`). Cinq mauvais mots de passe en une minute bloquent
+ni dans l'interface web ni par `/api/users` (ils répondent `409 accounts_fixed`). Cinq mauvais mots de passe en une minute bloquent
 l'adresse pendant une minute.
 
 L'option `-password` fait la même chose pour un lancement, mais elle est déconseillée : un mot de passe sur la ligne de commande se voit dans la liste des processus, utilisez donc `TRAFFIC66_PASSWORD` ou le fichier de mots de passe. Il en va de même pour `traffic66 tui -password`.

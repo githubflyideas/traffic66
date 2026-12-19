@@ -283,7 +283,7 @@ Los cambios se aplican al momento. Salvo la gestión de usuarios, todos los
 usuarios tienen los mismos derechos. Para scripts y contenedores, `TRAFFIC66_PASSWORD=…` (o `-password`) acepta en esa ejecución solo `-user`
 con esa contraseña; las cuentas del archivo de contraseñas quedan intactas pero
 no se usan, y los usuarios y contraseñas no se pueden cambiar desde la interfaz
-web ni con `/api/users` (responden `409 fixed`). Cinco contraseñas erróneas en un minuto bloquean la
+web ni con `/api/users` (responden `409 accounts_fixed`). Cinco contraseñas erróneas en un minuto bloquean la
 dirección durante un minuto.
 
 La opción `-password` hace lo mismo para una ejecución, pero está obsoleta: una contraseña en la línea de comandos se ve en la lista de procesos, así que use `TRAFFIC66_PASSWORD` o el archivo de contraseñas. Lo mismo vale para `traffic66 tui -password`.

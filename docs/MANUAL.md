@@ -264,7 +264,7 @@ Changes apply at once. Apart from managing users, all users have the same
 rights. For scripts and containers, `TRAFFIC66_PASSWORD=…` (or `-password`) accepts only `-user`
 with that password for that run; the accounts in the password file are left
 alone but not used, and users and passwords cannot be changed from the web
-UI or `/api/users` (they answer `409 fixed`). Five wrong passwords in a minute block the
+UI or `/api/users` (they answer `409 accounts_fixed`). Five wrong passwords in a minute block the
 address for a minute.
 
 The `-password` option does the same for one run, but it is deprecated: a password on the command line is visible in the process list, so use `TRAFFIC66_PASSWORD` or the password file instead. The same goes for `traffic66 tui -password`.

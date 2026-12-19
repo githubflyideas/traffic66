@@ -71,7 +71,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 // accounts returns the password file when it can be changed from here.
 func (s *Server) accounts(w http.ResponseWriter) *auth.FileChecker {
 	if s.Accounts == nil || s.Accounts.Fixed() || s.DataDir == "" {
-		writeErr(w, http.StatusConflict, "fixed", nil)
+		writeErr(w, http.StatusConflict, "accounts_fixed", nil)
 		return nil
 	}
 	return s.Accounts
@@ -79,10 +79,10 @@ func (s *Server) accounts(w http.ResponseWriter) *auth.FileChecker {
 
 func checkNew(pw string) error {
 	if len([]rune(pw)) < auth.MinLength {
-		return errors.New("too_short")
+		return errors.New("password_too_short")
 	}
 	if pw == auth.DefaultPassword {
-		return errors.New("default")
+		return errors.New("default_password")
 	}
 	return nil
 }
@@ -112,7 +112,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	if u == "" || !s.checkPassword(u, in.Old) {
 		s.fails.fail(ip, u)
 		s.audit("password change failed user=%s from=%s", u, ip)
-		writeErr(w, http.StatusForbidden, "wrong_old", nil)
+		writeErr(w, http.StatusForbidden, "wrong_password", nil)
 		return
 	}
 	s.fails.ok(ip, u)
@@ -214,18 +214,18 @@ func (s *Server) putUser(w http.ResponseWriter, r *http.Request) {
 	switch exists := s.hasUser(in.User); {
 	case exists && !in.Reset:
 		s.acctMu.Unlock()
-		writeErr(w, http.StatusConflict, "exists", nil)
+		writeErr(w, http.StatusConflict, "already_exists", nil)
 		return
 	case !exists && in.Reset:
 		s.acctMu.Unlock()
-		writeErr(w, http.StatusNotFound, "no_user", nil)
+		writeErr(w, http.StatusNotFound, "user_not_found", nil)
 		return
 	case !exists && s.Accounts != nil:
 		// accounts already over the limit keep working; only adding one
 		// more is refused
 		if n := s.userLimit(); n > 0 && len(s.Accounts.Users()) >= n {
 			s.acctMu.Unlock()
-			writeErr(w, http.StatusForbidden, "user_limit", map[string]any{"limit": n})
+			writeErr(w, http.StatusForbidden, "account_limit", map[string]any{"limit": n})
 			return
 		}
 	}
@@ -281,7 +281,7 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 		u = in.User
 	}
 	if u == userOf(r) {
-		writeErr(w, http.StatusBadRequest, "self", nil)
+		writeErr(w, http.StatusBadRequest, "cannot_delete_self", nil)
 		return
 	}
 	s.acctMu.Lock()
@@ -289,7 +289,7 @@ func (s *Server) deleteUser(w http.ResponseWriter, r *http.Request) {
 	s.acctMu.Unlock()
 	if err != nil {
 		if errors.Is(err, auth.ErrNoUser) {
-			writeErr(w, http.StatusNotFound, "no_user", nil)
+			writeErr(w, http.StatusNotFound, "user_not_found", nil)
 			return
 		}
 		if errors.Is(err, auth.ErrLastUser) {

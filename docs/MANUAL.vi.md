@@ -282,7 +282,7 @@ Thay đổi có hiệu lực ngay. Ngoài việc quản lý người dùng, mọ
 quyền như nhau. Với script và container, `TRAFFIC66_PASSWORD=…` (hoặc `-password`) trong lần chạy đó chỉ chấp nhận `-user`
 với mật khẩu ấy; các tài khoản trong tệp mật khẩu được giữ nguyên nhưng không
 dùng đến, và không thể đổi người dùng hay mật khẩu từ giao diện web hoặc
-`/api/users` (chúng trả lời `409 fixed`). Năm lần sai mật khẩu trong một phút sẽ chặn
+`/api/users` (chúng trả lời `409 accounts_fixed`). Năm lần sai mật khẩu trong một phút sẽ chặn
 địa chỉ đó trong một phút.
 
 Tùy chọn `-password` cũng làm được như vậy cho một lần chạy, nhưng đã bị loại bỏ dần: mật khẩu trên dòng lệnh nhìn thấy được trong danh sách tiến trình, vì vậy hãy dùng `TRAFFIC66_PASSWORD` hoặc tệp mật khẩu. Điều này cũng áp dụng cho `traffic66 tui -password`.

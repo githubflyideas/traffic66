@@ -294,7 +294,7 @@ func (s *Server) createReadonly(w http.ResponseWriter, r *http.Request) {
 	s.acctMu.Lock()
 	if s.hasUser(in.User) {
 		s.acctMu.Unlock()
-		writeErr(w, http.StatusConflict, "exists", nil)
+		writeErr(w, http.StatusConflict, "already_exists", nil)
 		return
 	}
 	if err := auth.Set(s.DataDir, in.User, in.Password); err != nil {
@@ -362,7 +362,7 @@ func (s *Server) updateReadonly(w http.ResponseWriter, r *http.Request) {
 	}
 	s.roMu.Unlock()
 	if !found {
-		writeErr(w, http.StatusNotFound, "no_user", nil)
+		writeErr(w, http.StatusNotFound, "user_not_found", nil)
 		return
 	}
 	if err != nil {
@@ -391,7 +391,7 @@ func (s *Server) resetReadonlyPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if listed, _ := s.roListed(in.User); !listed {
-		writeErr(w, http.StatusNotFound, "no_user", nil)
+		writeErr(w, http.StatusNotFound, "user_not_found", nil)
 		return
 	}
 	if err := checkNew(in.Password); err != nil {
@@ -421,7 +421,7 @@ func (s *Server) deleteReadonly(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if listed, _ := s.roListed(u); !listed {
-		writeErr(w, http.StatusNotFound, "no_user", nil)
+		writeErr(w, http.StatusNotFound, "user_not_found", nil)
 		return
 	}
 	s.acctMu.Lock()

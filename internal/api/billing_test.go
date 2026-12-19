@@ -100,9 +100,9 @@ func TestBillingGateAndFigures(t *testing.T) {
 		t.Errorf("single VIP bytes = %d, want 15000", out.Bytes)
 	}
 	for path, code := range map[string]string{
-		"/api/billing?product=Nope&" + billingWindow(ts):      "unknown_product",
+		"/api/billing?product=Nope&" + billingWindow(ts):      "product_not_found",
 		"/api/billing?vip=203.0.113.999&" + billingWindow(ts): "bad_vip",
-		"/api/billing?" + billingWindow(ts):                   "no_object",
+		"/api/billing?" + billingWindow(ts):                   "object_required",
 	} {
 		w = httptest.NewRecorder()
 		s.billing(w, httptest.NewRequest("GET", path, nil))

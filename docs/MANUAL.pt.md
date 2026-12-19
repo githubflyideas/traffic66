@@ -282,7 +282,7 @@ As alterações valem na hora. Fora a gestão de usuários, todos os usuários t
 os mesmos direitos. Para scripts e contêineres, `TRAFFIC66_PASSWORD=…` (ou `-password`) aceita naquela execução só `-user`
 com essa senha; as contas do arquivo de senhas ficam intactas, mas não são
 usadas, e usuários e senhas não podem ser alterados pela interface web nem por
-`/api/users` (eles respondem `409 fixed`). Cinco senhas erradas em um minuto bloqueiam o
+`/api/users` (eles respondem `409 accounts_fixed`). Cinco senhas erradas em um minuto bloqueiam o
 endereço por um minuto.
 
 A opção `-password` faz o mesmo para uma execução, mas está obsoleta: uma senha na linha de comando aparece na lista de processos, por isso use `TRAFFIC66_PASSWORD` ou o arquivo de senhas. O mesmo vale para `traffic66 tui -password`.

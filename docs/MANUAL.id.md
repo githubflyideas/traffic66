@@ -282,7 +282,7 @@ Perubahan langsung berlaku. Selain mengelola pengguna, semua pengguna punya
 hak yang sama. Untuk skrip dan kontainer, `TRAFFIC66_PASSWORD=…` (atau `-password`) pada jalannya itu hanya menerima `-user`
 dengan kata sandi tersebut; akun di berkas kata sandi dibiarkan tetapi tidak
 dipakai, dan pengguna serta kata sandi tidak bisa diubah dari antarmuka web
-maupun `/api/users` (keduanya menjawab `409 fixed`). Lima kata sandi salah dalam satu menit memblokir
+maupun `/api/users` (keduanya menjawab `409 accounts_fixed`). Lima kata sandi salah dalam satu menit memblokir
 alamat tersebut selama satu menit.
 
 Opsi `-password` melakukan hal yang sama untuk satu kali jalan, tetapi sudah tidak dianjurkan: kata sandi di baris perintah terlihat di daftar proses, jadi gunakan `TRAFFIC66_PASSWORD` atau berkas kata sandi. Hal yang sama berlaku untuk `traffic66 tui -password`.
