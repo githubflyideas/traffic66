@@ -1,7 +1,7 @@
 name: restore 2.32.0
 
 # Once: publishes the 2.32.0 packages here again, byte for byte, from the
-# source repository's release. Delete this file afterwards.
+# branch they were put on. Delete the branch and this file afterwards.
 on:
   workflow_dispatch:
 
@@ -12,13 +12,14 @@ jobs:
   restore:
     runs-on: ubuntu-24.04
     steps:
-      - name: Fetch the packages and check them
-        env:
-          GH_TOKEN: ${{ secrets.SRC_TOKEN }}
+      - uses: actions/checkout@v5
+        with:
+          ref: claude/t66-evolution-un2che
+          path: packages
+      - name: Check the packages
         run: |
-          [ -n "$GH_TOKEN" ] || { echo "::error::the SRC_TOKEN secret is missing"; exit 1; }
           mkdir dist
-          gh release download v2.32.0 -R githubflyideas/traffic66-src -D dist
+          cp packages/SHA256SUMS packages/traffic66-* dist/
           cd dist
           echo "d19f57a5d773e2ed899865a01d3e5178c6396e44908653dfbf948f0287f24c32  SHA256SUMS" | sha256sum -c
           sha256sum -c SHA256SUMS
