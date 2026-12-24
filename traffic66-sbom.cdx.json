@@ -1,0 +1,286 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:91635059-a3f4-402b-b66a-6650c95d6efd",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-22T03:26:27Z",
+    "tools": [
+      {
+        "vendor": "CycloneDX",
+        "name": "cyclonedx-gomod",
+        "version": "v1.12.0",
+        "hashes": [
+          {
+            "alg": "MD5",
+            "content": "8e80d6d411a4ba1e3d6d3a3c88d43967"
+          },
+          {
+            "alg": "SHA-1",
+            "content": "384dd510be8abd09ccab1e94d05cd6cbc0c59d29"
+          },
+          {
+            "alg": "SHA-256",
+            "content": "3d89b32d63cb9bc25368c741ab90467767f8ec9bb028954879f4232ce537de00"
+          },
+          {
+            "alg": "SHA-384",
+            "content": "f064b21b1cf1a3649d49724d506ab40d3884d0532b4ecc4720025ea1af323b616639487513925392e63e21dd323b834b"
+          },
+          {
+            "alg": "SHA-512",
+            "content": "508ef5787c1db11097327941d82aab3c063eaf42461bf0539a9dfb12c902a8c78d7a9db142732fb8cf36c63de40b140a5f48cd770e3ea400cd6dc7bb46deb802"
+          }
+        ],
+        "externalReferences": [
+          {
+            "url": "https://github.com/CycloneDX/cyclonedx-gomod",
+            "type": "vcs"
+          },
+          {
+            "url": "https://cyclonedx.org",
+            "type": "website"
+          }
+        ]
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:golang/github.com/githubflyideas/traffic66@2.32.0?type=module#cmd/traffic66",
+      "type": "application",
+      "name": "github.com/githubflyideas/traffic66",
+      "version": "2.32.0",
+      "purl": "pkg:golang/github.com/githubflyideas/traffic66@2.32.0?goarch=amd64\u0026goos=linux\u0026type=module#cmd/traffic66",
+      "externalReferences": [
+        {
+          "url": "https://github.com/githubflyideas/traffic66",
+          "type": "vcs"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "cdx:gomod:binary:hash:MD5",
+        "value": "e7322c820cf219096da33fda236db9f2"
+      },
+      {
+        "name": "cdx:gomod:binary:hash:SHA-1",
+        "value": "de468bc74a67afb2027b151e959d7f50b272741f"
+      },
+      {
+        "name": "cdx:gomod:binary:hash:SHA-256",
+        "value": "ae9ab5e73794f8d3a52628a62c995bd600bc87a0794848b4276f586a8e91006f"
+      },
+      {
+        "name": "cdx:gomod:binary:hash:SHA-384",
+        "value": "f984e1bcb6d24d7c8ec4170ca14515fe77cba38e0d4fdd5137e91a791a145442c816c4d24a7392f5ea4d35f2c18bfd65"
+      },
+      {
+        "name": "cdx:gomod:binary:hash:SHA-512",
+        "value": "e5375c06893dd00775ba1feb24ecaf6c7e1386981236aa8180d7cc260133915947552c3483562176e0a5d0ccbe4d29904ee78159f80609aa2a897b0c0bf90c30"
+      },
+      {
+        "name": "cdx:gomod:binary:name",
+        "value": "traffic66"
+      },
+      {
+        "name": "cdx:gomod:build:compiler",
+        "value": "gc"
+      },
+      {
+        "name": "cdx:gomod:build:env:CGO_ENABLED",
+        "value": "1"
+      },
+      {
+        "name": "cdx:gomod:build:env:GOARCH",
+        "value": "amd64"
+      },
+      {
+        "name": "cdx:gomod:build:env:GOOS",
+        "value": "linux"
+      },
+      {
+        "name": "cdx:gomod:build:env:GOVERSION",
+        "value": "go1.27.5"
+      },
+      {
+        "name": "cdx:gomod:build:tag",
+        "value": "netgo"
+      },
+      {
+        "name": "cdx:gomod:build:tag",
+        "value": "osusergo"
+      },
+      {
+        "name": "cdx:gomod:build:tag",
+        "value": "pro"
+      }
+    ]
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:golang/github.com/duckdb/duckdb-go-bindings@v0.10506.0?type=module",
+      "type": "library",
+      "name": "github.com/duckdb/duckdb-go-bindings",
+      "version": "v0.10506.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "facfefe79821032f0c57f4099f0b9a7c3f67f99a18424ad177f71e494d0a45e0"
+        }
+      ],
+      "purl": "pkg:golang/github.com/duckdb/duckdb-go-bindings@v0.10506.0?goarch=amd64\u0026goos=linux\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/duckdb/duckdb-go-bindings",
+          "type": "vcs"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/duckdb/duckdb-go-bindings/lib/linux-amd64@v0.10506.0?type=module",
+      "type": "library",
+      "name": "github.com/duckdb/duckdb-go-bindings/lib/linux-amd64",
+      "version": "v0.10506.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cb2d93514f985b188188e42bc98b1e525d00714ce81456119a6ac21a28d4c625"
+        }
+      ],
+      "purl": "pkg:golang/github.com/duckdb/duckdb-go-bindings/lib/linux-amd64@v0.10506.0?goarch=amd64\u0026goos=linux\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/duckdb/duckdb-go-bindings/lib/linux-amd64",
+          "type": "vcs"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/duckdb/duckdb-go/v2@v2.10506.0?type=module",
+      "type": "library",
+      "name": "github.com/duckdb/duckdb-go/v2",
+      "version": "v2.10506.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "99c663510fe448d79976d182ab28f9fc910351d8fbfe4bc82df20e513cd022ed"
+        }
+      ],
+      "purl": "pkg:golang/github.com/duckdb/duckdb-go/v2@v2.10506.0?goarch=amd64\u0026goos=linux\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/duckdb/duckdb-go",
+          "type": "vcs"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0?type=module",
+      "type": "library",
+      "name": "github.com/go-viper/mapstructure/v2",
+      "version": "v2.5.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bcce48268500cb777bcd1495b48c108018fb0625ad30f7e63c48005e7be3d51a"
+        }
+      ],
+      "purl": "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0?goarch=amd64\u0026goos=linux\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/go-viper/mapstructure",
+          "type": "vcs"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/google/uuid@v1.6.0?type=module",
+      "type": "library",
+      "name": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "348bda24330eb231c0f27d630212d2833ac0cf2d4782bfa136b6f9edefbde05d"
+        }
+      ],
+      "purl": "pkg:golang/github.com/google/uuid@v1.6.0?goarch=amd64\u0026goos=linux\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/google/uuid",
+          "type": "vcs"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:golang/golang.org/x/crypto@v0.56.0?type=module",
+      "type": "library",
+      "name": "golang.org/x/crypto",
+      "version": "v0.56.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "194879222e09e63b5cb1e48c891aabd635c2347a318de57d1667a4736a0bcba6"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/crypto@v0.56.0?goarch=amd64\u0026goos=linux\u0026type=module"
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:golang/github.com/githubflyideas/traffic66@2.32.0?type=module#cmd/traffic66",
+      "dependsOn": [
+        "pkg:golang/github.com/duckdb/duckdb-go-bindings@v0.10506.0?type=module",
+        "pkg:golang/github.com/duckdb/duckdb-go-bindings/lib/linux-amd64@v0.10506.0?type=module",
+        "pkg:golang/github.com/duckdb/duckdb-go/v2@v2.10506.0?type=module",
+        "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0?type=module",
+        "pkg:golang/github.com/google/uuid@v1.6.0?type=module",
+        "pkg:golang/golang.org/x/crypto@v0.56.0?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/github.com/duckdb/duckdb-go-bindings@v0.10506.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/github.com/duckdb/duckdb-go-bindings/lib/linux-amd64@v0.10506.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/github.com/duckdb/duckdb-go/v2@v2.10506.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/github.com/google/uuid@v1.6.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/golang.org/x/crypto@v0.56.0?type=module"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "complete",
+      "dependencies": [
+        "pkg:golang/github.com/githubflyideas/traffic66@2.32.0?type=module#cmd/traffic66"
+      ]
+    },
+    {
+      "aggregate": "unknown",
+      "dependencies": [
+        "pkg:golang/github.com/duckdb/duckdb-go-bindings@v0.10506.0?type=module",
+        "pkg:golang/github.com/duckdb/duckdb-go-bindings/lib/linux-amd64@v0.10506.0?type=module",
+        "pkg:golang/github.com/duckdb/duckdb-go/v2@v2.10506.0?type=module",
+        "pkg:golang/github.com/go-viper/mapstructure/v2@v2.5.0?type=module",
+        "pkg:golang/github.com/google/uuid@v1.6.0?type=module",
+        "pkg:golang/golang.org/x/crypto@v0.56.0?type=module"
+      ]
+    }
+  ]
+}
