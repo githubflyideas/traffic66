@@ -1,0 +1,38 @@
+name: restore 2.32.0
+
+# Once: publishes the 2.32.0 packages here again, byte for byte, from the
+# source repository's release. Delete this file afterwards.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch the packages and check them
+        env:
+          GH_TOKEN: ${{ secrets.SRC_TOKEN }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::error::the SRC_TOKEN secret is missing"; exit 1; }
+          mkdir dist
+          gh release download v2.32.0 -R githubflyideas/traffic66-src -D dist
+          cd dist
+          echo "d19f57a5d773e2ed899865a01d3e5178c6396e44908653dfbf948f0287f24c32  SHA256SUMS" | sha256sum -c
+          sha256sum -c SHA256SUMS
+          [ "$(ls | wc -l)" = 7 ] || { echo "::error::expected 7 files"; ls; exit 1; }
+      - uses: actions/checkout@v5
+        with:
+          path: public
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk '$0=="## 2.32.0"{on=1;next} /^## /{if(on)exit} on' public/CHANGELOG.md > notes.md
+          {
+            echo
+            echo "Verify a download: \`sha256sum -c SHA256SUMS --ignore-missing\`."
+          } >> notes.md
+          gh release create v2.32.0 dist/* -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "traffic66 2.32.0" --notes-file notes.md
