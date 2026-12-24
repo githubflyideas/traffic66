@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>traffic66 · Customer billing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232a78d6'/%3E%3Cpath d='M3 11l3-4 3 2 4-5' stroke='white' stroke-width='1.8' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../app.css">
+<link rel="stylesheet" href="billing.css">
+<script src="../theme.js"></script>
+</head>
+<body class="bp">
+<header class="bphead">
+  <a class="bpback" href="../" id="back"><span data-i="b.back"></span></a>
+  <img class="logo" src="/logo" alt="traffic66">
+  <h1 data-i="b.title"></h1>
+  <span class="grow"></span>
+  <select id="lang" aria-label="Language"></select>
+  <button type="button" id="theme"><i></i><span></span></button>
+</header>
+<nav class="bptabs" id="tabs" aria-label="Billing">
+  <a href="#customers" data-tab="customers"><span data-i="b.tab.customers"></span></a>
+  <a href="#contracts" data-tab="contracts"><span data-i="b.tab.contracts"></span></a>
+  <a href="#invoices" data-tab="invoices"><span data-i="b.tab.invoices"></span></a>
+  <a href="#audit" data-tab="audit"><span data-i="b.tab.audit"></span></a>
+</nav>
+<main class="bpmain" id="main"></main>
+<div class="bptoast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="billing.js"></script>
+</body>
+</html>

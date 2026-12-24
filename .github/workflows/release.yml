@@ -1,0 +1,300 @@
+name: release
+
+# Builds the packages people download, from the private source, and
+# publishes them here. Actions -> release -> Run workflow, with a version;
+# without one it only brings the README, the manuals and the demo up to date.
+#
+# SRC_TOKEN can read the two source repositories and nothing else. This
+# repository and its logs are public: no step prints source, no cache is
+# kept (a cache can be read by a pull request's workflow), and the only
+# artifacts are the packages themselves.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 2.33.0 (empty: only update the documents)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VER: ${{ inputs.version }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: githubflyideas/traffic66-src
+          token: ${{ secrets.SRC_TOKEN }}
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      # every job builds this commit, whatever is pushed meanwhile
+      - id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: The version is new and has its notes
+        if: inputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like 2.33.0, without v or spaces"; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VER" >/dev/null 2>&1; then echo "::error::v$VER already exists; choose a higher version"; exit 1; fi
+          # a mistyped version fails here instead of publishing empty notes
+          first=$(sed -n 's/^## \([0-9][0-9.]*\)[[:space:]]*$/\1/p' CHANGELOG.md | head -1)
+          [[ "$VER" == "$first" ]] || { echo "::error::version $VER does not match the first CHANGELOG.md section $first"; exit 1; }
+          if grep -q '^## Unreleased' CHANGELOG.md; then echo "::error::CHANGELOG.md still has an Unreleased section"; exit 1; fi
+
+  build:
+    if: inputs.version != ''
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # built on glibc 2.28 (RHEL 8), statically linked
+          - os: ubuntu-22.04
+            target: linux-amd64
+            container: quay.io/pypa/manylinux_2_28_x86_64
+          - os: ubuntu-22.04-arm
+            target: linux-arm64
+            container: quay.io/pypa/manylinux_2_28_aarch64
+          - os: macos-15
+            target: darwin-arm64
+          - os: macos-15-intel
+            target: darwin-amd64
+          # pinned, not windows-latest: a floating image can move its
+          # precompiled runtime above the x86-64 baseline
+          - os: windows-2022
+            target: windows-amd64
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container || '' }}
+    env:
+      GOFLAGS: -buildvcs=false
+      T66_PRO: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: githubflyideas/traffic66-src
+          ref: ${{ needs.check.outputs.sha }}
+          token: ${{ secrets.SRC_TOKEN }}
+          persist-credentials: false
+      # only the overlay: the signing keys are never on a build machine
+      - uses: actions/checkout@v5
+        with:
+          repository: githubflyideas/traffic66-pro
+          token: ${{ secrets.SRC_TOKEN }}
+          persist-credentials: false
+          path: .pro
+          sparse-checkout: |
+            /overlay/
+          sparse-checkout-cone-mode: false
+      - name: Registered features
+        run: |
+          bash .pro/overlay/apply.sh .
+          rm -rf .pro
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: Static C libraries (Linux)
+        if: matrix.container
+        run: |
+          # only the distribution's own repositories: fetching every repository's
+          # metadata from slow mirrors has taken up to 20 minutes
+          quick="--disablerepo=* --enablerepo=baseos,appstream,powertools --setopt=install_weak_deps=False --setopt=timeout=30 --setopt=retries=5"
+          rpm -q glibc-static || timeout 600 dnf $quick install -y glibc-static || dnf install -y glibc-static || dnf --enablerepo=powertools install -y glibc-static
+      - name: Build and package
+        run: tools/release/build.sh "${{ matrix.target }}" "$VER" official
+      - name: Smoke test (demo starts and serves the API)
+        run: |
+          exe=dist/traffic66-${{ matrix.target }}/traffic66
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            # without the build tools on PATH, as on a user's machine
+            env PATH="/c/Windows/System32:/c/Windows" "$exe.exe" demo -data "$RUNNER_TEMP/demo" -password ci -addr 127.0.0.1:18066 -listen "" &
+          else
+            "$exe" demo -data "$RUNNER_TEMP/demo" -password ci -addr 127.0.0.1:18066 -listen "" &
+          fi
+          for i in $(seq 1 90); do curl -sf -u admin:ci http://127.0.0.1:18066/api/status >/dev/null && break; sleep 2; done
+          curl -sf -u admin:ci "http://127.0.0.1:18066/api/topn?dim=client&limit=66" -o "$RUNNER_TEMP/topn.json"
+          kill %1 || true
+      - name: Smoke test (collects, /metrics, bad certificate)
+        run: .github/scripts/smoke.sh "dist/traffic66-${{ matrix.target }}/traffic66$([[ "$RUNNER_OS" == Windows ]] && echo .exe)"
+      - uses: actions/upload-artifact@v6
+        with:
+          retention-days: 1
+          name: traffic66-${{ matrix.target }}
+          path: |
+            dist/traffic66-${{ matrix.target }}.tar.gz
+            dist/traffic66-${{ matrix.target }}.zip
+          if-no-files-found: error
+
+  old-linux:
+    # the Linux packages must run on CentOS 7 (glibc 2.17, kernel 3.10 without
+    # getrandom, emulated with seccomp) and on Alpine (musl)
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux-amd64
+          - os: ubuntu-22.04-arm
+            target: linux-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: traffic66-${{ matrix.target }}
+      - name: Run on CentOS 7 and Alpine
+        run: |
+          tar xzf traffic66-${{ matrix.target }}.tar.gz
+          d="$PWD/traffic66-${{ matrix.target }}"
+          echo '{"defaultAction":"SCMP_ACT_ALLOW","syscalls":[{"names":["getrandom"],"action":"SCMP_ACT_ERRNO","errnoRet":38}]}' > nogetrandom.json
+          for img in centos:7 alpine:3.20; do
+            echo "::group::$img"
+            docker run --rm --security-opt seccomp="$PWD/nogetrandom.json" -v "$d:/t66" "$img" sh -c '
+              /t66/traffic66 version || exit 1
+              /t66/traffic66 demo -data /tmp/d -password ci -addr 127.0.0.1:18066 -listen "" > /tmp/log 2>&1 &
+              for i in $(seq 1 90); do
+                if wget -q -O /dev/null --header "Authorization: Basic YWRtaW46Y2k=" "http://127.0.0.1:18066/api/topn?dim=client&limit=66" 2>/dev/null ||
+                   curl -sf -o /dev/null -u admin:ci "http://127.0.0.1:18066/api/topn?dim=client&limit=66" 2>/dev/null; then echo "running and serving"; exit 0; fi
+                sleep 2
+              done
+              cat /tmp/log; exit 1' || { echo "::error::does not run on $img"; exit 1; }
+            echo "::endgroup::"
+          done
+
+  baseline:
+    # The linux-amd64 archive must run on a baseline x86-64 CPU (qemu64:
+    # no SSE3/BMI/AVX), not only on the build machine. This runs the
+    # exact archive the build job produced -- on a release, the official
+    # build -- and the release job needs it, so a build that picked up
+    # newer instructions from the toolchain or a precompiled library
+    # (static glibc/libstdc++, DuckDB) fails here instead of being
+    # published. The demo run exercises DuckDB, not just startup.
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: traffic66-linux-amd64
+      - name: Run on an emulated baseline CPU (qemu64)
+        run: |
+          sudo apt-get update && sudo apt-get install -y qemu-user
+          tar xzf traffic66-linux-amd64.tar.gz
+          exe="$PWD/traffic66-linux-amd64/traffic66"
+          qemu-x86_64 -cpu qemu64 "$exe" version
+          qemu-x86_64 -cpu qemu64 "$exe" demo -data "$RUNNER_TEMP/demo-baseline" -password ci -addr 127.0.0.1:18068 -listen "" &
+          pid=$!
+          trap 'kill $pid || true' EXIT
+          # emulated: give the demo minutes, not seconds, to come up
+          for i in $(seq 1 150); do curl -sf -u admin:ci http://127.0.0.1:18068/api/status >/dev/null && break; sleep 2; done
+          curl -sf -u admin:ci "http://127.0.0.1:18068/api/topn?dim=client&limit=66" -o "$RUNNER_TEMP/topn-baseline.json"
+          head -c 300 "$RUNNER_TEMP/topn-baseline.json"
+
+  documents:
+    # the README, the manuals, the changelog and the demo of that source
+    needs: [check, build, old-linux, baseline]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: public
+      - uses: actions/checkout@v5
+        with:
+          repository: githubflyideas/traffic66-src
+          ref: ${{ needs.check.outputs.sha }}
+          token: ${{ secrets.SRC_TOKEN }}
+          persist-credentials: false
+          path: src
+      - id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          src/tools/release/export.sh public
+          cd public
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -q -m "${VER:+traffic66 $VER: }documents and demo"
+            git push -q origin HEAD:main
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # a push made with this token starts no workflow by itself
+          gh workflow run pages.yml -R "$GITHUB_REPOSITORY" --ref main || echo "::warning::the website was not started; it is rebuilt every hour"
+
+  release:
+    if: ${{ inputs.version != '' && !failure() && !cancelled() }}
+    needs: [check, documents]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.documents.outputs.sha }}
+          path: public
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v h="## $VER" '$0==h{on=1;next} /^## /{if(on)exit} on' public/CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::no notes under '## $VER' in CHANGELOG.md"; exit 1; }
+          {
+            echo ""
+            echo "Earlier changes: [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md). Downloads and installation: see the README."
+            echo ""
+            echo "Verify a download: \`sha256sum -c SHA256SUMS --ignore-missing\`, or \`gh attestation verify <file> -R $GITHUB_REPOSITORY\`."
+          } >> notes.md
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: SBOM and checksums
+        run: |
+          go install github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0
+          tmp="$(mktemp -d)"
+          tar xzf dist/traffic66-linux-amd64.tar.gz -C "$tmp"
+          "$(go env GOPATH)/bin/cyclonedx-gomod" bin -json -version "$VER" -output dist/traffic66-sbom.cdx.json "$tmp/traffic66-linux-amd64/traffic66"
+          cd dist
+          [[ $(ls traffic66-*.tar.gz traffic66-*.zip | wc -l) == 5 ]] || { echo "::error::not all five packages are here"; ls; exit 1; }
+          sha256sum traffic66-*.tar.gz traffic66-*.zip traffic66-sbom.cdx.json > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/traffic66-*.tar.gz
+            dist/traffic66-*.zip
+            dist/traffic66-sbom.cdx.json
+            dist/SHA256SUMS
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ inputs.version }}
+          target_commitish: ${{ needs.documents.outputs.sha }}
+          name: traffic66 ${{ inputs.version }}
+          body_path: notes.md
+          files: dist/*
